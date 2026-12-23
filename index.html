@@ -930,7 +930,9 @@ async function loadStudent(){
     WIN.ex=T.map(t=>[t.test_date,S.me.wcls,t.test_name,S.me.wkey,+t.score,+t.max_score,t.wrong_items||'']); }catch(_){}
   try{ const A=await rest('rpc/class_test_avg',{method:'POST',body:'{}'}); S.avg={}; A.forEach(a=>{S.avg[a.test_date+'|'+a.test_name]=Math.round(a.avg_pct)}); }catch(_){}
   await loadMySubs(); }
-async function loadMySubs(){ try{ S.mysubs=await rest('submissions?select=id,hw_date,file_path,created_at,checked,comment&order=created_at.desc&limit=30');
+async function aiRead(id){ try{ const r=await fetch(SB_URL+'/functions/v1/ai-read',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({submission_id:id})}); return r.ok; }catch(_){ return false; } }
+const AIS=r=>{ const it=(r&&r.items)||[], n=k=>it.filter(x=>x.s===k).length; return {o:n('o'),x:n('x'),b:n('b'),u:n('u'),t:it.length,wr:it.filter(x=>x.s==='x').map(x=>x.no).sort((a,b)=>a-b)}; };
+async function loadMySubs(){ try{ S.mysubs=await rest('submissions?select=id,hw_date,file_path,created_at,checked,comment,ai_status&order=created_at.desc&limit=30');
     await signUrls(S.mysubs.map(x=>x.file_path)); }catch(_){} }
 async function loadTeacher(){
   const g=async(p)=>{ try{ return await rest(p); }catch(_){ return []; } };
@@ -939,7 +941,7 @@ async function loadTeacher(){
   WIN.ex=T.map(t=>{const s=S.stuMap[t.student_id]||{}; return [t.test_date,s.class_id||'',t.test_name,s.name||t.student_id,+t.score,+t.max_score,t.wrong_items||''];});
   WIN.qm={}; items.forEach(i=>{(WIN.qm[i.test_name]=WIN.qm[i.test_name]||[]).push([i.item_no,i.unit||'',i.kind||'',i.level||'',i.link||''])});
   await loadTeacherSubs(); }
-async function loadTeacherSubs(){ try{ S.tsubs=await rest('submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment&order=created_at.desc&limit=200');
+async function loadTeacherSubs(){ try{ S.tsubs=await rest('submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment,ai_status,ai_result,applied&order=created_at.desc&limit=200');
     await signUrls(S.tsubs.map(x=>x.file_path)); }catch(_){} }
 
 async function signUrls(paths){ paths=[...new Set(paths)].filter(p=>!S.surl[p]); if(!paths.length) return;
@@ -955,7 +957,7 @@ function subCard(){ if(!S.me.wkey) return '<div class="card"><p class="sub">미�
   const sel=S.subhw||(A[0]&&A[0].d)||t;
   const rows=S.mysubs.map(x=>`<div class="item" style="gap:10px;align-items:flex-start">${S.surl[x.file_path]?`<button data-zoom="${S.surl[x.file_path]}" style="padding:0;border:0;background:none;flex:none"><img src="${S.surl[x.file_path]}" alt="올린 숙제 사진" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;display:block"></button>`:''}
     <div style="flex:1;min-width:0"><p class="t">${md(x.hw_date||x.created_at.slice(0,10))} 숙제</p><p class="sub">${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p>${x.comment?`<p class="note">선생님: ${esc(x.comment)}</p>`:''}</div>
-    ${x.checked?'<span class="chip r">확인 완료</span>':`<span class="chip">확인 전</span><button class="chip w" data-rm="subdel" data-arg="${x.id}" aria-label="사진 지우기">지우기</button>`}</div>`).join('');
+    ${x.ai_status==='pending'?'<span class="chip">읽는 중</span>':x.ai_status==='done'?'<span class="chip b">AI 읽기 완료</span>':''}${x.checked?'<span class="chip r">확인 완료</span>':`<span class="chip">확인 전</span><button class="chip w" data-rm="subdel" data-arg="${x.id}" aria-label="사진 지우기">지우기</button>`}</div>`).join('');
   return `<div class="card"><div class="row"><h2>숙제 사진 올리기</h2><span class="chip b">📷</span></div>
     <p class="sub">푼 숙제를 사진으로 찍어 보내면 선생님이 확인해요. 글씨가 잘 보이게 밝은 곳에서 찍어 주세요.</p>
     <label class="fld" for="sub-hw">어느 회차 숙제인가요?<select id="sub-hw" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)">${A.length?A.map(h=>`<option value="${h.d}"${h.d===sel?' selected':''}>${h.n}회 숙제 · ${md(h.d)} 수업</option>`).join(''):`<option value="${t}">오늘 숙제</option>`}</select></label>
@@ -964,8 +966,25 @@ function subCard(){ if(!S.me.wkey) return '<div class="card"><p class="sub">미�
 async function uploadSubs(files){ const sid=S.me.wkey, hd=($('#sub-hw')&&$('#sub-hw').value)||ymd(new Date()); S.subhw=hd; let ok=0,bad=0; toast(files.length+'장 올리는 중…');
   for(const f of files){ try{ const b=await shrink(f), path=`${sid}/${hd}/${Date.now()}_${ok+bad}.jpg`;
     const r=await fetch(SB_URL+'/storage/v1/object/submissions/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'image/jpeg'},body:b});
-    if(!r.ok) throw new Error('upload'); await rest('submissions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({student_id:sid,hw_date:hd,file_path:path})}); ok++; }catch(_){ bad++; } }
+    if(!r.ok) throw new Error('upload'); const ins=await rest('submissions',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({student_id:sid,hw_date:hd,file_path:path})}); ok++; if(ins&&ins[0]) aiRead(ins[0].id).then(()=>loadMySubs()).then(()=>render(true)); }catch(_){ bad++; } }
   await loadMySubs(); render(true); toast(bad?`${ok}장 올렸고 ${bad}장은 올리지 못했어요`:`${ok}장을 올렸어요`); }
+
+/* ----- 선생님: AI 판독 칸 ----- */
+function aiBox(x){ const st=x.ai_status;
+  if(st==='pending') return '<div class="note">AI가 사진을 읽는 중이에요. 잠시 뒤 새로고침을 눌러 주세요.</div>';
+  if(st==='done'){ const a=AIS(x.ai_result);
+    if(!x.ai_result||!x.ai_result.sheet||!a.t) return `<div class="note">AI가 숙제 표시를 읽지 못했어요${x.ai_result&&x.ai_result.note?' ('+esc(x.ai_result.note)+')':''}. 사진을 직접 확인해 주세요. <button class="chip b" data-rm="airead" data-arg="${x.id}">다시 읽기</button></div>`;
+    return `<div class="note"><b>AI가 읽은 표시</b> · ${a.t}문항 중 맞음 ${a.o} · 틀림 ${a.x} · 비움 ${a.b}${a.u?' · 불확실 '+a.u:''}${a.wr.length?`<br>틀린 번호: ${a.wr.join(', ')}`:''}<br><span class="sub">사진 속 학생 채점 표시를 옮긴 것이라 틀릴 수 있어요. 사진과 맞는지 보고 반영하세요.</span><br>
+      <button class="chip ${x.applied?'r':'b'}" data-rm="apply" data-arg="${x.id}">${x.applied?'완료율 반영됨 · 다시 반영':'숙제 완료율에 반영'}</button> <button class="chip" data-rm="airead" data-arg="${x.id}">다시 읽기</button></div>`; }
+  return `<div class="note">${st==='error'?'AI 읽기에 실패했어요. ':''}<button class="chip b" data-rm="airead" data-arg="${x.id}">AI로 읽기</button></div>`; }
+async function applyRate(id){ const x=S.tsubs.find(v=>String(v.id)===String(id)); if(!x||!x.hw_date) return toast('회차 날짜가 없어요');
+  const grp=S.tsubs.filter(v=>v.student_id===x.student_id&&v.hw_date===x.hw_date&&v.ai_status==='done'&&v.ai_result&&v.ai_result.sheet);
+  const best={}; grp.forEach(v=>(v.ai_result.items||[]).forEach(i=>{ const p=best[i.no]; if(!p||((p==='b'||p==='u')&&(i.s==='o'||i.s==='x'))) best[i.no]=i.s; }));
+  const all=Object.values(best); if(!all.length) return toast('읽은 문항이 없어요');
+  const rate=Math.round(all.filter(s=>s==='o'||s==='x').length/all.length*100);
+  await rest('homework_rates?on_conflict=student_id,hw_date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({student_id:x.student_id,hw_date:x.hw_date,rate,absent:false})});
+  for(const v of grp) await rest('submissions?id=eq.'+v.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({applied:true})});
+  await loadTeacherSubs(); render(true); toast(`완료율 ${rate}%로 반영했어요 (사진 ${grp.length}장 합산)`); }
 
 /* ----- 선생님 화면 ----- */
 V['t-sub']=function(){ const f=S.tsf, cls=S.tsc, C=['전체',...new Set(S.stuList.map(s=>s.class_id).filter(Boolean))];
@@ -976,6 +995,7 @@ V['t-sub']=function(){ const f=S.tsf, cls=S.tsc, C=['전체',...new Set(S.stuLis
   <div class="chips">${['미확인','전체'].map(x=>`<button class="chip" data-rm="tsf" data-arg="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}${C.map(x=>`<button class="chip" data-rm="tsc" data-arg="${x}" aria-pressed="${cls===x}">${x}</button>`).join('')}<button class="chip b" data-rm="subs-refresh">새로고침</button></div>
   ${L.length?L.map(x=>{ const s=S.stuMap[x.student_id]||{}; return `<div class="card"><div class="row"><div><p class="t">${esc(s.name||x.student_id)} <span class="chip">${esc(s.class_id||'')}</span></p><p class="sub">${x.hw_date?md(x.hw_date)+' 숙제 · ':''}${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p></div>${x.checked?'<span class="chip r">확인 완료</span>':'<span class="chip a">확인 전</span>'}</div>
     ${S.surl[x.file_path]?`<button data-zoom="${S.surl[x.file_path]}" style="padding:0;border:0;background:none"><img src="${S.surl[x.file_path]}" alt="숙제 사진" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:var(--sunk)"></button>`:'<p class="sub">사진을 불러오지 못했어요. 새로고침을 눌러 보세요.</p>'}
+    ${aiBox(x)}
     <label class="fld" for="cm-${x.id}">한마디 (학생에게 보여요)<input id="cm-${x.id}" type="text" value="${esc(x.comment||'')}" style="font-size:15px;font-family:inherit" maxlength="200"></label>
     <button class="btn${x.checked?' ghost':''}" data-rm="subcheck" data-arg="${x.id}">${x.checked?'한마디 수정':'확인 완료로 표시'}</button></div>`; }).join(''):`<div class="card"><p class="t">${f==='미확인'?'확인할 사진이 없어요':'사진이 없어요'}</p></div>`}
   <div class="card"><h2>오래된 사진 정리</h2><p class="sub">확인 완료로 표시한 사진 중 30일이 지난 것을 서버에서 지워요. 되돌릴 수 없어요.</p><button class="btn ghost" data-rm="subs-clean">30일 지난 확인 완료 사진 지우기</button></div>`; };
@@ -1000,6 +1020,8 @@ const PVBAR=()=>`<div class="card"><p class="eyebrow">선생님 미리보기 · 
 /* ----- 이벤트 ----- */
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]'); if(b){ const a=b.dataset.rm, g=b.dataset.arg;
     if(a==='lmode'){ S.lmode=g; return render(true); }
+    if(a==='airead'){ toast('AI가 읽는 중…'); const ok=await aiRead(g); await loadTeacherSubs(); render(true); return toast(ok?'읽었어요':'읽지 못했어요'); }
+    if(a==='apply') return applyRate(g);
     if(a==='pvc'){ S.pvc=g; return render(true); } if(a==='pvs'){ S.pvs=g; return render(true); }
     if(a==='logout'){ try{ const t=SESS&&SESS.access_token; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}); }catch(_){}
       setSess(null); S.auth='out'; S.role='student'; S.lmode='in'; S.me=DEMO_ME; S.surl={}; S.mysubs=[]; S.tsubs=[]; S.stuList=[]; WIN.ex=[]; WIN.qm={}; S.avg=null; return render(); }
