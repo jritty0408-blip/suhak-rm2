@@ -975,7 +975,7 @@ function aiBox(x){ const st=x.ai_status;
   if(st==='done'){ const a=AIS(x.ai_result);
     if(!x.ai_result||!x.ai_result.sheet||!a.t) return `<div class="note">AI가 숙제 표시를 읽지 못했어요${x.ai_result&&x.ai_result.note?' ('+esc(x.ai_result.note)+')':''}. 사진을 직접 확인해 주세요. <button class="chip b" data-rm="airead" data-arg="${x.id}">다시 읽기</button></div>`;
     return `<div class="note"><b>AI가 읽은 표시</b> · ${a.t}문항 중 맞음 ${a.o} · 틀림 ${a.x} · 비움 ${a.b}${a.u?' · 불확실 '+a.u:''}${a.wr.length?`<br>틀린 번호: ${a.wr.join(', ')}`:''}<br><span class="sub">사진 속 학생 채점 표시를 옮긴 것이라 틀릴 수 있어요. 사진과 맞는지 보고 반영하세요.</span><br>
-      <button class="chip ${x.applied?'r':'b'}" data-rm="apply" data-arg="${x.id}">${x.applied?'완료율 반영됨 · 다시 반영':'숙제 완료율에 반영'}</button> <button class="chip" data-rm="airead" data-arg="${x.id}">다시 읽기</button></div>`; }
+      ${x.applied&&x.ai_result.auto?`<b>AI 자동 반영 · 완료율 ${x.ai_result.rate}%</b> (사진과 다르면 고쳐 주세요)<br>`:''}<button class="chip ${x.applied?'r':'b'}" data-rm="apply" data-arg="${x.id}">${x.applied?'완료율 반영됨 · 다시 반영':'숙제 완료율에 반영'}</button> <button class="chip" data-rm="airead" data-arg="${x.id}">다시 읽기</button></div>`; }
   return `<div class="note">${st==='error'?'AI 읽기에 실패했어요. ':''}<button class="chip b" data-rm="airead" data-arg="${x.id}">AI로 읽기</button></div>`; }
 async function applyRate(id){ const x=S.tsubs.find(v=>String(v.id)===String(id)); if(!x||!x.hw_date) return toast('회차 날짜가 없어요');
   const grp=S.tsubs.filter(v=>v.student_id===x.student_id&&v.hw_date===x.hw_date&&v.ai_status==='done'&&v.ai_result&&v.ai_result.sheet);
