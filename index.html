@@ -978,7 +978,7 @@ function aiBox(x){ const st=x.ai_status;
       ${x.applied&&x.ai_result.auto?`<b>AI 자동 반영 · 완료율 ${x.ai_result.rate}%</b> (사진과 다르면 고쳐 주세요)<br>`:''}<button class="chip ${x.applied?'r':'b'}" data-rm="apply" data-arg="${x.id}">${x.applied?'완료율 반영됨 · 다시 반영':'숙제 완료율에 반영'}</button> <button class="chip" data-rm="airead" data-arg="${x.id}">다시 읽기</button></div>`; }
   return `<div class="note">${st==='error'?'AI 읽기에 실패했어요. ':''}<button class="chip b" data-rm="airead" data-arg="${x.id}">AI로 읽기</button></div>`; }
 async function applyRate(id){ const x=S.tsubs.find(v=>String(v.id)===String(id)); if(!x||!x.hw_date) return toast('회차 날짜가 없어요');
-  const grp=S.tsubs.filter(v=>v.student_id===x.student_id&&v.hw_date===x.hw_date&&v.ai_status==='done'&&v.ai_result&&v.ai_result.sheet);
+  const grp=S.tsubs.filter(v=>v.student_id===x.student_id&&v.hw_date===x.hw_date&&v.ai_status==='done'&&v.ai_result&&v.ai_result.sheet&&(v.id===x.id||Math.abs(((v.ai_result.items||[]).length)-((x.ai_result&&x.ai_result.items||[]).length))<=Math.max(3,Math.ceil((x.ai_result&&x.ai_result.items||[]).length*0.1))));
   const best={}; grp.forEach(v=>(v.ai_result.items||[]).forEach(i=>{ const p=best[i.no]; if(!p||((p==='b'||p==='u')&&(i.s==='o'||i.s==='x'))) best[i.no]=i.s; }));
   const all=Object.values(best); if(!all.length) return toast('읽은 문항이 없어요');
   const rate=Math.round(all.filter(s=>s==='o'||s==='x').length/all.length*100);
