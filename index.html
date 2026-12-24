@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="robots" content="noindex,nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.wk{display:flex;flex-direction:column;gap:6px;margin:4px 0}.wkrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+<meta name="robots" content="noindex,nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon-32.png"><meta name="theme-color" content="#00704A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="수학RM"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.wk{display:flex;flex-direction:column;gap:6px;margin:4px 0}.wkrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .wkrow.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.wkrow.past{opacity:.55}.wkrow.off .t{color:var(--mute)}
 .wkd{display:flex;flex-direction:column;align-items:center;min-width:44px}.wkd b{font-family:var(--num);font-size:16px}.wkd span{font-size:12px;color:var(--mute)}
 .wbars{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}.wb{flex:0 0 40px;display:flex;flex-direction:column;align-items:center;gap:3px;scroll-snap-align:end}
@@ -983,7 +983,13 @@ function LOGINFORM(){ const m=S.lmode||'in';
   return `<form class="card" id="login-form" novalidate>${tabs}${body}<p class="err" id="login-err" hidden></p>
     <button class="btn" type="submit">${m==='reg'?'만들고 시작하기':'로그인'}</button>
     <div class="row" style="justify-content:center"><button type="button" class="back" data-rm="lmode" data-arg="${m==='teacher'?'in':'teacher'}">${m==='teacher'?'‹ 학생 로그인':'선생님 로그인'}</button></div></form>
-    <p class="note">비밀번호를 5번 틀리면 30분 동안 잠겨요. 잊어버렸으면 선생님께 말씀해 주세요.</p>`; }
+    <p class="note">비밀번호를 5번 틀리면 30분 동안 잠겨요. 잊어버렸으면 선생님께 말씀해 주세요.</p>${A2HS()}`; }
+/* 홈 화면에 추가하는 법 (이미 홈 화면에서 열었으면 숨김) */
+function A2HS(){ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) return '';
+  return `<details class="card"><summary style="cursor:pointer;font-weight:800">휴대폰 홈 화면에 추가하기</summary>
+    <p class="sub"><b>아이폰</b>: Safari로 열기 → 공유 버튼 → "홈 화면에 추가"</p>
+    <p class="sub"><b>갤럭시</b>: Chrome으로 열기 → 오른쪽 위 ⋮ → "홈 화면에 추가"</p>
+    <p class="sub">카카오톡 안에서 열었다면 먼저 "다른 브라우저로 열기"를 눌러 주세요.</p></details>`; }
 
 async function enter(){ const [p]=await rest('profiles?select=role,student_id');
   if(!p) throw new Error('계정 정보를 찾지 못했어요');
