@@ -424,11 +424,11 @@ hwW(){
   return `<div><p class="eyebrow">${S.me.cls}</p><h1>숙제</h1></div>
   <p class="sub">회차를 누르면 숙제 번호가 펼쳐져요. 다 푼 뒤 종이 빠른정답으로 채점하고, 막힌 문제 2개를 질문 칸에 적어 내요. 초록 테두리 번호는 풀이 영상이 있어요. 눌러서 보세요.</p>
   ${order.length?order.map(h=>{const [lab,cl]=st(h); return `<details class="card hwc"${lab==='진행 중'?' open':''}><summary><div style="flex:1;min-width:0"><p class="t">${h.n}회 숙제 · ${esc(h.book)}</p>
-      <p class="sub">${W(h.d)} 수업 → <b>${h.due?W(h.due)+'까지':'방학 마무리 복습'}</b> · ${h.total}문항</p></div><span class="chip ${cl}">${lab}</span></summary>
+      <p class="sub">${W(h.d)} 수업 → <b>${h.due?W(h.due)+'까지':'방학 마무리 복습'}</b> · ${h.total}문항</p></div>${typeof RR==='function'?RR(h.d):''}<span class="chip ${cl}">${lab}</span></summary>
     <div class="hwg">${h.g.map(([a,p,ns])=>`<div class="hwgr"><div class="row"><b>${esc(a)}</b><span class="sub">${p?esc(p)+' · ':''}${ns.length}문항</span></div><div class="hwn">${ns.map(n=>OLYN(h,a,n,p)).join('')}</div></div>`).join('')}</div>
     ${h.test?`<p class="note">📝 ${esc(h.test)}</p>`:''}</details>`}).join('')
   :`<div class="card"><p class="t">아직 올라온 숙제가 없어요</p><p class="sub">수업이 끝나면 그 회차 숙제가 여기에 올라와요.</p></div>`}
-  <p class="note">숙제 완료율은 다음 수업 날 확인해서 학습 리포트에 기록돼요.</p>`;
+  <p class="note">숙제 사진을 올리면 AI가 읽고 완료율이 바로 기록돼요. 틀리게 나오면 선생님이 고쳐 드려요.</p>`;
 },
 hw(){
   if(S.me.wcls) return V.hwW();
@@ -933,7 +933,10 @@ async function loadStudent(){
 async function aiRead(id){ try{ const r=await fetch(SB_URL+'/functions/v1/ai-read',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({submission_id:id})}); return r.ok; }catch(_){ return false; } }
 const AIS=r=>{ const it=(r&&r.items)||[], n=k=>it.filter(x=>x.s===k).length; return {o:n('o'),x:n('x'),b:n('b'),u:n('u'),t:it.length,wr:it.filter(x=>x.s==='x').map(x=>x.no).sort((a,b)=>a-b)}; };
 async function loadMySubs(){ try{ S.mysubs=await rest('submissions?select=id,hw_date,file_path,created_at,checked,comment,ai_status&order=created_at.desc&limit=30');
-    await signUrls(S.mysubs.map(x=>x.file_path)); }catch(_){} }
+    await signUrls(S.mysubs.map(x=>x.file_path)); }catch(_){}
+  try{ const R=await rest('homework_rates?select=hw_date,rate,absent&limit=200'); S.rates={}; R.forEach(r=>{ if(r.rate!=null&&!r.absent) S.rates[r.hw_date]=Math.round(+r.rate); }); }catch(_){} }
+/* 학생에게 보이는 완료율 칩 (회차 카드·사진 줄 공통) */
+const RR=d=>(S.rates&&d&&S.rates[d]!=null)?`<span class="chip b">완료율 ${S.rates[d]}%</span>`:'';
 async function loadTeacher(){
   const g=async(p)=>{ try{ return await rest(p); }catch(_){ return []; } };
   const [st,T,items,pr]=await Promise.all([g('students?select=student_id,name,class_id,school&order=student_id&limit=500'),g('tests?select=student_id,test_date,test_name,score,max_score,wrong_items&order=test_date&limit=5000'),g('exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000'),g('profiles?select=student_id&role=eq.student&limit=500')]);
@@ -956,7 +959,7 @@ function shrink(file){ return new Promise((res,rej)=>{ const img=new Image(), u=
 function subCard(){ if(!S.me.wkey) return '<div class="card"><p class="sub">미리보기에서는 사진 올리기가 꺼져 있어요. 학생 계정으로 로그인하면 쓸 수 있어요.</p></div>'; const c=S.me.wcls, t=ymd(new Date()), A=((WIN.hw||{})[c]||[]).filter(h=>h.d<=t).sort((a,b)=>b.n-a.n);
   const sel=S.subhw||(A[0]&&A[0].d)||t;
   const rows=S.mysubs.map(x=>`<div class="item" style="gap:10px;align-items:flex-start">${S.surl[x.file_path]?`<button data-zoom="${S.surl[x.file_path]}" style="padding:0;border:0;background:none;flex:none"><img src="${S.surl[x.file_path]}" alt="올린 숙제 사진" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;display:block"></button>`:''}
-    <div style="flex:1;min-width:0"><p class="t">${md(x.hw_date||x.created_at.slice(0,10))} 숙제</p><p class="sub">${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p>${x.comment?`<p class="note">선생님: ${esc(x.comment)}</p>`:''}</div>
+    <div style="flex:1;min-width:0"><p class="t">${md(x.hw_date||x.created_at.slice(0,10))} 숙제</p><p class="sub">${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p>${x.hw_date&&S.rates&&S.rates[x.hw_date]!=null?`<p class="t" style="color:var(--accent,#1a7f5a)">이 숙제 완료율 ${S.rates[x.hw_date]}%</p>`:''}${x.comment?`<p class="note">선생님: ${esc(x.comment)}</p>`:''}</div>
     ${x.ai_status==='pending'?'<span class="chip">읽는 중</span>':x.ai_status==='done'?'<span class="chip b">AI 읽기 완료</span>':''}${x.checked?'<span class="chip r">확인 완료</span>':`<span class="chip">확인 전</span><button class="chip w" data-rm="subdel" data-arg="${x.id}" aria-label="사진 지우기">지우기</button>`}</div>`).join('');
   return `<div class="card"><div class="row"><h2>숙제 사진 올리기</h2><span class="chip b">📷</span></div>
     <p class="sub">푼 숙제를 사진으로 찍어 보내면 선생님이 확인해요. 글씨가 잘 보이게 밝은 곳에서 찍어 주세요.</p>
