@@ -456,7 +456,7 @@ home(){
       <div class="big">${left}<small> 문제 남음</small></div><p class="sub">가장 많이 틀린 유형: 함수의 개수</p></button>
   </div>
   <div class="card"><div class="row"><h2>영상 · 개념 바로 보기</h2></div>
-    <div class="quick"><button class="qk" data-go="video"><span class="thumb">▶</span><b>수업 영상</b><span class="sub">${S.videos.length}편</span></button>
+    <div class="quick"><button class="qk" data-go="video"><span class="thumb">▶</span><b>수업 영상</b><span class="sub">${myLec().length}편</span></button>
       <button class="qk" data-go="concept"><span class="thumb cpt">∑</span><b>개념 수업</b><span class="sub">${CLESSONS.length}편 · 개념 노트</span></button></div>
     <div class="list">
       ${v?`<button class="item" data-open="video:1"><span class="thumb">▶</span><div style="flex:1"><p class="t">${v.t}</p><p class="sub">최근 수업 · ${v.d} · ${v.len}</p></div><span class="go">›</span></button>`:''}
@@ -1085,7 +1085,18 @@ V['t-stu']=function(){ const C=['전체',...new Set(S.stuList.map(s=>s.class_id)
 
 /* ----- 화면 바꿔 끼우기 ----- */
 { const h0=V.hwW; V.hwW=function(){ return h0.call(V)+subCard(); }; }
-V.video=function(){ return `<h1>수업 영상</h1><p class="sub">틀린 문제나 막힌 문제의 번호를 눌러 풀이 영상을 보세요.</p>`+OLYCARD(); };
+/* 정규 수업 녹화 영상 (유튜브 일부 공개). 새 영상은 아래 목록에 한 줄씩 더한다.
+   학생에게는 자기 반 영상만 보이지만, 이 파일은 공개라 링크 자체는 비밀이 아니다. */
+const LEC=[
+  {c:'GA2',d:'2026-12-22',t:'지수와 로그 (1)',yt:'7hEkP5Kafbg'},
+  {c:'GA2',d:'2026-12-22',t:'지수와 로그 (2)',yt:'7zhr9RtAmIk'},
+  {c:'GA2',d:'2026-12-22',t:'지수와 로그 (3)',yt:'rQLE3g80_BE'},
+];
+const myLec=()=>S.role==='teacher'?LEC:LEC.filter(v=>S.me&&v.c===S.me.wcls);
+const LECCARD=()=>{ const L=myLec(); if(!L.length) return '';
+  // 풀이 영상(세로)용 상자를 수업 녹화에서는 가로 16:9 로
+  return `<style>.lec .ytbox{max-width:100%;aspect-ratio:16/9}</style><div class="card lec"><div class="row"><h2>수업 다시 보기</h2><span class="chip b">${L.length}편</span></div>${L.map(v=>`<details><summary><b>${v.t}</b> <span class="sub">${S.role==='teacher'?v.c+' · ':''}${+v.d.slice(5,7)}/${+v.d.slice(8)} 수업</span></summary>${VPLAY({yt:v.yt,src:''})}</details>`).join('')}</div>`; };
+V.video=function(){ return `<h1>수업 영상</h1>`+LECCARD()+`<p class="sub">틀린 문제나 막힌 문제의 번호를 눌러 풀이 영상을 보세요.</p>`+OLYCARD(); };
 { const w0=V['t-exam']; V['t-exam']=function(){ return WIN.ex.length||Object.keys(WIN.qm).length?w0.call(V):`<div><p class="eyebrow">겨울방학 정규반</p><h1>시험 관리</h1></div><div class="card"><p class="t">아직 서버에 올라온 시험 성적이 없어요</p><p class="sub">시트 「시험 성적」 탭에 점수를 적고 "런닝메이트 → 서버로 동기화"를 누르면 여기에 나와요.</p></div>`; }; }
 
 /* ----- 선생님: 학생 화면 미리보기 (반·학교를 바꿔 가며) ----- */
