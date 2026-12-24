@@ -474,7 +474,7 @@ hwW(){
   <p class="sub">회차를 누르면 숙제 번호가 펼쳐져요. 다 푼 뒤 종이 빠른정답으로 채점하고, 막힌 문제 2개를 질문 칸에 적어 내요. 초록 테두리 번호는 풀이 영상이 있어요. 눌러서 보세요.</p>
   ${order.length?order.map(h=>{const [lab,cl]=st(h); return `<details class="card hwc"${lab==='진행 중'?' open':''}><summary><div style="flex:1;min-width:0"><p class="t">${h.n}회 숙제 · ${esc(h.book)}</p>
       <p class="sub">${W(h.d)} 수업 → <b>${h.due?W(h.due)+'까지':'방학 마무리 복습'}</b> · ${h.total}문항</p></div>${typeof RR==='function'?RR(h.d):''}<span class="chip ${cl}">${lab}</span></summary>
-    ${HWGRID(c,h)}
+    ${HWGRID(c,h)}${typeof QA==='function'?QA(c,h):''}
     ${h.test?`<p class="note">📝 ${esc(h.test)}</p>`:''}</details>`}).join('')
   :`<div class="card"><p class="t">아직 올라온 숙제가 없어요</p><p class="sub">수업이 끝나면 그 회차 숙제가 여기에 올라와요.</p></div>`}
   <p class="note">숙제 사진을 올리면 AI가 읽고 완료율이 바로 기록돼요. 틀리게 나오면 선생님이 고쳐 드려요.</p>`;
@@ -1267,6 +1267,27 @@ document.addEventListener('click',async e=>{
       await rest('solution_reports?'+SOL_Q(r),{method:'DELETE'}); S.solView=null; }
     await loadSolT(); render(true);
   }catch(err){ toast(SOL_MSG(err)); } });
+
+/* ===== 숙제 빠른정답 ===== 키: 반_회차, 묶음 순서는 WIN.hw 의 g 와 같다 */
+const HWANS={
+  GA2_1:[
+    {'03':'12','06':'③','07':'③','08':'⑤','09':'2','10':'④','11':'④','15':'③','16':'③','17':'①','18':'①','19':'③','20':'6','21':'②','22':'②','23':'①','24':'③','26':'④','27':'⑤','28':'⑤','29':'②','30':'⑤'},
+    {'35':'③','36':'27','37':'③','38':'④','39':'518','41':'⑤','42':'287','44':'⑤','45':'③','47':'①','48':'②','49':'③','51':'①','53':'5','54':'③','57':'③','58':'12','59':'②','60':'①','61':'③','62':'⑤','63':'⑤','64':'263','65':'①','66':'②','67':'⑤','68':'①','69':'③','70':'④','71':'③','72':'②'},
+    {'74':'32','75':'④','78':'8.72','79':'2.8137','80':'⑤','81':'22.2','83':'23','84':'③'},
+    {'01':'11','02':'17','03':'9/8','05':'8','06':'80'},
+    {'01':'③','02':'7','03':'7'}
+  ],
+  Z_1:[
+    {'08':'⑤','20':'6','21':'②','42':'287','51':'①','60':'①','71':'③'},
+    {'04':'④','10':'④','13':'③','16':'③','22':'②','28':'⑤','31':'③','37':'③','43':'⑤','46':'③','55':'①','61':'③','64':'263','67':'⑤','73':'③','76':'②'},
+    {'01':'11','02':'17','03':'9/8','05':'8','06':'80'},
+    {'02':'7'}
+  ]
+};
+function QA(c,h){ const A=HWANS[c+'_'+h.n]; if(!A) return '';
+  return `<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><summary style="cursor:pointer;font-weight:800">빠른정답 보기</summary>
+    <p class="sub">먼저 다 풀고 나서 채점할 때 열어 보세요.</p>${h.g.map((g,i)=>`<p class="t" style="margin-top:10px">${esc(g[0])}${g[1]?` <span class="sub">${esc(g[1])}</span>`:''}</p>
+    <div class="hwn">${g[2].map(n=>`<span style="min-width:64px"><b>${n}</b>&nbsp; ${esc((A[i]||{})[n]||'-')}</span>`).join('')}</div>`).join('')}</details>`; }
 
 </script>
 
