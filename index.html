@@ -1143,6 +1143,120 @@ document.addEventListener('submit',async e=>{ if(e.target.id!=='login-form') ret
   if(SESS){ try{ await tok(); await enter(); }catch(_){ setSess(null); S.auth='out'; S.role='student'; } }
   render(); })();
 
+/* ===== 손풀이 분석: 선생님 올리기(분석 탭) + 학생 성적 탭 보기 =====
+   rm_server.js 뒤에 같은 <script> 로 붙는다. 표는 10_solution_reports.sql.
+   공개 범위: solution_reports(공개한 것만 학생 본인) / solution_notes(선생님만) */
+S.sol=[]; S.solT=[]; S.solPick=[]; S.solErr=''; S.solView=null;
+
+const SE=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const SOL_RES={'정답':'r','오답':'w','미완성':'a','확인중':''};
+const SOL_KEY=r=>[r.student_id,r.test_date,r.test_name].join('|');
+const SOL_Q=r=>`student_id=eq.${encodeURIComponent(r.student_id)}&test_date=eq.${encodeURIComponent(r.test_date)}&test_name=eq.${encodeURIComponent(r.test_name)}`;
+const SOL_MSG=e=>/404/.test(e.message)?'서버에 분석 표가 아직 없어요. Supabase에서 10_solution_reports.sql 을 먼저 실행해 주세요.':e.message;
+const arr=x=>Array.isArray(x)?x:[];
+
+/* 학생에게 보이는 본문 (선생님 확인 화면에서도 같은 것을 쓴다) */
+function solBody(r){
+  const list=(h,a)=>arr(a).length?`<p class="t">${h}</p><ul style="margin:0;padding-left:20px">${arr(a).map(x=>`<li>${SE(x)}</li>`).join('')}</ul>`:'';
+  const items=arr(r.items);
+  return `${r.score!=null?`<p class="t num">${SE(r.score)}${r.max_score!=null?' / '+SE(r.max_score):''}점</p>`:''}
+    ${items.length?`<div class="chips">${items.map(i=>`<span class="chip ${SOL_RES[i.result]||''}">${SE(i.no)}번 ${i.result==='확인중'?'확인 중':SE(i.result)}</span>`).join('')}</div>`:''}
+    ${items.filter(i=>i.comment).map(i=>`<p class="note"><b>${SE(i.no)}번</b>${i.unit?' · '+SE(i.unit):''}<br>${SE(i.comment)}</p>`).join('')}
+    ${list('잘한 점',r.good)}${list('고칠 점',r.fix)}${list('다음에 할 일',r.next_steps)}`; }
+
+/* ----- 학생: 성적 탭 ----- */
+async function loadMySol(){ try{ S.sol=await rest('solution_reports?select=*&published=is.true&order=test_date.desc&limit=50'); }catch(_){ S.sol=[]; } }
+{ const l0=loadStudent; loadStudent=async function(){ S.sol=[]; await l0(); await loadMySol(); }; }
+function solCard(){ if(!S.sol.length) return '';
+  return `<div class="card"><h2>손풀이 분석</h2>${S.sol.map((r,n)=>`<details${n?'':' open'}><summary style="cursor:pointer;font-weight:800">${md(r.test_date)} ${SE(r.test_name)} <span class="chip">${SE(r.subject)}</span></summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${solBody(r)}</div></details>`).join('')}</div>`; }
+{ const g0=V.grade; V.grade=function(){ return g0.call(V)+(S.role==='student'?solCard():''); }; }
+
+/* ----- 선생님: 파일 읽기와 검사 ----- */
+function solCheck(j){
+  const bad=[], s=(j&&j.student)||{}, t=(j&&j.teacher)||{};
+  if(!j||typeof j!=='object') return ['파일 내용이 분석 기록이 아니에요'];
+  if(!(S.stuMap||{})[j.student_id]) bad.push('명단에 없는 학생 코드: '+(j.student_id||'없음'));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(j.test_date||'')) bad.push('시험일은 2026-12-26 같은 모양이어야 해요');
+  if(!j.test_name) bad.push('시험 이름이 없어요');
+  if(!j.subject) bad.push('과목이 없어요');
+  if(!Array.isArray(s.items)) bad.push('문항 목록(student.items)이 없어요');
+  else s.items.forEach(i=>{ if(!(i.result in SOL_RES)) bad.push((i.no||'?')+'번 결과 값이 잘못됐어요: '+(i.result||'없음')); });
+  ['good','fix','next_steps'].forEach(k=>{ if(s[k]!=null&&!Array.isArray(s[k])) bad.push('student.'+k+' 는 목록이어야 해요'); });
+  if(t.habits!=null&&!Array.isArray(t.habits)) bad.push('teacher.habits 는 목록이어야 해요');
+  return bad; }
+/* 파일 → 서버 두 표의 행. 학생 표에는 student 칸만 넣는다 */
+function solRows(j){ const s=j.student, t=j.teacher||{}, key={student_id:j.student_id,test_date:j.test_date,test_name:j.test_name};
+  return {
+    report:{...key,subject:j.subject,score:s.score??null,max_score:s.max_score??null,
+      items:s.items.map(i=>({no:i.no,unit:i.unit||'',result:i.result,comment:i.comment||''})),
+      good:arr(s.good),fix:arr(s.fix),next_steps:arr(s.next_steps),published:false},
+    note:{...key,causes:t.causes||{},habits:arr(t.habits),unreadable:t.unreadable||{},memo:t.memo||null}}; }
+async function solReadFiles(files){ S.solPick=[];
+  for(const f of files){ let j=null, bad;
+    try{ j=JSON.parse((await f.text()).replace(/^\uFEFF/,'')); bad=solCheck(j); }catch(_){ bad=['JSON 파일을 읽지 못했어요']; }
+    S.solPick.push({file:f.name,j,bad}); }
+  render(true); }
+async function solSave(){ const L=S.solPick.filter(p=>!p.bad.length); if(!L.length) return toast('저장할 파일이 없어요');
+  const old=new Set(S.solT.filter(r=>r.published).map(SOL_KEY));
+  const dup=L.filter(p=>old.has(SOL_KEY(p.j))).length;
+  if(dup&&!confirm(`이미 공개한 분석 ${dup}건을 덮어써요. 다시 '비공개'가 되니 확인 후 공개해 주세요. 계속할까요?`)) return;
+  const h={Prefer:'resolution=merge-duplicates,return=minimal'};
+  let ok=0;
+  try{ for(const p of L){ const r=solRows(p.j);
+      await rest('solution_reports?on_conflict=student_id,test_date,test_name',{method:'POST',headers:h,body:JSON.stringify(r.report)});
+      await rest('solution_notes?on_conflict=student_id,test_date,test_name',{method:'POST',headers:h,body:JSON.stringify(r.note)});
+      ok++; }
+    S.solPick=[]; toast(ok+'건을 비공개로 저장했어요');
+  }catch(e){ S.solErr=SOL_MSG(e); toast(`${ok}건 저장 뒤 멈췄어요`); }
+  await loadSolT(); render(true); }
+async function loadSolT(){ S.solErr='';
+  try{ S.solT=await rest('solution_reports?select=*&order=test_date.desc,student_id&limit=500'); }catch(e){ S.solT=[]; S.solErr=SOL_MSG(e); } }
+async function solOpen(k){ if(S.solView&&S.solView.k===k){ S.solView=null; return render(true); }
+  const r=S.solT.find(x=>SOL_KEY(x)===k); if(!r) return;
+  const [n]=await rest('solution_notes?select=*&'+SOL_Q(r)); S.solView={k,n:n||null}; render(true); }
+function solNote(n){ if(!n) return '<p class="note">선생님 메모가 없어요.</p>';
+  const kv=o=>Object.entries(o||{}).map(([k,v])=>`${SE(k)}번 ${SE(v)}`).join(' · ');
+  return `<div class="note"><b>선생님만 보는 칸</b>
+    ${kv(n.causes)?`<br>틀린 원인: ${kv(n.causes)}`:''}
+    ${arr(n.habits).map(h=>`<br>${SE(h.status||'관찰')}: ${SE(h.text)}${arr(h.items).length?' ('+arr(h.items).map(SE).join(', ')+'번)':''}`).join('')}
+    ${kv(n.unreadable)?`<br>판독 보류: ${kv(n.unreadable)}`:''}
+    ${n.memo?`<br>메모: ${SE(n.memo)}`:''}</div>`; }
+
+/* ----- 선생님: 분석 탭 ----- */
+TABS.teacher.splice(1,0,['t-sol','분석']);
+/* 선생님 탭이 11개라 좁은 화면에서 글자가 겹치지 않게 옆으로 넘긴다 */
+{ const st=document.createElement('style'); st.textContent='#tabs{overflow-x:auto}#tabs button{flex:1 0 auto;white-space:nowrap;padding-left:8px;padding-right:8px}'; document.head.appendChild(st); }
+V['t-sol']=function(){ const who=id=>((S.stuMap||{})[id]||{}).name||id, good=S.solPick.filter(p=>!p.bad.length).length;
+  return `<div><p class="eyebrow">손풀이 분석</p><h1>분석 올리기</h1></div>
+  ${S.solErr?`<div class="card"><p class="err">${SE(S.solErr)}</p></div>`:''}
+  <div class="card"><label class="file" for="sol-file"><b>분석 파일 고르기 (.json)</b><span class="sub">여러 개를 한 번에 고를 수 있어요. 저장해도 공개하기 전에는 학생에게 안 보여요.</span><input id="sol-file" type="file" accept=".json,application/json" multiple></label>
+    ${S.solPick.map(p=>`<div class="item" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><p class="t">${p.j&&p.j.student_id?SE(who(p.j.student_id)):SE(p.file)}${p.j&&p.j.test_name?' · '+SE(p.j.test_name):''}</p><p class="sub">${SE(p.file)}</p>${p.bad.map(b=>`<p class="err">${SE(b)}</p>`).join('')}</div><span class="chip ${p.bad.length?'w':'r'}">${p.bad.length?'고쳐야 함':'준비됨'}</span></div>`).join('')}
+    ${good?`<button class="btn" data-sol="save">${good}건 비공개로 저장</button>`:''}</div>
+  <div class="card"><div class="row"><h2>저장된 분석</h2><button class="chip b" data-sol="reload">새로고침</button></div>
+    ${S.solT.length?S.solT.map(r=>{ const k=SOL_KEY(r), open=S.solView&&S.solView.k===k;
+      return `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="row"><div><p class="t">${SE(who(r.student_id))} <span class="chip">${SE(r.subject)}</span></p><p class="sub">${md(r.test_date)} ${SE(r.test_name)}</p></div><span class="chip ${r.published?'r':'a'}">${r.published?'공개됨':'비공개'}</span></div>
+        <div class="chips"><button class="chip" data-sol="open" data-k="${SE(k)}">${open?'접기':'내용 보기'}</button><button class="chip b" data-sol="pub" data-k="${SE(k)}">${r.published?'비공개로':'학생에게 공개'}</button><button class="chip w" data-sol="del" data-k="${SE(k)}">지우기</button></div>
+        ${open?solBody(r)+solNote(S.solView.n):''}</div>`; }).join(''):'<p class="sub">아직 저장된 분석이 없어요.</p>'}</div>`; };
+
+document.addEventListener('change',e=>{ if(e.target.id==='sol-file'&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; solReadFiles(f); } });
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-rm="logout"]')){ S.sol=[]; S.solT=[]; S.solPick=[]; S.solView=null; S.solErr=''; return; }
+  if(e.target.closest('#tabs [data-go="t-sol"]')){ setTimeout(async()=>{ await loadSolT(); if(S.tab==='t-sol') render(true); },0); return; }
+  const b=e.target.closest('[data-sol]'); if(!b) return;
+  const a=b.dataset.sol, k=b.dataset.k, r=S.solT.find(x=>SOL_KEY(x)===k);
+  try{
+    if(a==='save'){ b.disabled=true; return await solSave(); }
+    if(a==='reload'){ await loadSolT(); return render(true); }
+    if(a==='open') return await solOpen(k);
+    if(!r) return;
+    const who=((S.stuMap||{})[r.student_id]||{}).name||r.student_id;
+    if(a==='pub'){ if(!r.published&&!confirm(`${who} 학생의 「${r.test_name}」 분석을 공개할까요? 학생과 학부모가 볼 수 있어요.`)) return;
+      await rest('solution_reports?'+SOL_Q(r),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({published:!r.published})}); }
+    else if(a==='del'){ if(!confirm(`${who} 학생의 「${r.test_name}」 분석을 지울까요? 되돌릴 수 없어요.`)) return;
+      await rest('solution_reports?'+SOL_Q(r),{method:'DELETE'}); S.solView=null; }
+    await loadSolT(); render(true);
+  }catch(err){ toast(SOL_MSG(err)); } });
+
 </script>
 
 </body></html>
