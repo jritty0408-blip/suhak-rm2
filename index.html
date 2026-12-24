@@ -1297,10 +1297,11 @@ const GRD_LAB={o:['○','정답','r'],t:['△','틀렸는데 고침','b'],x:['�
 const GRD_NEXT={o:'t',t:'x',x:'b',b:'o',u:'o'};
 const grdHw=()=>((WIN.hw||{})[S.grd.cls]||[]).find(h=>h.d===S.grd.d);
 const grdReset=()=>Object.assign(S.grd,{marks:null,q:[],msg:'',warn:'',saved:false});
-/* 지금 회차의 문항 목록 순서대로 센다 (완료율 = 맞음+틀림 ÷ 전체) */
+/* 지금 회차의 문항 목록 순서대로 센다.
+   완성률 = 푼 문항(○+△+／) ÷ 전체, 정답률 = ○ ÷ 푼 문항 (△ 는 처음에 틀렸으므로 정답에서 뺀다) */
 function grdCount(){ const h=grdHw(), c={o:0,t:0,x:0,b:0,u:0,n:0};
   if(h&&S.grd.marks) h.g.forEach((g,i)=>g[2].forEach(n=>{ c[(S.grd.marks[i]||{})[n]||'u']++; c.n++; }));
-  c.rate=c.n?Math.round((c.o+c.t+c.x)/c.n*100):0; return c; }
+  c.done=c.o+c.t+c.x; c.rate=c.n?Math.round(c.done/c.n*100):0; c.acc=c.done?Math.round(c.o/c.done*100):null; return c; }
 
 function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).filter(c=>c&&(WIN.hw||{})[c]))].sort();
   const L=S.stuList.filter(s=>s.class_id===G.cls), H=[...((WIN.hw||{})[G.cls]||[])].sort((a,b)=>b.n-a.n), h=grdHw();
@@ -1308,7 +1309,8 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
   let result='';
   if(h&&G.marks){ const c=grdCount(), pick=ok=>h.g.map((g,i)=>{ const a=g[2].filter(n=>ok(i,n)); return a.length?`${esc(g[0])} ${a.join(', ')}`:''; }).filter(Boolean).join(' / ');
     const by=k=>pick((i,n)=>((G.marks[i]||{})[n]||'u')===k), ask=pick((i,n)=>G.q.includes(i+'|'+n));
-    result=`<div class="stats"><div><b>${c.rate}%</b><span>완성률</span></div><div><b>${c.o}</b><span>○ 정답</span></div><div><b>${c.t}</b><span>△ 고침</span></div><div><b>${c.x}</b><span>／ 안 고침</span></div><div><b>${c.b}</b><span>＿ 안 풂</span></div></div>
+    result=`<div class="stats"><div><b>${c.rate}%</b><span>완성률</span></div><div><b>${c.acc==null?'–':c.acc+'%'}</b><span>정답률</span></div><div><b>${c.o}</b><span>○ 정답</span></div><div><b>${c.t}</b><span>△ 고침</span></div><div><b>${c.x}</b><span>／ 안 고침</span></div><div><b>${c.b}</b><span>＿ 안 풂</span></div></div>
+    <p class="note"><b>산출 방법</b><br>완성률 = 푼 문항(○ ${c.o} + △ ${c.t} + ／ ${c.x} = ${c.done}) ÷ 전체 ${c.n}문항 = <b>${c.rate}%</b><br>정답률 = ${c.done?`처음에 맞힌 문항(○ ${c.o}) ÷ 푼 문항 ${c.done} = <b>${c.acc}%</b>`:'푼 문항이 없어 계산하지 않아요'}<br><span class="sub">△(틀렸는데 고침)는 완성률에는 넣고 정답에서는 빼요. 안 푼 문항과 미정은 정답률 계산에서 빠져요.</span></p>
     ${c.x?`<p class="note"><b>틀렸는데 안 고침</b>: ${by('x')}</p>`:''}
     ${c.t?`<p class="note"><b>틀렸는데 고침</b>: ${by('t')}</p>`:''}
     ${ask?`<p class="note"><b>질문(?)</b>: ${ask}</p>`:''}
@@ -1317,7 +1319,7 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
     ${h.g.map((g,i)=>`<p class="t">${esc(g[0])}${g[1]?` <span class="sub">${esc(g[1])}</span>`:''}</p><div class="hwn">${g[2].map(n=>{ const m=GRD_LAB[(G.marks[i]||{})[n]||'u'], q=G.q.includes(i+'|'+n); return `<button type="button" class="chip ${m[2]}" data-grd="mark" data-g="${i}" data-n="${esc(n)}" aria-label="${n}번 ${m[1]}${q?', 질문':''}" style="min-width:64px">${n} ${m[0]}${q?' ❓':''}</button>`; }).join('')}</div>`).join('')}
     <button class="btn" type="button" data-grd="save">${G.saved?'저장했어요 · 다시 저장':`완성률 ${c.rate}%로 저장`}</button>`; }
   return `<div class="card"><h2>빠른정답 채점</h2>
-    <p class="sub">표시한 빠른정답(○ △ ／ 밑줄 ?)을 올리면 맞은 문제, 틀린 문제, 완성률을 알려 줘요.</p>
+    <p class="sub">표시한 빠른정답(○ △ ／ 밑줄 ?)을 올리면 맞은 문제, 틀린 문제, 완성률, 정답률을 알려 줘요.</p>
     ${sel('grd-cls','반','반 고르기',C.map(c=>[c,c+'반']),G.cls)}
     ${sel('grd-sid','학생','학생 고르기',L.map(s=>[s.student_id,s.name]),G.sid)}
     ${sel('grd-d','회차','회차 고르기',H.map(x=>[x.d,`${x.n}회 숙제 · ${md(x.d)}`]),G.d)}
