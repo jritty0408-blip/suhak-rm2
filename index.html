@@ -1255,6 +1255,72 @@ function solNote(n){ if(!n) return '<p class="note">선생님 메모가 없어�
     ${kv(n.unreadable)?`<br>판독 보류: ${kv(n.unreadable)}`:''}
     ${n.memo?`<br>메모: ${SE(n.memo)}`:''}</div>`; }
 
+/* ----- 선생님: 시험지 올려서 자동 분석 (Edge Function ai-solution) ----- */
+S.au={test:'',date:'',per:2,key:null,busy:false,log:[]};
+const AU_CLS=t=>String(t||'').split(' ')[0];
+/* 문항표 이름 "Z 테스트 1 · 지수와 로그" → 분석 이름 "대수 테스트 1 (지수와 로그)" (지금까지 저장한 이름과 같게) */
+const AU_NAME=t=>{ const m=/^\S+ 테스트 (\d+) · (.+)$/.exec(t); return m?`대수 테스트 ${m[1]} (${m[2]})`:t; };
+function auCard(){ const A=S.au, T=Object.keys(WIN.qm||{}).filter(t=>/^(Z|GA2) /.test(t)).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+  const box='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)', off=A.busy?'disabled':'';
+  const ready=A.test&&A.date&&A.key;
+  return `<div class="card"><h2>시험지 올려서 자동 분석</h2>
+    <p class="sub">스캔(PDF)이나 사진을 올리면 AI가 채점·분석 초안을 만들어 비공개로 저장해요. 확인한 뒤 공개해 주세요.</p>
+    <label class="fld" for="au-test">어느 시험인가요?<select id="au-test" ${off} style="${box}"><option value="">시험 고르기</option>${T.map(t=>`<option value="${SE(t)}"${t===A.test?' selected':''}>${SE(t)}</option>`).join('')}</select></label>
+    <label class="fld" for="au-date">시험 본 날<input id="au-date" type="date" value="${SE(A.date)}" ${off} style="${box}"></label>
+    <label class="fld" for="au-per">학생 한 명당 쪽수(사진 장수)<input id="au-per" type="number" min="1" max="8" value="${A.per}" ${off} style="${box}"></label>
+    <label class="file" for="au-key"><b>${A.key?'정답지: '+SE(A.key.label):'① 정답·해설 파일 고르기'}</b><span class="sub">HTML, PDF, 사진 모두 돼요.</span><input id="au-key" type="file" accept=".html,.htm,application/pdf,image/*" multiple ${off}></label>
+    ${ready?`<label class="file" for="au-file"><b>${A.busy?'분석하는 중… 창을 닫지 마세요':'② 학생 시험지 올리기'}</b><span class="sub">여러 학생을 한 PDF로 스캔해도 되고, 사진은 학생 순서대로 골라 주세요.</span><input id="au-file" type="file" accept="application/pdf,image/*" multiple ${off}></label>`:'<p class="sub">시험, 날짜, 정답지를 고르면 시험지를 올릴 수 있어요.</p>'}
+    ${A.log.map(l=>`<div class="item" style="gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="t">${SE(l.who)}</p><p class="${l.st==='w'?'err':'sub'}">${SE(l.msg)}</p></div><span class="chip ${l.st}">${l.st==='r'?'저장됨':l.st==='w'?'실패':'분석 중'}</span></div>`).join('')}</div>`; }
+const auB64=b=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(b); });
+const auImg=async f=>({type:'image/jpeg',data:await auB64(await shrink(f))});
+async function auKey(files){ try{ let text=''; const F=[], isHtml=f=>/\.html?$/i.test(f.name);
+    for(const f of files){
+      if(isHtml(f)){ const d=new DOMParser().parseFromString(await f.text(),'text/html'); d.querySelectorAll('script,style,svg').forEach(x=>x.remove()); text+=d.body.textContent.replace(/\s*\n\s*/g,'\n').trim()+'\n'; }
+      else if(f.type==='application/pdf') F.push({type:f.type,data:await auB64(f)});
+      else F.push(await auImg(f)); }
+    S.au.key={text,files:F,label:files.map(f=>f.name).join(', ')};
+  }catch(e){ toast(e.message||'정답지를 읽지 못했어요'); } render(true); }
+/* PDF 를 학생별로 나누는 도구 (필요할 때만 불러온다) */
+function auPdfLib(){ if(window.PDFLib) return Promise.resolve();
+  return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'; s.onload=res; s.onerror=()=>rej(new Error('PDF 도구를 불러오지 못했어요')); document.head.appendChild(s); }); }
+/* 올린 파일들 → 학생 한 명분씩 [ {label, files:[{type,data}]} ] */
+async function auGroups(files,per){ const out=[], imgs=[];
+  for(const f of files){
+    if(f.type==='application/pdf'){ await auPdfLib();
+      const src=await PDFLib.PDFDocument.load(await f.arrayBuffer()), n=src.getPageCount();
+      for(let i=0;i<n;i+=per){ const d=await PDFLib.PDFDocument.create(), ids=[...Array(Math.min(per,n-i)).keys()].map(k=>i+k);
+        (await d.copyPages(src,ids)).forEach(p=>d.addPage(p));
+        out.push({label:`${f.name} ${i+1}~${i+ids.length}쪽`,files:[{type:f.type,data:await auB64(new Blob([await d.save()]))}]}); } }
+    else imgs.push(f); }
+  for(let i=0;i<imgs.length;i+=per){ const g=imgs.slice(i,i+per), F=[]; for(const f of g) F.push(await auImg(f)); out.push({label:g.map(f=>f.name).join(', '),files:F}); }
+  return out; }
+async function auRun(files){ const A=S.au; if(A.busy||!A.key) return;
+  const cls=AU_CLS(A.test), name=AU_NAME(A.test), date=A.date, per=Math.max(1,Math.min(8,A.per|0||2));
+  const roster=S.stuList.filter(s=>s.class_id===cls).map(s=>({id:s.student_id,name:s.name}));
+  A.busy=true; A.log=[]; render(true);
+  try{ const G=await auGroups(files,per); await loadSolT();
+    for(const g of G){ const l={who:g.label,msg:'AI가 읽는 중이에요 (1~2분)',st:''}; A.log.push(l); render(true);
+      try{ const r=await fetch(SB_URL+'/functions/v1/ai-solution',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({test:A.test,roster,files:g.files,keyText:A.key.text,keyFiles:A.key.files})});
+        let j={}; try{ j=await r.json(); }catch(_){}
+        if(!r.ok||!j.ok) throw new Error(j.message||'분석하지 못했어요 ('+r.status+')');
+        if(!j.student_id) throw new Error(`이름을 명단에서 찾지 못했어요 (읽은 이름: ${j.name_read||'없음'}). 반을 확인해 주세요.`);
+        const rec={student_id:j.student_id,test_date:date,test_name:name,subject:'대수',student:j.student,teacher:j.teacher};
+        l.who=(S.stuMap[j.student_id]||{}).name||j.student_id;
+        if(S.solT.some(x=>x.published&&SOL_KEY(x)===SOL_KEY(rec))) throw new Error('이미 공개한 분석이 있어서 덮어쓰지 않았어요. 지운 뒤 다시 올려 주세요.');
+        const rows=solRows(rec), h={Prefer:'resolution=merge-duplicates,return=minimal'};
+        await rest('solution_reports?on_conflict=student_id,test_date,test_name',{method:'POST',headers:h,body:JSON.stringify(rows.report)});
+        await rest('solution_notes?on_conflict=student_id,test_date,test_name',{method:'POST',headers:h,body:JSON.stringify(rows.note)});
+        const miss=j.student.items.filter(i=>i.result!=='정답').map(i=>i.no);
+        l.st='r'; l.msg=`${j.student.score} / ${j.student.max_score}점 · ${miss.length?'틀린 문항 '+miss.join(', '):'모두 정답'} · 아래에서 확인 후 공개해 주세요`;
+      }catch(e){ l.st='w'; l.msg=e.message||'분석하지 못했어요'; }
+      await loadSolT(); render(true); }
+  }catch(e){ toast(e.message||'파일을 읽지 못했어요'); }
+  finally{ A.busy=false; render(true); } }
+document.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value;
+  if(id==='au-test'){ Object.assign(S.au,{test:v,key:null,log:[]}); render(true); }
+  else if(id==='au-date'||id==='au-per'){ S.au[id.slice(3)]=id==='au-per'?+v:v; render(true); }
+  else if((id==='au-key'||id==='au-file')&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; (id==='au-key'?auKey:auRun)(f); } });
+
 /* ----- 선생님: 분석 탭 ----- */
 TABS.teacher.splice(1,0,['t-sol','분석']);
 /* 선생님 탭이 11개라 좁은 화면에서 글자가 겹치지 않게 옆으로 넘긴다 */
@@ -1262,6 +1328,7 @@ TABS.teacher.splice(1,0,['t-sol','분석']);
 V['t-sol']=function(){ const who=id=>((S.stuMap||{})[id]||{}).name||id, good=S.solPick.filter(p=>!p.bad.length).length;
   return `<div><p class="eyebrow">손풀이 분석</p><h1>분석 올리기</h1></div>
   ${S.solErr?`<div class="card"><p class="err">${SE(S.solErr)}</p></div>`:''}
+  ${auCard()}
   <div class="card"><label class="file" for="sol-file"><b>분석 파일 고르기 (.json)</b><span class="sub">여러 개를 한 번에 고를 수 있어요. 저장해도 공개하기 전에는 학생에게 안 보여요.</span><input id="sol-file" type="file" accept=".json,application/json" multiple></label>
     ${S.solPick.map(p=>`<div class="item" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><p class="t">${p.j&&p.j.student_id?SE(who(p.j.student_id)):SE(p.file)}${p.j&&p.j.test_name?' · '+SE(p.j.test_name):''}</p><p class="sub">${SE(p.file)}</p>${p.bad.map(b=>`<p class="err">${SE(b)}</p>`).join('')}</div><span class="chip ${p.bad.length?'w':'r'}">${p.bad.length?'고쳐야 함':'준비됨'}</span></div>`).join('')}
     ${good?`<button class="btn" data-sol="save">${good}건 비공개로 저장</button>`:''}</div>
