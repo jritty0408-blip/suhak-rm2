@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#00704A">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>수학RM 학습 리포트</title>
+<style>
+:root{--bg:#eef0ec;--card:#fff;--ink:#16241e;--sub:#5d6b64;--line:#e2e5df;--green:#00704a;--soft:#e8e6df;--red:#c62f2a;--amber:#8a5a00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
+header{background:var(--green);color:#fff;padding:24px 14px}
+header .in{max-width:692px;margin:0 auto}
+header h1{font-size:30px;line-height:1.3;margin:6px 0 2px}
+header p{opacity:.85;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.stats div{background:rgba(255,255,255,.13);border-radius:12px;padding:12px}
+.stats b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-top:14px}
+h2{font-size:18px;margin-bottom:4px}
+h3{font-size:13px;color:var(--sub);margin:16px 0 6px}
+.sub{color:var(--sub);font-size:13px}
+.empty{background:var(--soft);border-radius:12px;padding:14px;color:var(--sub);margin-top:10px}
+.item{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item b{font-size:14px}
+.val{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--soft)}
+.up{background:#e0f2e9;color:var(--green)}.dn{background:#fbe9e7;color:var(--red)}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar.mid i{background:var(--amber)}.bar.low i{background:var(--red)}.bar.avg i{background:#9aa19d}
+details summary{cursor:pointer;font-weight:700;font-size:13px;padding:10px 0;color:var(--green)}
+a{color:var(--green);font-weight:700}
+label{display:block;font-weight:700;font-size:13px;margin-top:12px}
+input,select{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:10px;margin-top:4px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:11px 16px;background:var(--green);color:#fff;cursor:pointer}
+button.ghost{background:var(--soft);color:var(--ink)}
+.tools{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.err{color:var(--red);margin-top:10px;font-weight:700}
+@media print{
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tools,.pick{display:none}
+  .card{border:1px solid var(--line);break-inside:auto}
+  .item{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="wrap" style="padding-top:30px">불러오는 중입니다.</p></div>
+<script>
+const SB_URL='https://uuifsumojxvbrsorgnku.supabase.co', SB_KEY='sb_publishable_3ntRHmXzExpLavjBnVlrnQ_u2j83zwA';
+const app=document.getElementById('app');
+let SESS=null, ROLE='', STUDENTS=[], PICK='';
+
+/* 로그인 상태는 수학RM 본 화면과 같은 저장 칸(rm_sess)을 쓴다 */
+function loadSess(){ try{ SESS=JSON.parse(localStorage.getItem('rm_sess')||'null'); }catch(_){ SESS=null; } }
+function setSess(s){ SESS=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+3000}:null;
+  try{ if(SESS) localStorage.setItem('rm_sess',JSON.stringify(SESS)); else localStorage.removeItem('rm_sess'); }catch(_){} }
+async function tok(){
+  if(!SESS) throw new Error('login');
+  if(SESS.expires_at*1000<Date.now()+60000){
+    const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SESS.refresh_token})});
+    if(r.status===400||r.status===401){ setSess(null); throw new Error('login'); }
+    if(!r.ok) throw new Error('server');
+    setSess(await r.json());
+  }
+  return SESS.access_token;
+}
+async function rest(path,opt={}){
+  const t=await tok();
+  const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'}});
+  if(r.status===401){ setSess(null); throw new Error('login'); }
+  if(!r.ok) throw new Error('server');
+  return r.json();
+}
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=d=>{ const x=new Date(d+'T00:00:00'); return `${x.getMonth()+1}/${x.getDate()}(${'일월화수목금토'[x.getDay()]})`; };
+const today=()=>{ const x=new Date(); return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const mean=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
+const pctOf=t=>t.score!=null&&t.max_score>0?+t.score/+t.max_score*100:null;
+const tone=v=>v>=80?'':v>=50?' mid':' low';
+const bar=(v,cls)=>`<div class="bar${cls}"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div>`;
+const nums=s=>String(s||'').split(/[,\s]+/).filter(Boolean);
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+
+/* ----- 로그인 화면 ----- */
+function showLogin(msg){
+  app.innerHTML=`<header><div class="in"><p>구주이배 잠실본원 · 수학 런닝메이트</p><h1>학습 리포트</h1></div></header>
+  <div class="wrap"><form class="card" id="f" novalidate>
+    <label>학생 또는 학부모 휴대폰 번호<input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000"></label>
+    <label>비밀번호 (숫자 4자리)<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
+    <p class="err" id="e"${msg?'':' hidden'}>${esc(msg||'')}</p>
+    <div class="tools"><button type="submit">리포트 보기</button></div>
+    <p class="sub" style="margin-top:12px">수학RM 사이트와 같은 번호, 같은 비밀번호입니다. 비밀번호를 아직 만들지 않았다면 <a href="./">수학RM 첫 화면</a>에서 "처음이에요"를 눌러 만들어 주세요.</p>
+  </form></div>`;
+}
+async function login(){
+  const n=document.getElementById('ph').value.replace(/\D/g,''), pin=document.getElementById('pin').value;
+  const fail=m=>{ const e=document.getElementById('e'); e.textContent=m; e.hidden=false; };
+  if(!/^01\d{8,9}$/.test(n)) return fail('010으로 시작하는 휴대폰 번호를 넣어 주세요.');
+  if(!/^\d{4}$/.test(pin)) return fail('비밀번호는 숫자 4자리입니다.');
+  try{
+    const r=await fetch(SB_URL+'/functions/v1/auth',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'login',phone:n,pin})});
+    const j=await r.json();
+    if(!(j.ok&&j.session)) return fail(j.message||'로그인하지 못했습니다. 번호와 비밀번호를 확인해 주세요.');
+    setSess(j.session); await start();
+  }catch(_){ fail('서버에 연결하지 못했습니다. 인터넷을 확인해 주세요.'); }
+}
+
+/* ----- 자료 불러오기 ----- */
+async function load(st){
+  const id=encodeURIComponent(st.student_id), cls=encodeURIComponent(st.class_id||''), mine='student_id=eq.'+id;
+  const opt=p=>rest(p).catch(e=>{ if(e.message==='login') throw e; return null; });
+  const [plan,rates,tests,qs,grades,items]=await Promise.all([
+    rest(`homework_plan?select=hw_date,round,content&class_id=eq.${cls}&order=hw_date`),
+    rest(`homework_rates?select=hw_date,rate,absent&${mine}&order=hw_date`),
+    rest(`tests?select=test_date,test_name,score,max_score,wrong_items&${mine}&order=test_date`),
+    opt(`questions?select=q_date,hw_round,item_no,stuck_at,answered&${mine}&order=q_date.desc`),
+    opt(`homework_grades?select=hw_date,marks&${mine}`),
+    opt('exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000')
+  ]);
+  const avg={};
+  if(ROLE==='teacher'){
+    /* 학생 화면의 서버 함수와 같은 기준: 반에서 3명 이상 본 시험만 평균 */
+    const ids=STUDENTS.filter(s=>s.class_id===st.class_id).map(s=>encodeURIComponent(s.student_id));
+    const all=await rest(`tests?select=test_date,test_name,score,max_score&student_id=in.(${ids.join(',')})&limit=5000`);
+    const g={}; all.forEach(t=>{ const p=pctOf(t); if(p!=null) (g[t.test_date+'|'+t.test_name]=g[t.test_date+'|'+t.test_name]||[]).push(p); });
+    for(const k in g) if(g[k].length>=3) avg[k]={v:mean(g[k]),n:g[k].length};
+  } else {
+    const a=await rest('rpc/class_test_avg',{method:'POST',body:'{}'}).catch(()=>[]);
+    a.forEach(x=>{ avg[x.test_date+'|'+x.test_name]={v:Math.round(x.avg_pct),n:x.n}; });
+  }
+  return {plan,rates,tests,qs:qs||[],grades:grades||[],items:items||[],avg};
+}
+
+/* ----- 리포트 화면 ----- */
+function report(st,d){
+  const plan={}; d.plan.forEach(p=>plan[p.hw_date]=p);
+  const acc={}; d.grades.forEach(g=>{ const v=Object.values(g.marks||{}).flatMap(x=>Object.values(x)), n=k=>v.filter(s=>s===k).length, done=n('o')+n('t')+n('x'); if(done) acc[g.hw_date]=Math.round(n('o')/done*100); });
+  const H=d.rates.filter(r=>r.rate!=null||r.absent).slice().reverse();
+  const hAvg=mean(H.filter(r=>!r.absent&&r.rate!=null).map(r=>+r.rate)), hN=H.filter(r=>!r.absent&&r.rate!=null).length;
+  const T=d.tests.filter(t=>pctOf(t)!=null).slice().reverse();
+  const tAvg=mean(T.map(pctOf));
+
+  const hRow=r=>{ const p=plan[r.hw_date]||{};
+    return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(day(r.hw_date))}${p.round?' · '+esc(p.round)+'회 숙제':''}</b><p class="sub">${esc(p.content||'')}</p>${r.absent?'':bar(+r.rate,tone(+r.rate))}</div>
+    <div class="val">${r.absent?'결석':Math.round(+r.rate)+'%'}${acc[r.hw_date]!=null?`<p class="sub">정답률 ${acc[r.hw_date]}%</p>`:''}</div></div>`; };
+  const next=d.plan.filter(p=>p.content&&p.hw_date>=today()).slice(0,1);
+
+  const tRow=t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), g=a?p-a.v:null, w=nums(t.wrong_items);
+    return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(t.test_name)}</b>${g!=null?`<span class="tag ${g>=0?'up':'dn'}">${g===0?'반 평균과 같음':`반 평균보다 ${g>0?'+':''}${g}`}</span>`:''}
+      <p class="sub">${esc(day(t.test_date))}${a?` · 반 평균 ${a.v}점 (${a.n}명)`:''}${w.length?` · 틀린 문항 ${esc(w.join(', '))}`:''}</p>${bar(p,'')}${a?bar(a.v,' avg'):''}</div>
+      <div class="val">${p}점</div></div>`; };
+
+  const item={}; d.items.forEach(i=>item[i.test_name+'|'+i.item_no]=i);
+  const W=[]; T.forEach(t=>nums(t.wrong_items).forEach(no=>W.push({t,no,...(item[t.test_name+'|'+no]||{})})));
+  const hard=W.filter(w=>w.level==='상').length;
+  const wRow=w=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(w.kind||w.unit||'유형 미입력')}</b>${w.level?`<span class="tag">난이도 ${esc(w.level)}</span>`:''}<p class="sub">${esc(day(w.t.test_date))} · ${esc(w.t.test_name)} · ${esc(w.no)}번</p></div>${safeUrl(w.link)?`<a href="${esc(w.link)}" target="_blank" rel="noopener">해설</a>`:''}</div>`;
+
+  const qRow=q=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc([q.hw_round,q.item_no?q.item_no+'번':''].filter(Boolean).join(' · ')||'질문')}</b><p class="sub">${q.q_date?esc(day(q.q_date))+' · ':''}${esc(q.stuck_at||'')}</p></div><span class="tag${q.answered?' up':''}">${q.answered?'답변 완료':'답변 전'}</span></div>`;
+
+  const list=(L,row,first)=>L.slice(0,first).map(row).join('')+(L.length>first?`<details><summary>이전 기록 ${L.length-first}개 더 보기</summary>${L.slice(first).map(row).join('')}</details>`:'');
+
+  return `<header><div class="in"><p>수학RM 학습 리포트 · 구주이배 잠실본원 김철영T</p><h1>${esc(st.name)}</h1>
+    <p>${[st.school,st.class_id&&'예비고2 '+st.class_id+'반',day(today())+' 기준'].filter(Boolean).map(esc).join(' · ')}</p>
+    <div class="stats"><div><b>${hAvg==null?'-':hAvg+'%'}</b><span>숙제 평균 (${hN}회)</span></div><div><b>${tAvg==null?'-':tAvg+'점'}</b><span>학원 시험 평균 (${T.length}회)</span></div><div><b>${d.qs.length}</b><span>숙제 질문</span></div></div></div></header>
+  <div class="wrap">
+    <section class="card"><h2>숙제</h2><p class="sub">완료율은 전체 문항 중 푼 문항의 비율입니다.</p>
+      ${H.length?list(H,hRow,5):'<div class="empty">아직 기록된 숙제가 없습니다.</div>'}
+      ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}</section>
+    <section class="card"><h2>시험 성적</h2><p class="sub">학원 시험 점수는 100점 만점으로 바꿔 보여 줍니다.</p>
+      ${T.length?list(T,tRow,5):'<div class="empty">아직 기록된 시험이 없습니다.</div>'}</section>
+    <section class="card"><h2>틀린 문제</h2>
+      ${W.length?`<p class="sub">지금까지 ${W.length}개${hard?`이고, 그중 난이도 상은 ${hard}개`:''}입니다.</p>${list(W,wRow,8)}`:'<div class="empty">틀린 문제가 아직 없습니다.</div>'}</section>
+    <section class="card"><h2>숙제 질문</h2>
+      ${d.qs.length?list(d.qs,qRow,5):'<div class="empty">아직 적어 낸 질문이 없습니다.</div>'}</section>
+    <p class="sub" style="text-align:center;margin-top:18px">궁금한 점은 김철영 선생님께 문의해 주시기 바랍니다.</p>
+    <div class="tools"><button type="button" data-a="print">인쇄 · PDF 저장</button>${ROLE==='parent'?'':`<button type="button" class="ghost" data-a="${ROLE==='teacher'?'home':'logout'}">${ROLE==='teacher'?'사이트로 돌아가기':'로그아웃'}</button>`}</div>
+  </div>`;
+}
+
+/* ----- 학부모 전용 링크 (로그인 없음, 서버 함수 parent_report) ----- */
+const linkKey=()=>(location.hash.match(/^#k=([0-9a-f]{32})$/)||[])[1];
+async function showParent(key){
+  ROLE='parent';
+  const note=m=>{ app.innerHTML=`<div class="wrap" style="padding-top:30px"><div class="card"><p>${m}</p></div></div>`; };
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/rpc/parent_report',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:key})});
+    if(!r.ok) throw new Error('server');
+    const d=await r.json();
+    if(!d||!d.student) return note('사용할 수 없는 링크입니다. 선생님께 새 링크를 요청해 주세요.');
+    const avg={}; d.avg.forEach(x=>{ avg[x.test_date+'|'+x.test_name]={v:Math.round(x.avg_pct),n:x.n}; });
+    app.innerHTML=report(d.student,{...d,avg});
+    document.title=d.student.name+' 학습 리포트';
+  }catch(_){ note('리포트를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'); }
+}
+
+/* ----- 선생님: 링크 발급 ----- */
+let LINKS=null, MSG='';   /* LINKS: {학생코드: 링크 문자}. null = 서버 설정(SQL) 전 */
+const linkUrl=t=>location.origin+location.pathname+'#k='+t;
+async function loadLinks(){ try{ const L=await rest('report_links?select=student_id,token&limit=1000'); LINKS={}; L.forEach(l=>LINKS[l.student_id]=l.token); }catch(e){ if(e.message==='login') throw e; LINKS=null; } }
+async function write(path,method,body){ const t=await tok();
+  const r=await fetch(SB_URL+'/rest/v1/'+path,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=minimal'},body:body&&JSON.stringify(body)});
+  if(!r.ok) throw new Error('server'); }
+function linkBox(){
+  if(LINKS===null) return '<p class="sub" style="margin-top:12px">학부모 링크는 서버 설정(14번 SQL)을 실행한 뒤에 만들 수 있습니다.</p>';
+  const k=LINKS[PICK];
+  const one=!PICK?'':k?`<label>이 학생의 학부모 링크<input id="url" readonly value="${esc(linkUrl(k))}"></label>
+      <div class="tools"><button type="button" data-a="copy">링크 복사</button><button type="button" class="ghost" data-a="renew">새로 발급</button><button type="button" class="ghost" data-a="cut">링크 끊기</button></div>`
+    :'<div class="tools"><button type="button" data-a="make">이 학생 링크 만들기</button></div>';
+  return `${one}<div class="tools"><button type="button" class="ghost" data-a="all">전체 학생 링크 만들고 목록 복사</button></div>
+    ${MSG?`<p class="sub" style="margin-top:10px;text-align:center">${esc(MSG)}</p>`:''}<textarea id="out" rows="6" hidden style="width:100%;margin-top:8px;font:13px monospace"></textarea>`;
+}
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); return true; }
+  catch(_){ const o=document.getElementById('out'); if(o){ o.value=text; o.hidden=false; o.select(); } return false; }
+}
+async function linkAction(a){
+  MSG='';
+  try{
+    if(a==='copy'){ const ok=await copy(linkUrl(LINKS[PICK])); if(ok){ MSG='복사했습니다.'; repick(); } return; }
+    if(a==='make') await write('report_links','POST',{student_id:PICK});
+    if(a==='renew'){ if(!confirm('새 링크를 만들까요? 이전에 보낸 링크는 열리지 않게 됩니다.')) return; await write('report_links?student_id=eq.'+encodeURIComponent(PICK),'DELETE'); await write('report_links','POST',{student_id:PICK}); }
+    if(a==='cut'){ if(!confirm('이 학생의 링크를 끊을까요? 학부모님이 더 이상 열 수 없습니다.')) return; await write('report_links?student_id=eq.'+encodeURIComponent(PICK),'DELETE'); }
+    if(a==='all'){
+      await loadLinks();
+      const miss=STUDENTS.filter(s=>!LINKS[s.student_id]).map(s=>({student_id:s.student_id}));
+      if(miss.length) await write('report_links','POST',miss);
+      await loadLinks(); repick();
+      const text=STUDENTS.map(s=>`${s.class_id||''}\t${s.name}\t${linkUrl(LINKS[s.student_id])}`).join('\n');
+      const ok=await copy(text);
+      if(ok){ MSG=STUDENTS.length+'명의 링크 목록을 복사했습니다. 메모장이나 시트에 붙여넣으세요.'; repick(); }
+      return;
+    }
+    await loadLinks(); repick();
+  }catch(e){ if(e.message==='login') return showLogin(); MSG='처리하지 못했습니다. 다시 시도해 주세요.'; repick(); }
+}
+
+/* ----- 시작 ----- */
+const picker=()=>`<div class="wrap pick"><section class="card"><label>선생님 화면: 학생 선택<select id="pick"><option value="">학생을 골라 주세요</option>${STUDENTS.map(s=>`<option value="${esc(s.student_id)}"${s.student_id===PICK?' selected':''}>${esc(s.class_id||'')} · ${esc(s.name)}</option>`).join('')}</select></label>${linkBox()}</section></div>`;
+/* 링크 칸만 다시 그린다 */
+function repick(){ const p=app.querySelector('.pick'); if(p) p.outerHTML=picker(); }
+async function show(st){
+  const html=report(st,await load(st));
+  if(ROLE==='teacher'){ if(st.student_id!==PICK) return; app.innerHTML=picker()+html; }
+  else app.innerHTML=html;
+  document.title=st.name+' 학습 리포트';
+}
+async function start(){
+  try{
+    /* 선생님 계정은 profiles 를 모두 읽을 수 있으므로 내 계정 행만 고른다 */
+    const t=await tok();
+    const u=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub;
+    const [p]=await rest('profiles?select=role,student_id&user_id=eq.'+encodeURIComponent(u));
+    if(!p){ setSess(null); return showLogin('계정 정보를 찾지 못했습니다.'); }
+    ROLE=p.role;
+    if(ROLE==='teacher'){
+      STUDENTS=await rest('students?select=student_id,name,class_id,school&order=class_id,student_id&limit=500');
+      await loadLinks();
+      app.innerHTML=picker();
+    } else {
+      const [st]=await rest('students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(p.student_id));
+      if(!st) return showLogin('학생 정보를 찾지 못했습니다.');
+      await show(st);
+    }
+  }catch(e){
+    if(e.message==='login') return showLogin();
+    app.innerHTML='<div class="wrap" style="padding-top:30px"><div class="card"><p>리포트를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p><div class="tools"><button type="button" data-a="retry">다시 시도</button></div></div></div>';
+  }
+}
+document.addEventListener('submit',e=>{ if(e.target.id==='f'){ e.preventDefault(); login(); } });
+document.addEventListener('change',async e=>{ if(e.target.id!=='pick') return; PICK=e.target.value; MSG=''; const st=STUDENTS.find(s=>s.student_id===PICK); if(!st){ app.innerHTML=picker(); return; }
+  try{ await show(st); }catch(err){ if(err.message==='login') showLogin(); else app.innerHTML=picker()+'<p class="wrap err">불러오지 못했습니다. 다시 골라 주세요.</p>'; } });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
+  if(a==='print'){ document.querySelectorAll('details').forEach(d=>d.open=true); window.print(); }
+  if(a==='home') location.href='./';
+  if(a==='retry') start();
+  if(['make','copy','renew','cut','all'].includes(a)) linkAction(a);
+  if(a==='logout'){ const t=SESS&&SESS.access_token; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{}); setSess(null); showLogin(); } });
+window.addEventListener('hashchange',()=>location.reload());
+if(linkKey()) showParent(linkKey());
+else if(location.hash.startsWith('#k=')) app.innerHTML='<div class="wrap" style="padding-top:30px"><div class="card"><p>링크가 잘린 것 같습니다. 받은 링크 전체를 눌러 주세요.</p></div></div>';
+else { loadSess(); if(SESS) start(); else showLogin(); }
+</script>
+</body>
+</html>
