@@ -1114,6 +1114,18 @@ const LEC=[
   {c:'GC3',d:'2026-12-23',t:'지수 (2)',yt:'D1h8z0XyAes'},
   {c:'GC3',d:'2026-12-23',t:'지수 (3)',yt:'PsnNwMkS3xw'},
 ];
+/* 유튜브 재생목록에서 하루 2번 만드는 videos.json(.github/workflows/sync-videos.yml)을 합친다. */
+fetch('https://raw.githubusercontent.com/jritty0408-blip/suhak-rm2/main/videos.json',{cache:'no-cache'})
+  .then(r=>r.ok?r.json():[]).then(list=>{
+    const have=new Set(LEC.map(v=>v.yt)); let added=0;
+    for(const v of list){
+      if(!v||have.has(v.yt)||!/^[\w-]{11}$/.test(v.yt)||!/^(Z|GA2|GC3)$/.test(v.c)||!/^\d{4}-\d\d-\d\d$/.test(v.d)) continue;
+      LEC.push({c:v.c,d:v.d,t:String(v.t).replace(/[<>&"'`]/g,''),yt:v.yt}); have.add(v.yt); added++;
+    }
+    if(!added) return;
+    LEC.sort((a,b)=>a.d.localeCompare(b.d)||a.t.localeCompare(b.t,'ko',{numeric:true}));
+    if(S.tab==='video'&&!document.querySelector('#view iframe')) render(true);
+  }).catch(()=>{});
 const myLec=()=>S.role==='teacher'?LEC:LEC.filter(v=>S.me&&v.c===S.me.wcls);
 const LECCARD=()=>{ const L=myLec(); if(!L.length) return '';
   // 풀이 영상(세로)용 상자를 수업 녹화에서는 가로 16:9 로
