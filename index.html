@@ -1556,6 +1556,8 @@ function rtTeacherCard(){
 <script>
 /* ----- 숙제 문항의 손풀이 (비공개 저장소 sonpuri, 로그인한 자기 반 학생과 선생님만) ----- */
 (()=>{
+  /* 2026-12-26 숙제 묶음이 바뀐 회차: 새 묶음 번호 -> 그림이 있는 폴더/옛 묶음 번호 (묶음 안 순서는 같다) */
+  const SONMAP={GC3_2:{1:'GC3_2/2',2:'GC3_2/3',3:'GC3_2/6'},GC3_3:{5:'GC3_2/4',6:'GC3_2/1'}};
   async function sonURL(path){ const r=await fetch(SB_URL+'/storage/v1/object/sign/sonpuri/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
     if(!r.ok) return null; const j=await r.json(); return j&&j.signedURL?SB_URL+'/storage/v1'+j.signedURL:null; }
   function add(box){ if(box.querySelector('.son')||S.auth!=='in') return;
@@ -1565,7 +1567,7 @@ function rtTeacherCard(){
     d.innerHTML='<summary><b>손풀이 보기</b></summary><div></div>';
     d.addEventListener('toggle',async()=>{ const el=d.querySelector('div'); if(!d.open||el.dataset.done) return; el.dataset.done='1';
       el.innerHTML='<p class="sub">손풀이를 불러오는 중…</p>';
-      try{ const u=await sonURL(`${m[1]}/${r}/${+gi}_${+j}.webp`);
+      try{ const u=await sonURL(`${m[1]}/${(SONMAP[r]||{})[+gi]||r+'/'+(+gi)}_${+j}.webp`);
         el.innerHTML=u?`<img src="${u}" alt="손풀이" style="max-width:100%;height:auto;display:block;margin:8px auto 0;background:#fff;border-radius:8px">`:'<p class="sub">이 문항은 손풀이가 아직 없어요.</p>';
       }catch(_){ delete el.dataset.done; el.innerHTML='<p class="sub">불러오지 못했어요. 접었다가 다시 열어 주세요.</p>'; } });
     const hqi=box.querySelector('.hqi'); if(hqi) hqi.after(d); }
