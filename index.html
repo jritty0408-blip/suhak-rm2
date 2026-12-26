@@ -391,18 +391,25 @@ const HTGET=(w,k)=>{ const L=HTL(); return ((L[w]||{})[k]!==undefined?L[w][k]:((
 const HDK=()=>'rm_hwdone_'+((S.me&&(S.me.wkey||S.me.name))||'');
 const HDGET=()=>{ try{return JSON.parse(localStorage.getItem(HDK())||'{}')}catch(_){return {}} };
 const HDSET=o=>{ try{localStorage.setItem(HDK(),JSON.stringify(o))}catch(_){} };
+const HDM=v=>Array.isArray(v)?Object.fromEntries(v.map(x=>[x,'d'])):Object.assign({},v||{});
+const HDMARK={o:['○','맞음'],x:['／','틀림'],t:['△','틀린 후 고침'],q:['?','모름'],n:['','안 함']};
+const HDSOLVED=m=>m==='o'||m==='x'||m==='t'||m==='d';
 const HWPROG=c=>{ const t=ymd(new Date()), A=((WIN.hw||{})[c]||[]).filter(h=>h.d<=t).sort((x,y)=>y.n-x.n); if(!A.length) return '';
-  const D=HDGET(), W=S.me&&(S.me.wkey||S.me.name), R=A.map(h=>{ const k=c+'_'+h.n, tch=new Set(HTGET(W,k)), set=new Set([...(D[k]||[]),...tch]), tot=h.g.reduce((a,g)=>a+g[2].length,0), dn=h.g.reduce((a,g,gi)=>a+g[2].filter((n,j)=>set.has(gi+'|'+j)).length,0); return {h,k,set,tch,tot,dn,p:pct(dn,tot)}; });
-  const todo=R.filter(r=>r.dn<r.tot), all=R.reduce((a,r)=>a+r.tot,0), dn=R.reduce((a,r)=>a+r.dn,0);
-  const dd=h=>!h.due?'':t>h.due?'<span class="chip r">기한 지남</span>':t===h.due?'<span class="chip a">오늘까지</span>':`<span class="chip">D-${Math.round((new Date(h.due+'T00:00')-new Date(t+'T00:00'))/864e5)}</span>`;
-  return `<div class="card"><div class="row"><h2>숙제 진행</h2><span class="sub num">${dn}/${all} · ${pct(dn,all)}%</span></div>${bar(pct(dn,all))}
-    <p class="sub">${todo.length?`다 못 한 숙제 ${todo.length}회 · 다 한 숙제 ${R.length-todo.length}회`:'나온 숙제를 모두 다 했어요 👏'}</p>
-    ${todo.map(r=>`<details class="hwp"${S.hpo===r.k?' open':''} data-hpo="${r.k}"><summary><div style="flex:1;min-width:0"><p class="t">${r.h.n}회 · ${esc(r.h.book.replace(/^구주이배 |^EBS /,''))}</p><p class="sub num">${r.dn}/${r.tot}문항 · ${r.p}%${r.h.due?' · '+md(r.h.due)+'까지':''}</p>${bar(r.p)}</div>${dd(r.h)}</summary>
-      <p class="sub" style="margin:8px 0 4px">안 한 문제예요. 다 푼 번호를 누르면 체크돼요.</p>
-      ${r.h.g.map(([a,p,ns],gi)=>{ const u=ns.map((n,j)=>[n,j]).filter(([n,j])=>!r.set.has(gi+'|'+j)), d=ns.map((n,j)=>[n,j]).filter(([n,j])=>r.set.has(gi+'|'+j)); if(!u.length&&!d.length) return '';
-        return `<div class="hwgr"><div class="row"><b>${esc(a)}</b><span class="sub">${p?esc(p)+' · ':''}${u.length?'남은 '+u.length+'문항':'다 했어요'}</span></div><div class="hwn">${u.map(([n,j])=>`<button class="num hdn" data-hd="${r.k}|${gi}|${j}" aria-label="${esc(n)}번 다 했어요로 체크">${esc(n)}</button>`).join('')}${d.map(([n,j])=>r.tch.has(gi+'|'+j)?`<span class="num hdn ok t" title="선생님 확인">✔ ${esc(n)}</span>`:`<button class="num hdn ok" data-hd="${r.k}|${gi}|${j}" aria-label="${esc(n)}번 체크 취소">✔ ${esc(n)}</button>`).join('')}</div></div>`; }).join('')}
-      <button class="btn ghost" style="width:100%;margin-top:8px" data-hdall="${r.k}">이 회차 전부 다 했어요</button></details>`).join('')}
-    <p class="note">체크는 이 기기에 저장돼요. 선생님이 수업 날 확인한 문제(밑줄 ✔)도 함께 반영돼요.</p></div>`; };
+  const D=HDGET(), W=S.me&&(S.me.wkey||S.me.name), pen=S.hpen||'o', R=A.map(h=>{ const k=c+'_'+h.n, tch=new Set(HTGET(W,k)), M=HDM(D[k]), keys=h.g.flatMap((g,gi)=>g[2].map((n,j)=>gi+'|'+j)), tot=keys.length, dn=keys.filter(x=>tch.has(x)||HDSOLVED(M[x])).length, cnt=['o','x','t','q'].map(m=>[m,keys.filter(x=>M[x]===m).length]).filter(x=>x[1]); return {h,k,M,tch,tot,dn,cnt,p:pct(dn,tot)}; });
+  const left=R.filter(r=>r.dn<r.tot).length, all=R.reduce((a,r)=>a+r.tot,0), dn=R.reduce((a,r)=>a+r.dn,0);
+  const dd=(h,r)=>r.dn>=r.tot?'<span class="chip r">완료</span>':!h.due?'':t>h.due?'<span class="chip a">기한 지남</span>':t===h.due?'<span class="chip a">오늘까지</span>':`<span class="chip">D-${Math.round((new Date(h.due+'T00:00')-new Date(t+'T00:00'))/864e5)}</span>`;
+  const btn=(r,n,gi,j)=>{ const x=gi+'|'+j, m=r.M[x], tc=r.tch.has(x), mk=m&&m!=='d'?HDMARK[m][0]:(m==='d'||tc?'✔':''); return `<button class="num hdn hm${m?' m-'+m:tc?' m-d':''}${tc?' tc':''}" data-hd="${r.k}|${gi}|${j}" aria-label="${esc(n)}번 ${m&&m!=='d'?HDMARK[m][1]:(m||tc?'했음':'안 함')}">${esc(n)}${mk?' <b>'+mk+'</b>':''}</button>`; };
+  return `<div class="card" data-hwprog><div class="row"><h2>숙제 진행</h2><span class="sub num">${dn}/${all} · ${pct(dn,all)}%</span></div>${bar(pct(dn,all))}
+    <p class="sub">${left?`다 못 한 숙제 ${left}회 · 다 한 숙제 ${R.length-left}회`:'나온 숙제를 모두 다 했어요 👏'}</p>
+    ${R.map(r=>`<details class="hwp"${S.hpo===r.k?' open':''} data-hpo="${r.k}"><summary><div style="flex:1;min-width:0"><p class="t">${r.h.n}회 · ${esc(r.h.book.replace(/^구주이배 |^EBS /,''))}</p><p class="sub num">${r.dn}/${r.tot}문항 · ${r.p}%${r.h.due?' · '+md(r.h.due)+'까지':''}</p>${r.cnt.length?`<p class="sub num">${r.cnt.map(([m,v])=>HDMARK[m][1]+' '+v).join(' · ')}</p>`:''}${bar(r.p)}</div>${dd(r.h,r)}</summary>
+      <p class="sub" style="margin:8px 0 4px">표시를 고른 뒤 문제 번호를 누르세요. 같은 표시로 한 번 더 누르면 지워져요.</p>
+      <div class="hpen" role="group" aria-label="표시 고르기">${Object.entries(HDMARK).map(([m,[s,n]])=>`<button class="hpb m-${m}" data-hpen="${m}" aria-pressed="${m===pen}">${s?s+' ':''}${n}</button>`).join('')}</div>
+      ${r.h.g.map(([a,p,ns],gi)=>{ const u=ns.filter((n,j)=>!(r.tch.has(gi+'|'+j)||HDSOLVED(r.M[gi+'|'+j]))).length; return `<div class="hwgr"><div class="row"><b>${esc(a)}</b><span class="sub">${p?esc(p)+' · ':''}${u?'남은 '+u+'문항':'다 했어요'}</span></div><div class="hwn">${ns.map((n,j)=>btn(r,n,gi,j)).join('')}</div></div>`; }).join('')}
+      <button class="btn ghost" style="width:100%;margin-top:8px" data-hdall="${r.k}">표시 안 한 문제는 모두 맞음</button></details>`).join('')}
+    <p class="note">맞음, 틀림, 틀린 후 고침은 푼 문제로 세고, 모름과 안 함은 남은 문제로 세요. 표시는 이 기기에 저장돼요. 밑줄이 있는 번호는 선생님이 확인한 문제예요.</p></div>`; };
+/* 카드만 다시 그려서 보던 위치를 그대로 둔다 */
+const hdDraw=b=>{ const card=b.closest('[data-hwprog]'); if(!card) return render(true); const open=[...card.querySelectorAll('details.hwp')].filter(x=>x.open).map(x=>x.dataset.hpo), y=window.scrollY, box=document.createElement('div'); box.innerHTML=HWPROG(S.me.wcls); const nc=box.firstElementChild; nc.querySelectorAll('details.hwp').forEach(x=>x.open=open.includes(x.dataset.hpo)); card.replaceWith(nc); window.scrollTo(0,y); };
+(()=>{ const s=document.createElement('style'); s.textContent='.hpen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.hpb{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--surface);color:var(--ink)}.hpb[aria-pressed=true]{border-width:2px;padding:5px 9px;font-weight:800;border-color:var(--ink)}.hdn.hm{min-width:52px;padding:7px 9px}.hm.m-o,.hpb.m-o[aria-pressed=true]{background:var(--right-soft);border-color:var(--right);color:var(--right)}.hm.m-x,.hpb.m-x[aria-pressed=true]{background:var(--wrong-soft);border-color:var(--wrong);color:var(--wrong)}.hm.m-t,.hpb.m-t[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.hm.m-q,.hpb.m-q[aria-pressed=true]{background:var(--ask-soft);border-color:var(--ask);color:var(--ask)}.hm.m-d{border-style:dashed;opacity:.7}.hm.tc{text-decoration:underline}'; document.head.appendChild(s); })();
 const HWTCARD=()=>{ const C=['Z','GA2','GC3'], c=S.htc||'GC3', t=ymd(new Date()), A=((WIN.hw||{})[c]||[]).filter(h=>h.d<=t).sort((x,y)=>y.n-x.n);
   const h=A.find(h=>h.n===S.htr)||A[0], ST=Object.keys(WIN.who).filter(k=>WIN.who[k]===c), L=HTL(), nch=Object.values(L).reduce((a,o)=>a+Object.keys(o).length,0);
   const head=`<div class="card"><div class="row"><h2>겨울방학 숙제 완료 기록</h2><span class="chip">선생님 확인</span></div><p class="sub">학생은 스스로 체크하고, 선생님은 수업 날 확인한 문제를 여기서 더 넣어요. 둘을 합쳐서 학생 홈의 숙제 진행에 보여요.</p>
@@ -899,16 +906,17 @@ document.addEventListener('click',e=>{
     document.querySelectorAll('[data-cv][aria-current]').forEach(y=>y.removeAttribute('aria-current'));
     b.setAttribute('aria-current','true'); b.setAttribute('aria-expanded','true'); b.classList.add('opened'); const f=b.querySelector('.fold'); if(f) f.textContent='접기 ▴';
     b.insertAdjacentHTML('afterend',CVINL(x)); b.scrollIntoView({block:'start'}); window.scrollBy(0,-64); return; }
-  if(d.hwtc){ S.htc=d.hwtc; S.htr=null; S.hts=''; return render(); }
-  if(d.hwtr){ S.htr=+d.hwtr; return render(); }
+  if(d.hwtc){ S.htc=d.hwtc; S.htr=null; S.hts=''; return render(true); }
+  if(d.hwtr){ S.htr=+d.hwtr; return render(true); }
   if(d.hwtn||d.hwtall||d.hwtclr){ const v=d.hwtn||d.hwtall||d.hwtclr, [w,k,gi,j]=v.split('|'), L=HTL(), o=L[w]=L[w]||{}, cur=new Set(HTGET(w,k));
     if(d.hwtn){ const x=gi+'|'+j; cur.has(x)?cur.delete(x):cur.add(x); }
     else if(d.hwtall){ const [c,n]=k.split('_'), h=(WIN.hw[c]||[]).find(h=>h.n===+n); h.g.forEach((g,gi)=>g[2].forEach((_,j)=>cur.add(gi+'|'+j))); }
     else cur.clear();
-    const pub=JSON.stringify(((HWT[w]||{})[k]||[]).slice().sort()), now=[...cur].sort(); if(JSON.stringify(now)===pub) delete o[k]; else o[k]=now; if(!Object.keys(o).length) delete L[w]; HTSET(L); S.hts=w; return render(); }
+    const pub=JSON.stringify(((HWT[w]||{})[k]||[]).slice().sort()), now=[...cur].sort(); if(JSON.stringify(now)===pub) delete o[k]; else o[k]=now; if(!Object.keys(o).length) delete L[w]; HTSET(L); S.hts=w; return render(true); }
   if('hwtcopy' in d){ const L=HTL(), txt='수학RM 숙제 완료 기록 반영해줘\n'+JSON.stringify(L); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. Claude에게 붙여 넣어 보내 주세요.'),()=>{ prompt('아래 문구를 복사해 Claude에게 보내 주세요.',txt); }); return; }
-  if(d.hd){ const [k,gi,j]=d.hd.split('|'), D=HDGET(), set=new Set(D[k]||[]), x=gi+'|'+j; set.has(x)?set.delete(x):set.add(x); D[k]=[...set]; HDSET(D); S.hpo=k; return render(); }
-  if(d.hdall){ const k=d.hdall, h=(WIN.hw[S.me.wcls]||[]).find(h=>S.me.wcls+'_'+h.n===k); if(!h) return; const D=HDGET(); D[k]=h.g.flatMap((g,gi)=>g[2].map((n,j)=>gi+'|'+j)); HDSET(D); S.hpo=''; return render(); }
+  if(d.hpen){ S.hpen=d.hpen; return hdDraw(b); }
+  if(d.hd){ const [k,gi,j]=d.hd.split('|'), D=HDGET(), M=HDM(D[k]), x=gi+'|'+j, pen=S.hpen||'o'; if(pen==='n'||M[x]===pen) delete M[x]; else M[x]=pen; D[k]=M; HDSET(D); S.hpo=k; return hdDraw(b); }
+  if(d.hdall){ const k=d.hdall, h=(WIN.hw[S.me.wcls]||[]).find(h=>S.me.wcls+'_'+h.n===k); if(!h) return; const D=HDGET(), M=HDM(D[k]); h.g.forEach((g,gi)=>g[2].forEach((n,j)=>{ const x=gi+'|'+j; if(!M[x]) M[x]='o'; })); D[k]=M; HDSET(D); S.hpo=k; return hdDraw(b); }
   if(d.hq){ const g=b.closest('.hwgr'); if(!g) return; const old=document.getElementById('olyp'), same=old&&old.dataset.k===d.hq&&g.contains(old); if(old) old.remove(); document.querySelectorAll('.oly.on').forEach(x=>x.classList.remove('on')); if(same) return; b.classList.add('on');
     const [r]=d.hq.split('|'), lab=r.replace('_',' ')+'회 숙제 · '+(g.querySelector('.row b')||{}).textContent+' '+b.textContent+'번'; g.insertAdjacentHTML('beforeend',HQBOX(d.hq,d.hk,lab)); HQFILL(d.hq); const el=document.getElementById('olyp'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); return; }
   if(d.oly){ const g=b.closest('.hwgr,.olyt'); if(!g||!OLYM[d.oly]) return; const old=document.getElementById('olyp'), same=old&&old.dataset.k===d.oly&&g.contains(old); if(old) old.remove(); document.querySelectorAll('.oly.on').forEach(x=>x.classList.remove('on')); if(same) return; b.classList.add('on'); g.insertAdjacentHTML('beforeend',OLYBOX(d.oly)); const el=document.getElementById('olyp'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); return; }
