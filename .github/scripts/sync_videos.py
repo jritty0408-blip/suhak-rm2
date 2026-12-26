@@ -16,7 +16,7 @@ UNIT_NAMES = {  # 파일 이름에 띄어쓰기 없이 들어간 단원명
     "지수와로그": "지수와 로그",
     "지수함수와로그함수": "지수함수와 로그함수",
 }
-TITLE = re.compile(r"^(\d{4})(\d\d)(\d\d)[ _]+(Z|GA2|GC3)[ _]+(.+?)[ _]+(\d{1,2})(?:[ _]*삐)?$")
+TITLE = re.compile(r"^(\d{4})(\d\d)(\d\d)[ _]+(Z|GA2|GC3)[ _]+(.+?)(?:[ _]+(\d{1,2}))?(?:[ _]*삐)?$")
 OUTPUT = "videos.json"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36",
@@ -62,7 +62,8 @@ def parse(title, klass, video_id):
         return None
     unit = UNIT_NAMES.get(m[5], m[5])
     unit = re.sub(r"[<>&\"'`\\]", "", unit)
-    return {"c": klass, "d": f"{m[1]}-{m[2]}-{m[3]}", "t": f"{unit} ({int(m[6])})", "yt": video_id}
+    number = f" ({int(m[6])})" if m[6] else ""  # 번호 없는 제목(질문 영상 등)은 그대로 쓴다
+    return {"c": klass, "d": f"{m[1]}-{m[2]}-{m[3]}", "t": unit + number, "yt": video_id}
 
 
 def main():
@@ -95,7 +96,11 @@ def main():
             print(f"{klass}: 영상이 0개라 이전 목록을 유지")
         print(f"{klass}: {len(found)}개")
         result += found
-    result.sort(key=lambda v: (v["d"], v["c"], int(re.search(r"\((\d+)\)$", v["t"])[1])))
+    def order(v):  # 번호 없는 영상은 같은 날 번호 영상 뒤에 둔다
+        n = re.search(r"\((\d+)\)$", v["t"])
+        return v["d"], v["c"], int(n[1]) if n else 100
+
+    result.sort(key=order)
     with open(OUTPUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("[\n" + ",\n".join(json.dumps(v, ensure_ascii=False) for v in result) + "\n]\n")
     return 1 if failed else 0
