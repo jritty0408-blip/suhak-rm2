@@ -1513,6 +1513,37 @@ document.addEventListener('click',e=>{
   stuOpen(b.dataset.stu); });
 
 </script>
+<script>
+/* ----- 재시험: 시험 60점 미만 → 다음 수업 시작 30분 전 -----
+   solution_view.js 뒤의 <script> 로 붙는다. 수업 날짜·시각은 WIN.sch 를 쓴다. */
+const RT_MIN=60;
+function rtWhen(cls,date){
+  const x=(WIN.sch[cls]||[]).find(y=>y.n&&y.d>date); if(!x) return null;
+  const [h,m]=String(x.tm||'18:00').split('~')[0].split(':').map(Number), t=h*60+m-30;
+  const tm=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  return {d:x.d,tm,label:md(x.d)+'('+WD[new Date(x.d+'T00:00').getDay()]+') '+tm};
+}
+const rtLow=(s,max)=>s!=null&&+max>0&&+s/+max*100<RT_MIN;
+/* 아직 날짜가 지나지 않은 재시험 (WIN.ex: 날짜, 반, 시험, 이름, 점수, 만점) */
+function rtList(){ const today=ymd(new Date());
+  return WIN.ex.filter(e=>rtLow(e[4],e[5])).map(e=>({cls:e[1],test:e[2],name:e[3],score:e[4],max:e[5],w:rtWhen(e[1],e[0])}))
+    .filter(r=>r.w&&r.w.d>=today)
+    .sort((a,b)=>(a.w.d+a.w.tm+a.cls+a.name).localeCompare(b.w.d+b.w.tm+b.cls+b.name)); }
+function rtStudentCard(){
+  if(S.role!=='student') return '';
+  return rtList().map(r=>`<div class="card"><div class="row"><h2>재시험 안내</h2><span class="chip w">재시험</span></div><p class="t">${r.w.label}까지 와 주세요</p><p class="sub">${esc(r.test)} ${r.score}/${r.max}점 · ${RT_MIN}점 미만이라 다음 수업 시작 30분 전에 다시 봐요.</p></div>`).join(''); }
+function rtTeacherCard(){
+  const L=rtList(); if(!L.length) return '';
+  return `<div class="card"><div class="row"><h2>재시험 대상</h2><span class="chip w">${L.length}명</span></div><div class="list">${L.map(r=>`<div class="item"><div style="flex:1;min-width:0"><p class="t">${esc(r.name)} <span class="chip">${esc(r.cls)}</span></p><p class="sub">${esc(r.test)} · ${r.score}/${r.max}점</p></div><span class="chip w">${r.w.label}</span></div>`).join('')}</div><p class="sub">${RT_MIN}점 미만 · 다음 수업 시작 30분 전</p></div>`; }
+{ const h0=V.home; V.home=function(){ return rtStudentCard()+h0.call(V); };
+  const g0=V.grade; V.grade=function(){ return rtStudentCard()+g0.call(V); };
+  const e0=V['t-exam']; V['t-exam']=function(){ return rtTeacherCard()+e0.call(V); }; }
+/* 손풀이 분석 본문(학생·선생님 공통)에도 표시 */
+{ const b0=solBody; solBody=function(r){
+    const cls=S.role==='teacher'?((S.stuMap||{})[r.student_id]||{}).class_id:(S.me&&S.me.wcls);
+    const w=rtLow(r.score,r.max_score)?rtWhen(cls,r.test_date):null;
+    return (w?`<p class="note"><span class="chip w">재시험</span> <b>${w.label}</b> · 다음 수업 시작 30분 전</p>`:'')+b0(r); }; }
+</script>
 
 <script>
 /* ----- 숙제 문항의 손풀이 (비공개 저장소 sonpuri, 로그인한 자기 반 학생과 선생님만) ----- */
