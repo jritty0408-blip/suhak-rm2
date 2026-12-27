@@ -1529,16 +1529,19 @@ S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null};
 const ACL=/(결석|지각|조퇴|보강|출석|완성도\s*[A-Z]|성취도\s*[A-Z]|제출\s*전|미제출|과제\s*미기입|진도\s*미기입)/;
 const acStu=c=>S.stuList.filter(s=>s.class_id===c&&!/^TEST/.test(s.student_id)), acCls=()=>Object.keys(WIN.sch||{}).filter(c=>acStu(c).length).sort();
 function acParse(txt){ const out=[], re=/(20\d\d)-(\d\d)-(\d\d)\s*\([월화수목금토일]\)/g, M=[...txt.matchAll(re)];
-  M.forEach((m,i)=>{ let b=txt.slice(m.index+m[0].length,i+1<M.length?M[i+1].index:txt.length); const a=b.indexOf('문제점'); if(a<0) return; b=b.slice(a+3); const z=b.indexOf('조치사항'); if(z>=0) b=b.slice(0,z);
+  M.forEach((m,i)=>{ let b=txt.slice(m.index+m[0].length,i+1<M.length?M[i+1].index:txt.length); const a=b.indexOf('문제점'), z=b.indexOf('조치사항',a+1); if(a<0||z<0){ out.push({d:`${m[1]}-${m[2]}-${m[3]}`,cut:1,miss:[],by:{}}); return; } b=b.slice(a+3,z);
     for(let p='';p!==b;){ p=b; b=b.replace(/\([^()]*\)/g,' '); } /* 괄호 안 사유는 읽지 않는다 */
     const r={d:`${m[1]}-${m[2]}-${m[3]}`,miss:[],by:{}}; if(/[()]/.test(b)){ r.bad=1; out.push(r); return; } const P=b.split(ACL); /* 괄호가 안 맞으면 사유가 섞일 수 있어 그날은 읽지 않는다 */
     for(let k=1;k<P.length;k+=2){ const L=P[k].replace(/\s/g,''), W=P[k+1].split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
       if(L==='과제미기입') r.miss.push(...W); else if(!/^(진도미기입|지각|조퇴|보강|출석)$/.test(L)) W.forEach(n=>{ const o=r.by[n]=r.by[n]||{}; if(L==='결석') o.abs=1; else if(L[0]==='완') o.done=L.slice(-1); else if(L[0]==='성') o.fix=L.slice(-1); else o.st=L; }); }
     out.push(r); });
-  return out; }
-function acPlan(txt,prev=[]){ const D=acParse(txt), abs=[], off=[], R=[], miss=[], odd=[], unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
+  const h=M.length?txt.slice(0,M[0].index):txt, n=[...h.matchAll(/(\d+)\s*건/g)].pop();
+  out.head=/문제점|보충 예정|이행여부(?!\s*입력)/.test(h); out.want=n?+n[1]:null; return out; }
+/* 나눠 붙인 것을 날짜별로 잇는다. 같은 날은 나중 것을 쓰되, 잘린 것이 온전한 것을 덮지 않는다 */
+function acMerge(days,L){ const o={...days}; L.forEach(x=>{ if(!(x.cut||x.bad)||!o[x.d]||o[x.d].cut||o[x.d].bad) o[x.d]=x; }); return o; }
+function acPlan(D,prev=[]){ const abs=[], off=[], R=[], miss=[], odd=[], unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
   const one=c=>(((WIN.sch||{})[c]||[]).find(x=>!x.off)||{}).d; /* 첫 수업: 걷을 숙제가 없는 날 */
-  const day=(c,d)=>d!==one(c)&&((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), from=C.flatMap(c=>WIN.sch[c].map(x=>x.d)).sort()[0]||'9999', seen=D.filter(x=>x.d>=from&&!x.bad), bad=D.filter(x=>x.d>=from&&x.bad).map(x=>x.d);
+  const day=(c,d)=>d!==one(c)&&((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), from=C.flatMap(c=>WIN.sch[c].map(x=>x.d)).sort()[0]||'9999', seen=D.filter(x=>x.d>=from&&!x.bad&&!x.cut), bad=D.filter(x=>x.d>=from&&x.bad).map(x=>x.d), cut=D.filter(x=>x.d>=from&&x.cut).map(x=>x.d);
   const any=(c,d)=>((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), was=new Map(prev.map(p=>[p.student_id+'|'+p.class_date,p.absent]));
   seen.forEach(x=>{ Object.keys(x.by).forEach(n=>{ if(!byN[n]) unk.add(n); else if(byN[n].length>1) dup.add(n); });
     C.forEach(c=>{ const no=x.miss.some(w=>new RegExp('(^|[^A-Za-z0-9])'+c+'([^A-Za-z0-9]|$)').test(w)); if(no&&day(c,x.d)) miss.push([c,x.d]);
@@ -1547,17 +1550,22 @@ function acPlan(txt,prev=[]){ const D=acParse(txt), abs=[], off=[], R=[], miss=[
         if([o.done,o.fix].some(v=>v&&!/^[ABC]$/.test(v))){ odd.push(`${n} ${md(x.d)} ${o.done?'완성도'+o.done:''}${o.done&&o.fix?', ':''}${o.fix?'성취도'+o.fix:''}`); return; }
         if(o.done||o.fix) Object.assign(row,{done:o.done||'A',fix:o.fix||'A',state:'ok'}); else if(o.st) row.state=o.st; else if(no||!day(c,x.d)) return; else if(!o.abs) Object.assign(row,{done:'A',fix:'A',state:'ok',guess:true});
         R.push(row); }); }); });
-  const ds=seen.map(x=>x.d).sort(), gap=C.flatMap(c=>WIN.sch[c].filter(x=>day(c,x.d)&&ds.length&&x.d>=ds[0]&&x.d<=ds[ds.length-1]&&!ds.includes(x.d)&&!bad.includes(x.d)).map(x=>[c,x.d]));
+  const ds=seen.map(x=>x.d).sort(), gap=C.flatMap(c=>WIN.sch[c].filter(x=>day(c,x.d)&&ds.length&&x.d>=ds[0]&&x.d<=ds[ds.length-1]&&!ds.includes(x.d)&&!bad.includes(x.d)&&!cut.includes(x.d)).map(x=>[c,x.d]));
   const now=new Set(abs.map(a=>a.key)), gone=prev.filter(p=>p.absent&&ds.includes(p.class_date)&&!now.has(p.student_id+'|'+p.class_date)).map(p=>({student_id:p.student_id,class_date:p.class_date}));
-  return {all:D.length,seen:ds.length,rows:R,abs,off,bad,gone,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup]}; }
+  return {all:D.length,days:[...ds].reverse(),cut,rows:R,abs,off,bad,gone,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup]}; }
 const acTxt=r=>!r?'':r.absent&&r.state==='-'?'결석':r.state==='ok'?`${r.done}/${r.fix}${r.guess?'*':''}`:r.state==='-'?'–':r.state;
 function acTable(c,L){ const D=[...new Set(L.filter(r=>r.state!=='-'&&(S.stuMap[r.student_id]||{}).class_id===c).map(r=>r.class_date))].sort().reverse().slice(0,8), at=(s,d)=>L.find(r=>r.student_id===s.student_id&&r.class_date===d); if(!D.length) return '';
   const cs='padding:9px 8px;border-top:1px solid var(--line);white-space:nowrap;text-align:center';
   return `<div style="overflow-x:auto" tabindex="0" role="region" aria-label="${esc(c)}반 숙제 등급"><table data-acg-t="${esc(c)}" style="border-collapse:collapse;width:100%;min-width:0;font-size:15px"><thead><tr><th scope="col" style="${cs};text-align:left;border-top:0;position:sticky;left:0;background:var(--surface)">${esc(c)}반</th>${D.map(d=>`<th scope="col" style="${cs};border-top:0;font-family:var(--num)">${md(d)}</th>`).join('')}</tr></thead><tbody>${acStu(c).map(s=>`<tr><th scope="row" style="${cs};text-align:left;font-weight:600;font-size:15px;color:var(--ink);position:sticky;left:0;background:var(--surface)">${esc(s.name)}</th>${D.map(d=>{ const r=at(s,d), low=r&&r.state!=='-'&&!r.guess; return `<td data-v="${esc(s.student_id)} ${d}" style="${cs};${low?'font-weight:700;color:var(--ink)':'color:var(--mute)'}">${esc(acTxt(r))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
 /* 저장된 결석을 한 줄로: 12/22 이름, 이름 */
 function acAbs(c,L){ const A={}; L.filter(r=>r.absent&&(S.stuMap[r.student_id]||{}).class_id===c).forEach(r=>(A[r.class_date]=A[r.class_date]||[]).push(S.stuMap[r.student_id].name)); const k=Object.keys(A).sort().reverse(); return k.length?`<p class="sub" data-acg-abs><b>결석</b> ${k.map(d=>`${md(d)} ${esc(A[d].sort().join(', '))}`).join(' · ')}</p>`:''; }
-async function acRead(){ const K=S.acg, t=K.txt; K.wait=true; render(true); let prev=[];
-  try{ prev=await rest('academy_hw?select=student_id,class_date,absent&absent=not.is.null&limit=5000'); K.pv=acPlan(t,prev); if(K.pv.all) K.txt=''; }
+async function acRead(){ const K=S.acg, L=acParse(K.txt); K.last=L.length?'':K.txt; K.err=''; K.warn=[]; K.open=true;
+  if(!L.length){ K.txt=''; K.err=L.want===0||/해당하는 항목이 없습니다/.test(K.last||'')?'구피 목록이 비어 있어요. 구피에서 보기를 "전체"로 바꾼 뒤 다시 복사해 주세요.':L.head?'날짜가 빠졌어요. 연도가 있는 날짜부터 다시 복사해 주세요.':'구피 화면을 읽지 못했어요. 구피의 조치·이행 입력에서 날짜부터 "조치사항"까지 복사해 주세요.'; K.last=''; return render(true); }
+  K.wait=true; render(true); let prev=[];
+  try{ prev=await rest('academy_hw?select=student_id,class_date,absent&absent=not.is.null&limit=5000'); const was=new Map(((K.pv||{}).abs||[]).map(a=>[a.key,a.on]));
+    K.days=acMerge(K.days||{},L); K.pv=acPlan(Object.values(K.days),prev); K.pv.abs.forEach(a=>{ if(was.has(a.key)) a.on=was.get(a.key); }); K.txt='';
+    if(L.head) K.warn.push('맨 위의 날짜 없는 부분은 읽지 않았어요. 그날도 필요하면 연도가 있는 날짜부터 다시 복사해 주세요.');
+    if(L.want>L.length) K.warn.push(`구피에는 ${L.want}건인데 ${L.length}건만 복사됐어요. 아래 읽은 날은 저장해도 되고, 나머지는 이어서 붙여 주세요.`); }
   catch(e){ toast('저장된 결석을 확인하지 못했어요. 다시 눌러 주세요.'); }
   K.wait=false; render(true); }
 async function acLoad(){ const K=S.acg, c=K.cls; K.rows=null; K.msg=''; if(!c) return render(true); K.busy=true; render(true);
@@ -1569,27 +1577,35 @@ async function acSave(){ const K=S.acg, P=K.pv; if(!P||!acHas(P)||K.saving) retu
   try{ const now=new Date().toISOString(), on=new Map(P.abs.map(a=>[a.key,a.on])), put=L=>L.length?rest('academy_hw?on_conflict=student_id,class_date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L)}):null;
     const G=P.rows.map(r=>({...r,absent:on.has(r.student_id+'|'+r.class_date)?on.get(r.student_id+'|'+r.class_date):null,updated_at:now})), had=new Set(P.rows.map(r=>r.student_id+'|'+r.class_date));
     await put(G); await put([...P.abs.filter(a=>!had.has(a.key)).map(a=>({student_id:a.id,class_date:a.d,absent:a.on,updated_at:now})),...P.gone.filter(g=>!had.has(g.student_id+'|'+g.class_date)).map(g=>({...g,absent:null,updated_at:now}))]);
-    const c=K.cls||(S.stuMap[(P.rows[0]||{}).student_id||(P.abs[0]||{}).id||P.gone[0].student_id]||{}).class_id; Object.assign(K,{pv:null,txt:'',cls:c}); toast('저장했어요'); K.saving=false; await acLoad(); }
+    const c=K.cls||(S.stuMap[(P.rows[0]||{}).student_id||(P.abs[0]||{}).id||P.gone[0].student_id]||{}).class_id; Object.assign(K,{pv:null,days:{},warn:[],err:'',txt:'',cls:c}); toast('저장했어요'); K.saving=false; await acLoad(); }
   catch(e){ K.saving=false; toast(/404/.test(e.message)?'서버에 학원 등급 표가 아직 없어요':'저장하지 못했어요. 다시 눌러 주세요.'); render(true); } }
 function acgCard(){ const K=S.acg, P=K.pv, C=acCls(), g=L=>C.map(c=>[c,L.filter(x=>x[0]===c).map(x=>md(x[1])).sort((a,b)=>a.length-b.length||a.localeCompare(b))]).filter(x=>x[1].length).map(x=>`${x[0]}반 ${x[1].join(', ')}`).join(' · ');
-  let pv=''; if(P) pv=!P.all?'<p class="err">구피 화면을 읽지 못했어요. 구피의 조치·이행 입력 화면에서 전체를 복사해 주세요.</p>':`<div data-acg-pv style="display:flex;flex-direction:column;gap:12px;margin-top:16px"><p class="t">${acHas(P)?`저장 전 확인: 등급 ${P.rows.filter(r=>r.state!=='-').length}개 · 결석 ${P.abs.filter(a=>a.on).length}건`:'가져올 겨울방학 등급과 결석이 아직 없어요'}</p>
+  let pv=''; if(P) pv=`<div data-acg-pv style="display:flex;flex-direction:column;gap:12px;margin-top:16px"><p class="t">${acHas(P)?`저장 전 확인: 등급 ${P.rows.filter(r=>r.state!=='-').length}개 · 결석 ${P.abs.filter(a=>a.on).length}건`:P.days.length||!(P.cut.length||P.bad.length)?'가져올 겨울방학 등급과 결석이 아직 없어요':'아직 읽은 날이 없어요'}</p>${P.days.length?`<p class="sub" data-acg-days>읽은 날: ${P.days.map(md).join(', ')}</p>`:''}
+    ${P.cut.length?`<p class="err">끝이 잘려 읽지 않은 날: ${P.cut.sort().map(md).join(', ')}. 그날의 "조치사항"까지 다시 복사해 붙여 주세요.</p>`:''}${(K.warn||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}
     ${C.map(c=>acTable(c,P.rows.map(r=>({...r,absent:P.abs.some(a=>a.on&&a.key===r.student_id+'|'+r.class_date)})))).join('')}
     ${P.abs.length?`<div role="group" aria-label="가져올 결석"><p class="t">결석</p><p class="sub">퇴원했거나 결석이 아닌 학생은 체크를 빼 주세요.</p>${P.abs.map((a,i)=>{ const s=S.stuMap[a.id]||{}; return `<label style="display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line)"><input type="checkbox" data-acg-on="${i}"${a.on?' checked':''} style="width:20px;height:20px;flex:none"><span><b>${esc(s.name)}</b> <span class="sub">${esc(s.class_id)}반 · ${md(a.d)}</span></span></label>`; }).join('')}</div>`:''}
     ${P.gone.length?`<p class="note">구피에서 결석이 지워진 기록 ${P.gone.length}건은 저장하면 여기서도 빠져요.</p>`:''}${P.off.length?`<p class="note">정규 수업일이 아니어서 결석을 가져오지 않음: ${esc(P.off.join(' · '))}</p>`:''}${P.bad.length?`<p class="err">괄호가 맞지 않아 읽지 않은 날: ${P.bad.map(md).join(', ')}. 구피에서 확인해 주세요.</p>`:''}
-    ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">구피에 줄이 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
-    ${acHas(P)?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}</div>`;
+    ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">아직 붙이지 않았거나 구피에 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
+    ${acHas(P)?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}<button class="btn ghost" type="button" data-acg="reset">저장하지 않고 지우기</button></div>`;
   const T=K.rows&&K.cls?acTable(K.cls,K.rows)+acAbs(K.cls,K.rows):'';
   return `<div class="card" id="acg"><h2>학원 숙제 등급과 결석</h2><p class="sub">학원 구피에 올라온 기록이에요. 등급의 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요. 결석은 시청 탭에도 나와요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
     <label class="fld" for="acg-cls">반<select id="acg-cls" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink)"><option value="">반 고르기</option>${C.map(c=>`<option value="${esc(c)}"${c===K.cls?' selected':''}>${esc(c)}반</option>`).join('')}</select></label>
     ${K.busy?'<p class="sub">불러오는 중…</p>':K.msg?`<p class="err">${esc(K.msg)}</p>`:K.rows?(T||'<p class="sub">이 반에 저장한 등급과 결석이 아직 없어요.</p>'):''}
     ${(K.rows&&K.cls&&acTable(K.cls,K.rows))||(P&&P.rows.some(r=>r.guess))?'<p class="note">* 구피에는 B 이하만 적혀서, 이름이 없는 학생은 A로 본 거예요. –는 등급이 없는 날이에요.</p>':''}
-    <details${K.open||P?' open':''} data-acg-d><summary style="min-height:44px;display:flex;align-items:center">구피에서 새로 가져오기</summary><p class="sub">구피의 조치·이행 입력에서 불러오기를 누르고, 화면 빈 곳을 한 번 누른 뒤 Ctrl+A, Ctrl+C로 복사해 아래에 붙여 넣으세요.</p>
-    <label class="fld" for="acg-txt" style="margin-top:10px">복사한 구피 화면<textarea id="acg-txt" rows="3" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(K.txt)}</textarea></label>
-    <button class="btn ghost" type="button" data-acg="read" style="margin-top:10px"${K.wait?' disabled':''}>${K.wait?'읽는 중…':'읽어 보기'}</button>${pv}</details></div>`; }
+    <details${K.open||P?' open':''} data-acg-d><summary style="min-height:44px;display:flex;align-items:center">구피에서 새로 가져오기</summary><p class="sub">먼저 구피의 조치·이행 입력에서 <b>보기</b>를 <b>전체</b>로 바꾸세요. 처음에는 "할 일만"이라 완료한 날이 안 보여요.</p>
+    <p class="sub" style="margin-top:8px"><b>핸드폰:</b> 가져올 날짜를 길게 눌러 선택하고, 앞쪽 점은 연도 앞에, 뒤쪽 점은 그날의 "조치사항" 뒤에 놓은 뒤 복사를 누르세요. 여러 날은 하루씩 이어 붙이고 한 번에 저장하면 돼요.</p>
+    <p class="sub" style="margin-top:8px"><b>컴퓨터:</b> 구피 목록의 빈 곳을 한 번 누르고 Ctrl+A, Ctrl+C로 복사하세요.</p>
+    <button class="btn" type="button" data-acg="paste" style="margin-top:12px"${K.wait?' disabled':''}>${K.wait?'읽는 중…':P?'이어서 붙여 넣기':'복사한 것 붙여 넣기'}</button>
+    <label class="fld" for="acg-txt" style="margin-top:10px">단추가 안 되면 여기에 직접 붙여 넣기<textarea id="acg-txt" rows="2" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(K.txt)}</textarea></label>
+    <button class="btn ghost" type="button" data-acg="read" style="margin-top:10px"${K.wait?' disabled':''}>${K.wait?'읽는 중…':'읽어 보기'}</button>${K.err?`<p class="err" role="alert" style="margin-top:12px">${esc(K.err)}</p>`:''}${pv}</details></div>`; }
 document.addEventListener('change',e=>{ if(e.target.id==='acg-cls'){ S.acg.cls=e.target.value; acLoad(); } });
 document.addEventListener('input',e=>{ if(e.target.id==='acg-txt'){ S.acg.txt=e.target.value; S.acg.open=true; } });
 document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null}; return; }
   const b=e.target.closest('[data-acg]'); if(!b) return; if(b.dataset.acg==='save') return acSave();
+  if(b.dataset.acg==='reset'){ Object.assign(S.acg,{pv:null,days:{},warn:[],err:'',txt:'',open:true}); return render(true); }
+  if(b.dataset.acg==='paste'){ const K=S.acg, no=()=>{ toast('아래 칸을 길게 눌러 붙여 넣어 주세요'); const t=document.getElementById('acg-txt'); if(t) t.focus(); }; if(K.wait) return;
+    if(!navigator.clipboard||!navigator.clipboard.readText) return no();
+    return navigator.clipboard.readText().then(t=>{ if(!t.trim()) return toast('복사한 내용이 없어요. 구피에서 먼저 복사해 주세요'); K.txt=t; return acRead(); },no); }
   const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); if(!K.wait) acRead(); });
 document.addEventListener('change',e=>{ const i=e.target.dataset&&e.target.dataset.acgOn; if(i!=null&&S.acg.pv){ S.acg.pv.abs[+i].on=e.target.checked; render(true); } });
 { const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+s0.call(V); }; }
