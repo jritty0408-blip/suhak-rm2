@@ -1523,60 +1523,75 @@ document.addEventListener('click',e=>{
   const safe=t=>/^[=+\-@]/.test(t)?"'"+t:t, txt=[['이름','한 양(%)','맞고 고침(%)','등급'],...akStu().map(s=>{ const x=akRow(S.aka.rows.r[s.student_id],S.aka.rows.g[s.student_id]); return [safe(s.name),x.rate??'',x.fix??'',x.out]; })].map(r=>r.join('\t')).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. 엑셀이나 시트에 붙여 넣으세요.'),()=>toast('복사하지 못했어요')); });
 /* ===== 선생님: 학원 구피에 올라온 숙제 등급 (사진 탭) =====
-   구피 '조치·이행 입력' 화면을 통째로 복사해 붙이면 이 기기 안에서 읽는다. 저장하는 것은 학생 번호, 날짜, 숙제 등급뿐이고
-   결석 사유와 조치 내용은 저장하지 않는다. 구피에는 B 이하만 적히므로, 적힌 반의 이름 없는 학생은 A로 본다(guess). */
+   구피 '조치·이행 입력' 화면을 통째로 복사해 붙이면 이 기기 안에서 읽는다. 저장하는 것은 학생 번호, 날짜, 숙제 등급, 결석한 날뿐이고
+   결석 사유와 조치 내용은 읽지도 저장하지도 않는다. 구피에는 B 이하만 적히므로, 적힌 반의 이름 없는 학생은 A로 본다(guess). */
 S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null};
-const ACL=/(결석|완성도\s*[A-Z]|성취도\s*[A-Z]|제출\s*전|미제출|과제\s*미기입|진도\s*미기입)/;
+const ACL=/(결석|지각|조퇴|보강|출석|완성도\s*[A-Z]|성취도\s*[A-Z]|제출\s*전|미제출|과제\s*미기입|진도\s*미기입)/;
 const acStu=c=>S.stuList.filter(s=>s.class_id===c&&!/^TEST/.test(s.student_id)), acCls=()=>Object.keys(WIN.sch||{}).filter(c=>acStu(c).length).sort();
 function acParse(txt){ const out=[], re=/(20\d\d)-(\d\d)-(\d\d)\s*\([월화수목금토일]\)/g, M=[...txt.matchAll(re)];
   M.forEach((m,i)=>{ let b=txt.slice(m.index+m[0].length,i+1<M.length?M[i+1].index:txt.length); const a=b.indexOf('문제점'); if(a<0) return; b=b.slice(a+3); const z=b.indexOf('조치사항'); if(z>=0) b=b.slice(0,z);
     for(let p='';p!==b;){ p=b; b=b.replace(/\([^()]*\)/g,' '); } /* 괄호 안 사유는 읽지 않는다 */
-    const r={d:`${m[1]}-${m[2]}-${m[3]}`,miss:[],by:{}}, P=b.split(ACL);
+    const r={d:`${m[1]}-${m[2]}-${m[3]}`,miss:[],by:{}}; if(/[()]/.test(b)){ r.bad=1; out.push(r); return; } const P=b.split(ACL); /* 괄호가 안 맞으면 사유가 섞일 수 있어 그날은 읽지 않는다 */
     for(let k=1;k<P.length;k+=2){ const L=P[k].replace(/\s/g,''), W=P[k+1].split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
-      if(L==='과제미기입') r.miss.push(...W); else if(L!=='진도미기입') W.forEach(n=>{ const o=r.by[n]=r.by[n]||{}; if(L==='결석') o.abs=1; else if(L[0]==='완') o.done=L.slice(-1); else if(L[0]==='성') o.fix=L.slice(-1); else o.st=L; }); }
+      if(L==='과제미기입') r.miss.push(...W); else if(!/^(진도미기입|지각|조퇴|보강|출석)$/.test(L)) W.forEach(n=>{ const o=r.by[n]=r.by[n]||{}; if(L==='결석') o.abs=1; else if(L[0]==='완') o.done=L.slice(-1); else if(L[0]==='성') o.fix=L.slice(-1); else o.st=L; }); }
     out.push(r); });
   return out; }
-function acPlan(txt){ const D=acParse(txt), R=[], miss=[], odd=[], unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
+function acPlan(txt,prev=[]){ const D=acParse(txt), abs=[], off=[], R=[], miss=[], odd=[], unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
   const one=c=>(((WIN.sch||{})[c]||[]).find(x=>!x.off)||{}).d; /* 첫 수업: 걷을 숙제가 없는 날 */
-  const day=(c,d)=>d!==one(c)&&((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), from=C.flatMap(c=>WIN.sch[c].map(x=>x.d)).sort()[0]||'9999', seen=D.filter(x=>x.d>=from);
+  const day=(c,d)=>d!==one(c)&&((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), from=C.flatMap(c=>WIN.sch[c].map(x=>x.d)).sort()[0]||'9999', seen=D.filter(x=>x.d>=from&&!x.bad), bad=D.filter(x=>x.d>=from&&x.bad).map(x=>x.d);
+  const any=(c,d)=>((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), was=new Map(prev.map(p=>[p.student_id+'|'+p.class_date,p.absent]));
   seen.forEach(x=>{ Object.keys(x.by).forEach(n=>{ if(!byN[n]) unk.add(n); else if(byN[n].length>1) dup.add(n); });
     C.forEach(c=>{ const no=x.miss.some(w=>new RegExp('(^|[^A-Za-z0-9])'+c+'([^A-Za-z0-9]|$)').test(w)); if(no&&day(c,x.d)) miss.push([c,x.d]);
-      acStu(c).forEach(s=>{ const n=s.name.trim(); if(byN[n].length>1) return; const o=x.by[n]||{}, row={student_id:s.student_id,class_date:x.d,done:null,fix:null,state:'-',guess:false};
+      acStu(c).forEach(s=>{ const n=s.name.trim(); if(byN[n].length>1) return; const o=x.by[n]||{}, row={student_id:s.student_id,class_date:x.d,done:null,fix:null,state:'-',guess:false}, key=s.student_id+'|'+x.d;
+        if(o.abs){ if(any(c,x.d)) abs.push({key,id:s.student_id,d:x.d,on:was.get(key)!==false}); else off.push(`${n} ${md(x.d)}`); }
         if([o.done,o.fix].some(v=>v&&!/^[ABC]$/.test(v))){ odd.push(`${n} ${md(x.d)} ${o.done?'완성도'+o.done:''}${o.done&&o.fix?', ':''}${o.fix?'성취도'+o.fix:''}`); return; }
         if(o.done||o.fix) Object.assign(row,{done:o.done||'A',fix:o.fix||'A',state:'ok'}); else if(o.st) row.state=o.st; else if(no||!day(c,x.d)) return; else if(!o.abs) Object.assign(row,{done:'A',fix:'A',state:'ok',guess:true});
         R.push(row); }); }); });
-  const ds=seen.map(x=>x.d).sort(), gap=C.flatMap(c=>WIN.sch[c].filter(x=>day(c,x.d)&&ds.length&&x.d>=ds[0]&&x.d<=ds[ds.length-1]&&!ds.includes(x.d)).map(x=>[c,x.d]));
-  return {all:D.length,seen:ds.length,rows:R,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup]}; }
-const acTxt=r=>!r?'':r.state==='ok'?`${r.done}/${r.fix}${r.guess?'*':''}`:r.state==='-'?'–':r.state;
-function acTable(c,L){ const D=[...new Set(L.filter(r=>(S.stuMap[r.student_id]||{}).class_id===c).map(r=>r.class_date))].sort().reverse().slice(0,8), at=(s,d)=>L.find(r=>r.student_id===s.student_id&&r.class_date===d); if(!D.length) return '';
+  const ds=seen.map(x=>x.d).sort(), gap=C.flatMap(c=>WIN.sch[c].filter(x=>day(c,x.d)&&ds.length&&x.d>=ds[0]&&x.d<=ds[ds.length-1]&&!ds.includes(x.d)&&!bad.includes(x.d)).map(x=>[c,x.d]));
+  const now=new Set(abs.map(a=>a.key)), gone=prev.filter(p=>p.absent&&ds.includes(p.class_date)&&!now.has(p.student_id+'|'+p.class_date)).map(p=>({student_id:p.student_id,class_date:p.class_date}));
+  return {all:D.length,seen:ds.length,rows:R,abs,off,bad,gone,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup]}; }
+const acTxt=r=>!r?'':r.absent&&r.state==='-'?'결석':r.state==='ok'?`${r.done}/${r.fix}${r.guess?'*':''}`:r.state==='-'?'–':r.state;
+function acTable(c,L){ const D=[...new Set(L.filter(r=>r.state!=='-'&&(S.stuMap[r.student_id]||{}).class_id===c).map(r=>r.class_date))].sort().reverse().slice(0,8), at=(s,d)=>L.find(r=>r.student_id===s.student_id&&r.class_date===d); if(!D.length) return '';
   const cs='padding:9px 8px;border-top:1px solid var(--line);white-space:nowrap;text-align:center';
   return `<div style="overflow-x:auto" tabindex="0" role="region" aria-label="${esc(c)}반 숙제 등급"><table data-acg-t="${esc(c)}" style="border-collapse:collapse;width:100%;min-width:0;font-size:15px"><thead><tr><th scope="col" style="${cs};text-align:left;border-top:0;position:sticky;left:0;background:var(--surface)">${esc(c)}반</th>${D.map(d=>`<th scope="col" style="${cs};border-top:0;font-family:var(--num)">${md(d)}</th>`).join('')}</tr></thead><tbody>${acStu(c).map(s=>`<tr><th scope="row" style="${cs};text-align:left;font-weight:600;font-size:15px;color:var(--ink);position:sticky;left:0;background:var(--surface)">${esc(s.name)}</th>${D.map(d=>{ const r=at(s,d), low=r&&r.state!=='-'&&!r.guess; return `<td data-v="${esc(s.student_id)} ${d}" style="${cs};${low?'font-weight:700;color:var(--ink)':'color:var(--mute)'}">${esc(acTxt(r))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
+/* 저장된 결석을 한 줄로: 12/22 이름, 이름 */
+function acAbs(c,L){ const A={}; L.filter(r=>r.absent&&(S.stuMap[r.student_id]||{}).class_id===c).forEach(r=>(A[r.class_date]=A[r.class_date]||[]).push(S.stuMap[r.student_id].name)); const k=Object.keys(A).sort().reverse(); return k.length?`<p class="sub" data-acg-abs><b>결석</b> ${k.map(d=>`${md(d)} ${esc(A[d].sort().join(', '))}`).join(' · ')}</p>`:''; }
+async function acRead(){ const K=S.acg, t=K.txt; K.wait=true; render(true); let prev=[];
+  try{ prev=await rest('academy_hw?select=student_id,class_date,absent&absent=not.is.null&limit=5000'); K.pv=acPlan(t,prev); if(K.pv.all) K.txt=''; }
+  catch(e){ toast('저장된 결석을 확인하지 못했어요. 다시 눌러 주세요.'); }
+  K.wait=false; render(true); }
 async function acLoad(){ const K=S.acg, c=K.cls; K.rows=null; K.msg=''; if(!c) return render(true); K.busy=true; render(true);
-  try{ const L=await rest('academy_hw?select=student_id,class_date,done,fix,state,guess&order=class_date.desc&limit=5000'); if(K.cls===c) K.rows=L; }
+  try{ const L=await rest('academy_hw?select=student_id,class_date,done,fix,state,guess,absent&order=class_date.desc&limit=5000'); if(K.cls===c) K.rows=L; }
   catch(e){ if(K.cls===c) K.msg=/404/.test(e.message)?'서버에 학원 등급 표가 아직 없어요.':'불러오지 못했어요. 반을 다시 골라 주세요.'; }
   finally{ if(K.cls===c){ K.busy=false; render(true); } } }
-async function acSave(){ const K=S.acg, P=K.pv; if(!P||!P.rows.length||K.saving) return; K.saving=true; render(true);
-  try{ const now=new Date().toISOString(); await rest('academy_hw?on_conflict=student_id,class_date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(P.rows.map(r=>({...r,updated_at:now})))});
-    const c=K.cls||(S.stuMap[P.rows[0].student_id]||{}).class_id; Object.assign(K,{pv:null,txt:'',cls:c}); toast('학원 등급을 저장했어요'); K.saving=false; await acLoad(); }
+const acHas=P=>P.rows.length||P.abs.length||P.gone.length;
+async function acSave(){ const K=S.acg, P=K.pv; if(!P||!acHas(P)||K.saving) return; K.saving=true; render(true);
+  try{ const now=new Date().toISOString(), on=new Map(P.abs.map(a=>[a.key,a.on])), put=L=>L.length?rest('academy_hw?on_conflict=student_id,class_date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(L)}):null;
+    const G=P.rows.map(r=>({...r,absent:on.has(r.student_id+'|'+r.class_date)?on.get(r.student_id+'|'+r.class_date):null,updated_at:now})), had=new Set(P.rows.map(r=>r.student_id+'|'+r.class_date));
+    await put(G); await put([...P.abs.filter(a=>!had.has(a.key)).map(a=>({student_id:a.id,class_date:a.d,absent:a.on,updated_at:now})),...P.gone.filter(g=>!had.has(g.student_id+'|'+g.class_date)).map(g=>({...g,absent:null,updated_at:now}))]);
+    const c=K.cls||(S.stuMap[(P.rows[0]||{}).student_id||(P.abs[0]||{}).id||P.gone[0].student_id]||{}).class_id; Object.assign(K,{pv:null,txt:'',cls:c}); toast('저장했어요'); K.saving=false; await acLoad(); }
   catch(e){ K.saving=false; toast(/404/.test(e.message)?'서버에 학원 등급 표가 아직 없어요':'저장하지 못했어요. 다시 눌러 주세요.'); render(true); } }
 function acgCard(){ const K=S.acg, P=K.pv, C=acCls(), g=L=>C.map(c=>[c,L.filter(x=>x[0]===c).map(x=>md(x[1])).sort((a,b)=>a.length-b.length||a.localeCompare(b))]).filter(x=>x[1].length).map(x=>`${x[0]}반 ${x[1].join(', ')}`).join(' · ');
-  let pv=''; if(P) pv=!P.all?'<p class="err">구피 화면을 읽지 못했어요. 구피의 조치·이행 입력 화면에서 전체를 복사해 주세요.</p>':`<div data-acg-pv style="display:flex;flex-direction:column;gap:12px;margin-top:16px"><p class="t">${P.rows.length?`저장 전 확인: 등급 ${P.rows.filter(r=>r.state!=='-').length}개`:'가져올 겨울방학 숙제 등급이 아직 없어요'}</p>
-    ${C.map(c=>acTable(c,P.rows)).join('')}
+  let pv=''; if(P) pv=!P.all?'<p class="err">구피 화면을 읽지 못했어요. 구피의 조치·이행 입력 화면에서 전체를 복사해 주세요.</p>':`<div data-acg-pv style="display:flex;flex-direction:column;gap:12px;margin-top:16px"><p class="t">${acHas(P)?`저장 전 확인: 등급 ${P.rows.filter(r=>r.state!=='-').length}개 · 결석 ${P.abs.filter(a=>a.on).length}건`:'가져올 겨울방학 등급과 결석이 아직 없어요'}</p>
+    ${C.map(c=>acTable(c,P.rows.map(r=>({...r,absent:P.abs.some(a=>a.on&&a.key===r.student_id+'|'+r.class_date)})))).join('')}
+    ${P.abs.length?`<div role="group" aria-label="가져올 결석"><p class="t">결석</p><p class="sub">퇴원했거나 결석이 아닌 학생은 체크를 빼 주세요.</p>${P.abs.map((a,i)=>{ const s=S.stuMap[a.id]||{}; return `<label style="display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line)"><input type="checkbox" data-acg-on="${i}"${a.on?' checked':''} style="width:20px;height:20px;flex:none"><span><b>${esc(s.name)}</b> <span class="sub">${esc(s.class_id)}반 · ${md(a.d)}</span></span></label>`; }).join('')}</div>`:''}
+    ${P.gone.length?`<p class="note">구피에서 결석이 지워진 기록 ${P.gone.length}건은 저장하면 여기서도 빠져요.</p>`:''}${P.off.length?`<p class="note">정규 수업일이 아니어서 결석을 가져오지 않음: ${esc(P.off.join(' · '))}</p>`:''}${P.bad.length?`<p class="err">괄호가 맞지 않아 읽지 않은 날: ${P.bad.map(md).join(', ')}. 구피에서 확인해 주세요.</p>`:''}
     ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">구피에 줄이 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
-    ${P.rows.length?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}</div>`;
-  const T=K.rows&&K.cls?acTable(K.cls,K.rows):'';
-  return `<div class="card" id="acg"><h2>학원 숙제 등급</h2><p class="sub">학원 구피에 올라온 등급이에요. 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
+    ${acHas(P)?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}</div>`;
+  const T=K.rows&&K.cls?acTable(K.cls,K.rows)+acAbs(K.cls,K.rows):'';
+  return `<div class="card" id="acg"><h2>학원 숙제 등급과 결석</h2><p class="sub">학원 구피에 올라온 기록이에요. 등급의 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요. 결석은 시청 탭에도 나와요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
     <label class="fld" for="acg-cls">반<select id="acg-cls" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink)"><option value="">반 고르기</option>${C.map(c=>`<option value="${esc(c)}"${c===K.cls?' selected':''}>${esc(c)}반</option>`).join('')}</select></label>
-    ${K.busy?'<p class="sub">불러오는 중…</p>':K.msg?`<p class="err">${esc(K.msg)}</p>`:K.rows?(T||'<p class="sub">이 반에 저장한 등급이 아직 없어요.</p>'):''}
-    ${T||(P&&P.rows.some(r=>r.guess))?'<p class="note">* 구피에는 B 이하만 적혀서, 이름이 없는 학생은 A로 본 거예요. –는 결석이거나 등급이 없는 날이에요.</p>':''}
+    ${K.busy?'<p class="sub">불러오는 중…</p>':K.msg?`<p class="err">${esc(K.msg)}</p>`:K.rows?(T||'<p class="sub">이 반에 저장한 등급과 결석이 아직 없어요.</p>'):''}
+    ${(K.rows&&K.cls&&acTable(K.cls,K.rows))||(P&&P.rows.some(r=>r.guess))?'<p class="note">* 구피에는 B 이하만 적혀서, 이름이 없는 학생은 A로 본 거예요. –는 등급이 없는 날이에요.</p>':''}
     <details${K.open||P?' open':''} data-acg-d><summary style="min-height:44px;display:flex;align-items:center">구피에서 새로 가져오기</summary><p class="sub">구피의 조치·이행 입력에서 불러오기를 누르고, 화면 빈 곳을 한 번 누른 뒤 Ctrl+A, Ctrl+C로 복사해 아래에 붙여 넣으세요.</p>
     <label class="fld" for="acg-txt" style="margin-top:10px">복사한 구피 화면<textarea id="acg-txt" rows="3" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(K.txt)}</textarea></label>
-    <button class="btn ghost" type="button" data-acg="read" style="margin-top:10px">읽어 보기</button>${pv}</details></div>`; }
+    <button class="btn ghost" type="button" data-acg="read" style="margin-top:10px"${K.wait?' disabled':''}>${K.wait?'읽는 중…':'읽어 보기'}</button>${pv}</details></div>`; }
 document.addEventListener('change',e=>{ if(e.target.id==='acg-cls'){ S.acg.cls=e.target.value; acLoad(); } });
 document.addEventListener('input',e=>{ if(e.target.id==='acg-txt'){ S.acg.txt=e.target.value; S.acg.open=true; } });
 document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null}; return; }
   const b=e.target.closest('[data-acg]'); if(!b) return; if(b.dataset.acg==='save') return acSave();
-  const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); K.pv=acPlan(K.txt); if(K.pv.all) K.txt=''; render(true); });
+  const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); if(!K.wait) acRead(); });
+document.addEventListener('change',e=>{ const i=e.target.dataset&&e.target.dataset.acgOn; if(i!=null&&S.acg.pv){ S.acg.pv.abs[+i].on=e.target.checked; render(true); } });
 { const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+s0.call(V); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
@@ -1778,7 +1793,7 @@ function rtTeacherCard(){
 
 /* ===== 선생님: 시청 탭 =====
    영상은 모두가 볼 필요는 없다. 결석한 학생이 그날 수업을, 틀리거나 질문한 문제가 있는 학생이 그 풀이를 봤는지 확인한다.
-   결석: 시트 출결 탭(attendance)과 숙제 탭의 "결"(homework_rates.absent)
+   결석: 학원 구피에서 가져온 결석(academy_hw.absent), 시트 출결 탭(attendance), 숙제 탭의 "결"(homework_rates.absent). 셋 중 하나라도 있으면 한 줄로 보인다
    문제: 빠른정답 채점(homework_grades), 시트 숙제 질문(questions), 시험 틀린 문항(tests, 문항표 해설 링크가 유튜브일 때만 영상 연결)
    모두 이미 서버에 있는 자료만 읽는다. */
 TABS.teacher.splice(TABS.teacher.findIndex(x=>x[0]==='t-stu')+1,0,['t-view','시청']);
@@ -1787,11 +1802,12 @@ S.vw={days:14,cls:'전체',by:'stu',open:'',ref:false,rows:null};
 const VWPL={lec:'수업 다시 보기',video:'영상 탭 풀이 영상',hw:'숙제',wrong:'오답',concept:'개념',school:'내신',etc:'그 밖의 화면'};
 const VWKIND={lec:'수업',sol:'풀이',con:'개념',nae:'내신',old:'목록에 없음'}, VWC=['Z','GA2','GC3'];
 async function loadViews(){ await LD('views',async()=>{ const W=S.vw;
-  const [rows,att,abs,grd,qs,tst]=await Promise.all([rest('rpc/video_report',{method:'POST',body:JSON.stringify({p_days:null})}),
+  let aca=null; const [rows,att,abs,grd,qs,tst]=await Promise.all([rest('rpc/video_report',{method:'POST',body:JSON.stringify({p_days:null})}),
     rest('attendance?select=student_id,att_date,status,makeup_method,makeup_date'),rest('homework_rates?select=student_id,hw_date&absent=is.true'),
     rest('homework_grades?select=student_id,hw_date,marks,questions'),rest('questions?select=student_id,q_date,hw_round,item_no,answered'),
     rest('tests?select=student_id,test_date,test_name,wrong_items&wrong_items=not.is.null')]);
-  Object.assign(W,{rows,att,abs,grd,qs,tst}); }); }
+  try{ aca=await rest('academy_hw?select=student_id,class_date&absent=is.true&limit=5000'); }catch(_){}
+  Object.assign(W,{rows,att,abs,grd,qs,tst,aca}); }); }
 /* 영상 번호 → 제목. 같은 영상이 여러 곳에 있으면 먼저 나온 이름을 쓴다 */
 function vwNames(){ const M={}, put=(y,k,t,c,d)=>{ if(y&&!M[y]) M[y]={k,t,c,d}; };
   LEC.forEach(v=>put(v.yt,'lec',`${v.t}`,v.c,v.d)); Object.values(OLYM).forEach(m=>put(m.yt,'sol',m.lab||OLYLAB(m)));
@@ -1820,6 +1836,8 @@ function vwNeeds(stu,from){ const W=S.vw, today=ymd(new Date()), ok=d=>d&&d<=tod
   const see=(id,yt)=>yt?{yt,r:V[id+'|'+yt],s:vwSt(V[id+'|'+yt])}:{yt:'',s:'none'};
   const A={}; W.abs.forEach(x=>{ if(by.has(x.student_id)&&ok(x.hw_date)) A[x.student_id+'|'+x.hw_date]={id:x.student_id,d:x.hw_date}; });
   W.att.forEach(x=>{ if(/결석/.test(x.status||'')&&by.has(x.student_id)&&ok(x.att_date)) A[x.student_id+'|'+x.att_date]={id:x.student_id,d:x.att_date,how:x.makeup_method,done:x.makeup_date}; });
+  const T={}; W.att.forEach(x=>{ if(x.status&&!/결석/.test(x.status)) T[x.student_id+'|'+x.att_date]=x.status; });
+  (W.aca||[]).forEach(x=>{ const k=x.student_id+'|'+x.class_date; if(!A[k]&&by.has(x.student_id)&&ok(x.class_date)) A[k]={id:x.student_id,d:x.class_date,gupi:1,diff:T[k]}; });
   const abs=Object.values(A).map(a=>{ const s=by.get(a.id), v=LEC.filter(l=>l.c===s.class_id&&l.d===a.d).map(l=>({t:l.t,...see(a.id,l.yt)}));
     return {...a,s,v,les:(WIN.sch[s.class_id]||[]).find(x=>x.d===a.d),st:v.length?vwSum(v.map(x=>x.s)):'none'}; });
   const P={}, add=(id,d,k,t,tag,yt)=>{ if(!by.has(id)||!ok(d)) return; const m=P[id]=P[id]||{}; if(m[k]){ if(!m[k].tag.includes(tag)) m[k].tag.push(tag); return; } m[k]={d,t,tag:[tag],...see(id,yt)}; };
@@ -1846,10 +1864,10 @@ V['t-view']=function(){ const W=S.vw, C=[...new Set(S.stuList.map(s=>s.class_id)
   const line=(t,sub,chip)=>`<div class="vwl"><div><p class="t">${t}</p>${sub?`<p class="sub">${sub}</p>`:''}</div>${chip}</div>`, how=x=>x.r?`${vwHow(x.r)} · ${vwAt(x.r.last_at)}`:'';
   const name=s=>`${esc(s.name)} <span class="chip">${tst(s)?'시험 계정':esc(s.class_id||'반 없음')}</span>`;
   const todo=(L,unit)=>{ const n=cnt(L,'no')+cnt(L,'part'); return L.length?`<span class="chip ${n?'w':'r'}">${n?`확인할 ${unit} ${n}`:'모두 확인됨'}</span>`:''; };
-  const absCard=`<div class="card"><div class="row"><h2>결석한 학생</h2>${todo(N.abs,'결석')}</div><p class="sub">결석한 날의 수업 영상을 봤는지예요.</p>
-    ${N.abs.length?`<div class="list">${N.abs.map(a=>box('a:'+a.id+'|'+a.d,name(a.s),`${md(a.d)}(${WD[new Date(a.d+'T00:00').getDay()]}) 결석${a.les&&a.les.n?` · ${a.les.n}회 ${esc(a.les.t)}`:''}${a.done?` · 보충 확인 ${md(a.done)}`:''}`,vwChip(a.st),
-      ()=>`${a.v.length?a.v.map(x=>line(esc(x.t),how(x),vwChip(x.s,x.r))).join(''):'<p class="sub">이날 수업 영상이 아직 없어요. 올라오면 여기에 나와요.</p>'}${a.how||a.done?`<p class="sub"><b>보충</b> ${esc(a.how||'')}${a.done?` · ${md(a.done)} 확인`:' · 확인 전'}</p>`:''}`)).join('')}</div>`
-      :`<p class="note">이 기간에 적힌 결석이 없어요. 학생관리 시트의 출결 탭에 적으면 동기화된 뒤 여기에 나와요.</p>`}</div>`;
+  const absCard=`<div class="card"><div class="row"><h2>결석한 학생</h2>${todo(N.abs,'결석')}</div><p class="sub">결석한 날의 수업 영상을 봤는지예요. 구피에서 가져온 결석과 시트에 적은 결석을 함께 보여요.</p>
+    ${N.abs.length?`<div class="list">${N.abs.map(a=>box('a:'+a.id+'|'+a.d,name(a.s),`${md(a.d)}(${WD[new Date(a.d+'T00:00').getDay()]}) 결석${a.les&&a.les.n?` · ${a.les.n}회 ${esc(a.les.t)}`:''}${a.done?` · 보충 확인 ${md(a.done)}`:''}${a.diff?` · 시트에는 ${esc(a.diff)}`:a.gupi?' · 구피':''}`,vwChip(a.st),
+      ()=>`${a.v.length?a.v.map(x=>line(esc(x.t),how(x),vwChip(x.s,x.r))).join(''):'<p class="sub">이날 수업 영상이 아직 없어요. 올라오면 여기에 나와요.</p>'}${a.how||a.done?`<p class="sub"><b>보충</b> ${esc(a.how||'')}${a.done?` · ${md(a.done)} 확인`:' · 확인 전'}</p>`:''}${a.diff?`<p class="note">구피는 결석, 시트는 ${esc(a.diff)}으로 적혀 있어요. 맞는 쪽으로 고쳐 주세요.</p>`:''}`)).join('')}</div>`
+      :`<p class="note">이 기간에 적힌 결석이 없어요. 사진 탭에서 구피 기록을 가져오거나 학생관리 시트의 출결 탭에 적으면 여기에 나와요.</p>`}${W.aca?'':'<p class="err">구피에서 가져온 결석을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>'}</div>`;
   const has=p=>p.L.filter(x=>x.s!=='none'), seen=p=>has(p).filter(x=>x.s!=='no').length, PV=N.prob.filter(p=>p.st!=='none'), PN=N.prob.filter(p=>p.st==='none');
   const items=p=>p.L.map(x=>line(esc(x.t),[x.tag.join(', '),how(x)].filter(Boolean).join(' · '),vwChip(x.s,x.r))).join('');
   const probCard=`<div class="card"><div class="row"><h2>틀리거나 질문한 문제</h2>${todo(PV,'학생')}</div><p class="sub">그 문제의 풀이 영상을 봤는지예요.</p>
