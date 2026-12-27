@@ -1567,7 +1567,7 @@ async function acRead(){ const K=S.acg, L=acParse(K.txt); K.last=L.length?'':K.t
   if(!L.length){ K.txt=''; K.err=L.want===0||/해당하는 항목이 없습니다/.test(K.last||'')?'구피 목록이 비어 있어요. 구피에서 보기를 "전체"로 바꾼 뒤 다시 복사해 주세요.':L.head?'날짜가 빠졌어요. 연도가 있는 날짜부터 다시 복사해 주세요.':'구피 화면을 읽지 못했어요. 구피의 조치·이행 입력에서 날짜부터 "조치사항"까지 복사해 주세요.'; K.last=''; return render(true); }
   K.wait=true; render(true); let prev=[];
   try{ prev=(await Promise.all([rest('academy_hw?select=student_id,class_date,absent&absent=not.is.null&limit=5000'),jnLoad()]))[0].filter(p=>S.stuMap[p.student_id]&&!jnBefore(p.student_id,p.class_date)); /* 숨긴 학생(퇴원)의 저장된 결석은 건드리지 않는다 */ const was=new Map(((K.pv||{}).abs||[]).map(a=>[a.key,a.on]));
-    K.days=acMerge(K.days||{},L); K.pv=acPlan(Object.values(K.days),prev); K.pv.abs.forEach(a=>{ if(was.has(a.key)) a.on=was.get(a.key); }); K.txt='';
+    K.days=acMerge(K.days||{},L); S.jo.days=acMerge(S.jo.days,L); S.jo.ev=null; joLoad(); K.pv=acPlan(Object.values(K.days),prev); K.pv.abs.forEach(a=>{ if(was.has(a.key)) a.on=was.get(a.key); }); K.txt='';
     if(L.head) K.warn.push('맨 위의 날짜 없는 부분은 읽지 않았어요. 그날도 필요하면 연도가 있는 날짜부터 다시 복사해 주세요.');
     if(L.want>L.length) K.warn.push(`구피에는 ${L.want}건인데 ${L.length}건만 복사됐어요. 아래 읽은 날은 저장해도 되고, 나머지는 이어서 붙여 주세요.`); }
   catch(e){ toast('저장된 결석과 합류일을 확인하지 못했어요. 다시 눌러 주세요.'); }
@@ -1612,6 +1612,46 @@ document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')
     return navigator.clipboard.readText().then(t=>{ if(!t.trim()) return toast('복사한 내용이 없어요. 구피에서 먼저 복사해 주세요'); K.txt=t; return acRead(); },no); }
   const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); if(!K.wait) acRead(); });
 document.addEventListener('change',e=>{ const i=e.target.dataset&&e.target.dataset.acgOn; if(i!=null&&S.acg.pv){ S.acg.pv.abs[+i].on=e.target.checked; render(true); } });
+/* ===== 선생님: 구피 조치사항 문장 (사진 탭) =====
+   위 칸에서 읽은 구피 화면(이 기기 안)에서 날짜별로 결석, 완성도와 성취도 B·C 학생을 뽑아 "이름 : 문장" 줄을 만든다.
+   구피가 이름을 쉼표로 나눌 수 있어 문장에는 쉼표를 쓰지 않는다. 날짜 약속, 확인했다, 마쳤다는 글은 선생님이 고른 때만 쓴다.
+   구피는 그 날짜 조치사항에 이름 줄이 있어야 월간리포트 보강·보충 내역에 넣는다. 결석 사유는 읽지 않고, 서버에 저장하지 않는다. */
+S.jo={days:{},sel:{},all:{},ed:{},on:{},ev:null};
+const joD=(n,d)=>n.slice(0,7)===d.slice(0,7)?`${+n.slice(8)}일`:`${+n.slice(5,7)}월 ${+n.slice(8)}일`;
+function joDays(){ const byN={}, unk=new Set(), dup=new Set(), late=new Set(); acCls().forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
+  const L=Object.values(S.jo.days).filter(x=>!x.cut&&!x.bad).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>({d:x.d,W:Object.entries(x.by).filter(([,o])=>o.abs||/[BC]/.test(o.done||'')||/[BC]/.test(o.fix||'')).map(([n,o])=>{ const s=byN[n]; if(!s){ unk.add(n); return null; } if(s.length>1){ dup.add(n); return null; } if(jnBefore(s[0].student_id,x.d)){ late.add(n); return null; }
+    return {s:s[0],abs:!!o.abs,why:o.abs?'결석':[/[BC]/.test(o.done||'')?'완성도 '+o.done:'',/[BC]/.test(o.fix||'')?'성취도 '+o.fix:''].filter(Boolean).join(', '),done:o.done||'',fix:o.fix||'',first:(((WIN.sch||{})[s[0].class_id]||[]).find(y=>!y.off)||{}).d||'9999'}; }).filter(Boolean).sort((a,b)=>b.abs-a.abs||a.s.name.localeCompare(b.s.name,'ko'))})).filter(x=>x.W.length);
+  return {L,unk:[...unk],dup:[...dup],late:[...late]}; }
+const JOP=[['nd','챙기겠다는 글'],['mk','날짜를 정한 예정'],['ok','확인했다는 글'],['dn','마쳤다는 글'],['no','빼기 (이미 적음)']];
+/* 개강 뒤에는 챙기겠다는 글을 적어 두고, 개강 전 날짜는 선생님이 고르게 비워 둔다 */
+const joV=(d,w)=>S.jo.sel[d+'|'+w.s.student_id]||S.jo.all[d]||(d>=w.first?'nd':'');
+function joT(d,w,v){ const on=S.jo.on[d], D=/[BC]/.test(w.done), F=/[BC]/.test(w.fix), what=D&&F?'남은 숙제 문항과 틀린 문항':D?'남은 숙제 문항':'틀린 문항'; if(v==='mk'&&!on) return '';
+  if(w.abs) return {nd:'빠진 수업 내용은 보충이 필요해 보여 함께 챙기겠습니다.',mk:`빠진 수업 내용은 ${on?joD(on,d):''}에 보충할 예정입니다.`,ok:'결석한 사정을 확인했으며 다음 수업도 잘 이어 갈 수 있도록 챙기겠습니다.',dn:'빠진 수업 내용은 보충을 마쳤습니다.'}[v]||'';
+  return {nd:D&&F?'남은 숙제 문항과 틀린 문항을 차근차근 함께 풀어 보겠습니다.':D?(w.done==='C'?'숙제에 남은 문항이 있어 차근차근 마저 풀어 볼 수 있도록 곁에서 챙기겠습니다.':'남은 숙제 문항도 끝까지 풀어 볼 수 있도록 곁에서 챙기겠습니다.'):w.fix==='C'?'틀린 문항은 연습이 조금 더 필요해 보여 차근차근 함께 다시 풀어 보겠습니다.':'틀린 문항은 함께 한 번 더 살펴보겠습니다.',
+    mk:`${what}은 ${on?joD(on,d):''}에 함께 확인할 예정입니다.`,ok:`${what}을 함께 확인했습니다.`,dn:`${what}을 수업 시간에 함께 풀어 보았습니다.`}[v]||''; }
+const joText=x=>x.W.map(w=>[w,joT(x.d,w,joV(x.d,w))]).filter(z=>z[1]).map(([w,t])=>`${w.s.name} : ${t}`).join('\n');
+async function joLoad(){ const J=S.jo; if(J.ev||J.wait||!Object.keys(J.days).length) return; J.wait=true; const a=Object.keys(J.days).sort()[0];
+  try{ const [T,H]=await Promise.all([rest(`tests?select=student_id,test_date&score=not.is.null&test_date=gt.${a}&order=test_date&limit=5000`),rest(`homework_rates?select=student_id,hw_date,rate&rate=not.is.null&hw_date=gte.${a}&limit=5000`)]); J.ev={T,H}; } catch(e){ J.ev={T:[],H:[],err:1}; }
+  J.wait=false; render(true); }
+function joEv(d,w){ const E=S.jo.ev; if(!E) return ''; const t=E.T.find(t=>t.student_id===w.s.student_id&&t.test_date>d), h=E.H.find(h=>h.student_id===w.s.student_id&&h.hw_date===d), n=((WIN.hw||{})[w.s.class_id]||[]).find(x=>x.d===d);
+  return [h?`${n?n.n+'회 ':''}숙제 ${Math.round(+h.rate)}%`:'',t&&d>=w.first?`${md(t.test_date)} 시험 봄`:''].filter(Boolean).join(' · '); }
+function joCard(){ const J=S.jo, R=joDays(), ss='font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink);max-width:100%', op=(v,first)=>`<option value="">${first}</option>${JOP.map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}`;
+  const body=R.L.map(x=>{ const t=J.ed[x.d]??joText(x), left=x.W.filter(w=>!joV(x.d,w)).length, plan=x.W.filter(w=>joV(x.d,w)==='mk').length;
+    return `<details data-jo-day="${x.d}" style="border-top:1px solid var(--line)"${J.open===x.d||(!J.open&&x===R.L[0])?' open':''}><summary style="min-height:44px;display:flex;align-items:center"><b>${md(x.d)}</b>&nbsp;${x.W.length}명</summary>
+      <label class="fld" for="jo-all-${x.d}">이 날짜 모두<select id="jo-all-${x.d}" data-jo-all="${x.d}" style="${ss}">${op(J.all[x.d]||'','한꺼번에 고르기')}</select></label>
+      ${x.W.map(w=>{ const e=joEv(x.d,w), id=`jo-${x.d}-${w.s.student_id}`; return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><label for="${esc(id)}" style="flex:1 1 130px;min-width:0"><b>${esc(w.s.name)}</b> <span class="sub">${esc(w.why)}${e?' · '+esc(e):''}</span></label><select id="${esc(id)}" data-jo-s="${esc(x.d+'|'+w.s.student_id)}" style="${ss}">${op(joV(x.d,w),'조치 고르기')}</select></div>`; }).join('')}
+      ${plan?`<label class="fld" for="jo-on-${x.d}" style="margin-top:10px">예정한 날<input type="date" id="jo-on-${x.d}" data-jo-on="${x.d}" value="${esc(J.on[x.d]||'')}" min="${x.d}" style="${ss}"></label>${J.on[x.d]?'':`<p class="note">날짜를 고르면 학생 ${plan}명의 글이 들어가요.</p>`}`:''}
+      ${left?`<p class="note">조치를 고르지 않은 학생 ${left}명은 글에 안 들어가요.</p>`:''}
+      <label class="fld" for="jo-t-${x.d}" style="margin-top:10px">조치사항에 붙여 넣을 글<textarea id="jo-t-${x.d}" data-jo-t="${x.d}" rows="${Math.max(2,t.split('\n').reduce((n,l)=>n+Math.ceil(l.length/20),1))}" style="font-size:16px;line-height:1.6;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(t)}</textarea></label>
+      <button class="btn ghost" type="button" data-jo-c="${x.d}" style="margin:10px 0 14px">${md(x.d)} 글 복사</button></details>`; }).join('');
+  return `<div class="card" id="jo"><h2>구피 조치사항 문장</h2><p class="sub">구피 조치사항에 학생 이름 줄이 있어야 월간리포트의 보강·보충 내역에 들어가요. 학부모께 보이는 글이니 읽어 보고 붙여 넣으세요.</p>
+    ${R.L.length?`<p class="sub">이미 적은 학생은 "빼기"를 고르고, 원래 글은 지우지 말고 그 아래에 붙여 넣으세요.</p>${body}`:`<p class="sub">${Object.keys(J.days).length?'읽은 날에 결석이나 B, C 학생이 없어요.':'위의 "구피에서 새로 가져오기"에서 구피 화면을 읽으면 날짜별로 만들어요. 저장은 안 해도 돼요.'}</p>`}
+    ${J.ev&&J.ev.err?'<p class="note">시험과 숙제 기록을 불러오지 못해 옆에 보이지 않아요. 글은 그대로 쓰셔도 돼요.</p>':''}${R.unk.length?`<p class="note">홈페이지 명단에 없어 뺀 이름: ${esc(R.unk.join(', '))}</p>`:''}${R.dup.length?`<p class="note">이름이 같은 학생이 있어 뺀 이름: ${esc(R.dup.join(', '))}</p>`:''}${R.late.length?`<p class="note">합류 전이라 뺀 이름: ${esc(R.late.join(', '))}</p>`:''}${R.L.length?'<p class="note">여기서 고른 것과 고친 글은 저장되지 않아요.</p>':''}</div>`; }
+document.addEventListener('change',e=>{ const D=e.target.dataset||{}, J=S.jo; if(D.joOn){ const d=D.joOn; J.on[d]=e.target.value; delete J.ed[d]; J.open=d; render(true); } else if(D.joAll){ const d=D.joAll; J.all[d]=e.target.value; Object.keys(J.sel).filter(k=>k.startsWith(d+'|')&&J.sel[k]!=='no').forEach(k=>delete J.sel[k]); delete J.ed[d]; J.open=d; render(true); } else if(D.joS){ const d=D.joS.split('|')[0]; J.sel[D.joS]=e.target.value; delete J.ed[d]; J.open=d; render(true); } });
+document.addEventListener('input',e=>{ const d=e.target.dataset&&e.target.dataset.joT; if(d) S.jo.ed[d]=e.target.value; });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.jo={days:{},sel:{},all:{},ed:{},on:{},ev:null}; return; }
+  const b=e.target.closest('[data-jo-c]'); if(!b) return; const t=document.getElementById('jo-t-'+b.dataset.joC); if(!t) return; if(!t.value.trim()) return toast('조치를 먼저 골라 주세요');
+  (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('복사했어요. 구피의 같은 날짜 조치사항에 붙여 넣으세요.'),()=>{ t.focus(); t.select(); toast('글을 길게 눌러 복사해 주세요'); }); });
 /* ===== 선생님: 월간리포트 코멘트 초안 (사진 탭) =====
    홈페이지에 있는 시험, 숙제 완료율, 질문 기록만으로 문장을 만든다. 없는 기록은 쓰지 않는다. 출결과 학원 등급은 구피 추천 문구에 이미 있어 넣지 않는다.
    서버에 저장하지 않고, 점수는 문장에 넣지 않는다(아래 근거에만 보인다). */
@@ -1654,7 +1694,7 @@ document.addEventListener('input',e=>{ const i=e.target.dataset&&e.target.datase
 document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.mrc={cls:'',m:'',R:null,busy:false,msg:'',ed:{}}; return; }
   const b=e.target.closest('[data-mrc-c]'); if(!b) return; const t=document.getElementById('mrc-'+b.dataset.mrcC); if(!t) return;
   (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('복사했어요. 구피 코멘트 끝에 붙여 넣으세요.'),()=>{ t.focus(); t.select(); toast('글을 길게 눌러 복사해 주세요'); }); });
-{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+mrcCard()+s0.call(V); }; }
+{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+joCard()+mrcCard()+s0.call(V); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
 async function grdLoad(){ const {sid,d}=S.grd; if(!sid||!d) return;
