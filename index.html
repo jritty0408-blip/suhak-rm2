@@ -291,8 +291,8 @@ const STRATVIEW = st => st ? `<div class="card"><h2>필요한 개념</h2><div cl
   <div class="card"><h2>자주 하는 실수</h2><p>${esc(st.m)}</p>${st.n?`<p class="note">검토 메모: ${esc(st.n)}</p>`:''}</div>` : '<p class="note">이 문항의 단계별 전략은 준비 중입니다.</p>';
 const CVINL=x=>`<div class="inl cvinl" id="cvid">${VPLAY({yt:x[4]||'',src:x[4]?'':`video/concept/${x[0]}.mp4`})}</div>`;
 const EMBED=(()=>{try{return window.top===window.self}catch(_){return false}})();
-const VPLAY=v=>v.yt&&(!S.noyt||!v.src)?(EMBED?`<div class="ytbox" id="ytbox" data-yt="${v.yt}"><button type="button" class="ytposter" data-ytload="${v.yt}" aria-label="영상 재생"><img src="https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="ytplay">▶</span></button></div><p class="sub" style="text-align:center;margin:6px 0 0"><a href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">유튜브 앱에서 보기 ↗</a></p>`:`<div class="ytbox" id="ytbox" data-yt="${v.yt}"><a class="ytposter" href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener" aria-label="유튜브에서 영상 보기"><img src="https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="ytplay">▶</span></a></div><div class="ytbtns one"><a class="ytgo" href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a></div><p class="sub" style="text-align:center;margin:4px 0 0">누르면 유튜브 앱(또는 새 창)에서 열려요.</p>`)+`${v.src?'':'<!--'}<p class="sub" style="text-align:center">영상이 안 나오면 <button class="linkbtn" data-noyt="1" style="background:none;border:0;color:var(--accent,#00754A);text-decoration:underline;font:inherit;padding:0;cursor:pointer">여기</button>를 누르세요.</p>${v.src?'':'-->'}`:`<video id="wvid" src="${v.src}" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:12px;background:#000"></video>`;
-const YTLOAD=t=>{const b=document.getElementById('ytbox');if(!b)return null;const id=b.dataset.yt;b.innerHTML=`<iframe id="wyt" src="https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&modestbranding=1&autoplay=1${t?'&start='+Math.floor(t):''}" title="풀이 영상" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return b;};
+const VPLAY=v=>v.yt&&(!S.noyt||!v.src)?(EMBED?`<div class="ytbox" id="ytbox" data-yt="${v.yt}"><button type="button" class="ytposter" data-ytload="${v.yt}" aria-label="영상 재생"><img src="https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="ytplay">▶</span></button></div><p class="sub" style="text-align:center;margin:6px 0 0"><a href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">유튜브 앱에서 보기 ↗</a></p>${S.role==='student'?'<p class="sub" style="text-align:center">영상 본 시간은 선생님께도 보여요.</p>':''}`:`<div class="ytbox" id="ytbox" data-yt="${v.yt}"><a class="ytposter" href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener" aria-label="유튜브에서 영상 보기"><img src="https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="ytplay">▶</span></a></div><div class="ytbtns one"><a class="ytgo" href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a></div><p class="sub" style="text-align:center;margin:4px 0 0">누르면 유튜브 앱(또는 새 창)에서 열려요.</p>`)+`${v.src?'':'<!--'}<p class="sub" style="text-align:center">영상이 안 나오면 <button class="linkbtn" data-noyt="1" style="background:none;border:0;color:var(--accent,#00754A);text-decoration:underline;font:inherit;padding:0;cursor:pointer">여기</button>를 누르세요.</p>${v.src?'':'-->'}`:`<video id="wvid" src="${v.src}" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:12px;background:#000"></video>`;
+const YTLOAD=(t,bx)=>{const b=bx||document.getElementById('ytbox');if(!b)return null;document.querySelectorAll('.ytbox').forEach(o=>{if(o!==b&&o._p&&o.querySelector('iframe'))o.innerHTML=o._p;});if(!b.querySelector('iframe'))b._p=b.innerHTML;const id=b.dataset.yt;b.innerHTML=`<iframe id="wyt" src="https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&modestbranding=1&autoplay=1&origin=${encodeURIComponent(location.origin)}${t?'&start='+Math.floor(t):''}" title="풀이 영상" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;return b;};
 const YTCMD=(f,a)=>{const w=document.getElementById('wyt');if(w&&w.contentWindow)w.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*');};
 const CROP = (src,w,hh,y) => `<span class="crop" style="aspect-ratio:${w}/${hh}"><img src="${src}" alt="" style="margin-top:-${(y/w*100).toFixed(3)}%"></span>`;
 const DRH=[6338, 6199, 6218, 5729, 5612, 6011, 5535, 4587, 5483, 4982, 4404, 5851, 5717, 6024, 6261, 4617, 5816, 5676, 5467, 6252, 6311, 5706, 4815, 6166, 6062, 6304, 5984, 6229, 5630, 5785, 5739, 5966, 5819, 5026, 3363], FOH=[6000, 6281, 6190, 5868, 6251, 5671, 6393, 6212, 5870, 6119, 5763, 5834, 6107, 5469, 5725, 5788, 6117, 5985, 6147, 6341, 5898, 5846, 5725, 6379, 5951, 5659, 6144, 6022, 6056, 6305, 6145, 6310, 5276, 5567, 6053, 5605, 5689, 5629, 5868, 4760, 5565, 5793, 5144, 6399, 5559, 5507, 4689, 6036, 6008, 5730, 2737], POFF=(H,n)=>n%2?H[n-1]:0;
@@ -991,7 +991,7 @@ document.addEventListener('click',e=>{
   if('save' in d){ const a=S.direct[S.gstu], x=a.filter(v=>v===1).length, n=a.filter(v=>v===2).length; toast(S.roster[S.gstu][0]+' '+(20-x-n)+'/20 저장 · 오답 '+x+'문제 등록 (예시)'); S.gstu=(S.gstu+1)%S.roster.length; return render(true); }
   if(d.zoom){ const a=d.zoom.split('|'); $('#zoom-body').innerHTML = a.length>1 ? CROP(a[0],+a[1],+a[2],+a[3]) : `<img src="${a[0]}" alt="확대한 이미지">`; $('#zoom').hidden=false; $('#zoom').scrollTo(0,0); return; }
   if(d.noyt){ S.noyt=1; render(); return; }
-  if(d.ytload){ const bx=YTLOAD(0); if(bx) bx.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(d.ytload){ const bx=YTLOAD(0,b.closest('.ytbox')); if(bx) bx.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   if(EMBED&&d.vat!=null&&!$('#wyt')&&$('#ytbox')){ YTLOAD(+d.vat).scrollIntoView({behavior:'smooth',block:'center'}); return; }
   if(d.vat!=null&&!$('#wyt')&&$('#ytbox')){ window.open('https://www.youtube.com/watch?v='+$('#ytbox').dataset.yt+'&t='+Math.floor(+d.vat)+'s','_blank','noopener'); return; }
   if(d.vat!=null){ const y=$('#wyt'); if(y){ YTCMD('seekTo',[+d.vat,true]); YTCMD('playVideo'); y.scrollIntoView({behavior:'smooth',block:'center'}); return; } const v=$('#wvid'); if(v){ v.currentTime=+d.vat; v.play().catch(()=>{}); v.scrollIntoView({behavior:'smooth',block:'center'}); } return; }
@@ -1616,6 +1616,137 @@ function rtTeacherCard(){
   new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
   scan();
 })();
+</script>
+
+<script>
+/* ===== 영상 시청 기록 (학생) =====
+   학생 계정에서 재생한 영상만 남긴다: 어떤 영상, 연 화면, 시작한 때, 재생된 시간, 어디까지.
+   멈춤, 앞으로 건너뛴 부분, 다른 화면을 보는 동안은 세지 않는다. 위치나 기기 정보는 모으지 않는다.
+   서버: 표 video_views, 쓰기는 함수 video_log 만 (학생은 읽을 수 없다). */
+(()=>{
+  const N=100, SEND=30000;
+  let cur=null, api=null, off=false;
+  const uid=()=>{ const a=crypto.getRandomValues(new Uint8Array(16)); a[6]=a[6]&15|64; a[8]=a[8]&63|128; const h=[...a].map(x=>x.toString(16).padStart(2,'0')).join(''); return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20); };
+  const on=()=>!off&&S.role==='student'&&S.auth==='in'&&S.me&&S.me.wkey;
+  const place=el=>el.closest('.lec')?'lec':['video','hw','wrong','concept','school'].includes(S.tab)?S.tab:'etc';
+  const make=(video,el)=>({id:uid(),video,place:place(el),el,get:()=>null,born:Date.now(),w:0,dur:0,pos:0,seen:new Set(),p:null,untimed:false,sentAt:0,dirty:true,wait:false,tries:0});
+  /* 유튜브 공식 재생 도구. 영상을 처음 틀 때만 받는다 */
+  const ytApi=()=>api||(api=new Promise((res,rej)=>{ if(window.YT&&YT.Player) return res(YT);
+    window.onYouTubeIframeAPIReady=()=>res(YT); const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=()=>{ api=null; rej(); }; document.head.appendChild(s); }));
+
+  async function send(c,leaving){ if(off||!c.dirty) return; if(c.wait&&!leaving){ c.again=true; return; } c.dirty=false; c.wait=true; c.sentAt=Date.now();
+    const body=JSON.stringify({p_id:c.id,p_video:c.video,p_place:c.place,p_age:Math.round((Date.now()-c.born)/1000),p_watched:Math.round(c.w),p_duration:Math.round(c.dur),p_pos:Math.round(c.pos),
+      p_seen:Array.from({length:N},(_,i)=>c.seen.has(i)?'1':'0').join(''),p_untimed:c.untimed});
+    try{ const t=leaving?SESS&&SESS.access_token:await tok(); if(!t) return;
+      const r=await fetch(SB_URL+'/rest/v1/rpc/video_log',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body});
+      if(r.status===404) off=true; else if(!r.ok) c.dirty=true; }
+    catch(_){ c.dirty=true; } finally{ c.wait=false; if(c.again){ c.again=false; send(c); } } }
+  const end=leaving=>{ const c=cur; if(!c) return; cur=null; send(c,leaving); };
+
+  function tick(){ const c=cur; if(!c) return; if(!on()||!c.el.isConnected) return end();
+    const s=c.get(), now=performance.now(); if(s){
+      if(s.d>0) c.dur=s.d;
+      const seen=!document.hidden&&c.el.getClientRects().length>0;
+      if(c.p!=null&&seen){ const dt=s.t-c.p, el=(now-c.at)/1000;   // 지난번부터 자연스럽게 재생된 만큼만 (건너뛰기는 뺀다)
+        if(dt>0&&dt<=el*s.r*1.3+1.5){ c.w+=dt/s.r; c.pos=s.t; c.dirty=true;
+          if(c.dur>0) for(let i=Math.max(0,Math.ceil(c.p/c.dur*N-.5));i<N&&(i+.5)*c.dur/N<=s.t;i++) c.seen.add(i); }
+        if(dt>0||dt<-1){ c.p=s.t; c.at=now; } }
+      if(!s.play||!seen){ if(c.p!=null) c.sentAt=0; c.p=null; }   // 멈췄으면 바로 보낸다
+      else if(c.p==null){ c.p=s.t; c.at=now; } }
+    if(Date.now()-c.sentAt>=SEND) send(c); }
+  setInterval(tick,1000);
+
+  function watchFrame(f){ const m=/\/embed\/([\w-]{11})/.exec(f.src); if(!m||f._vw) return; f._vw=1; end(); if(!on()) return;
+    const c=cur=make(m[1],f), blind=()=>{ if(!c.ready){ c.untimed=true; c.dirty=true; if(cur===c) send(c); } };
+    send(c); const late=setTimeout(blind,20000);
+    ytApi().then(Y=>{ if(!f.isConnected) return; const p=new Y.Player(f,{events:{onReady:()=>{ clearTimeout(late); c.ready=true;
+        c.get=()=>{ try{ return {play:p.getPlayerState()===1,t:p.getCurrentTime()||0,d:p.getDuration()||0,r:p.getPlaybackRate()||1}; }catch(_){ return null; } }; }}}); },()=>{ clearTimeout(late); blind(); }); }
+  const scan=()=>document.querySelectorAll('.ytbox iframe').forEach(watchFrame);
+  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('play',e=>{ const v=e.target; if(v.tagName!=='VIDEO'||!on()||(cur&&cur.el===v)) return; end();
+    const c=cur=make(v.getAttribute('src'),v); c.get=()=>({play:!v.paused&&!v.ended,t:v.currentTime,d:v.duration||0,r:v.playbackRate||1}); send(c); },true);
+  /* 유튜브 앱(새 창)으로 나간 것은 연 사실만 남긴다 */
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-rm="logout"]')) return end(true);
+    const a=e.target.closest('a[href^="https://www.youtube.com/watch?v="]'); if(!a||!on()) return;
+    const c=make(new URL(a.href).searchParams.get('v'),a); c.untimed=true; send(c,true); },true);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden&&cur){ tick(); send(cur,true); } });
+  window.addEventListener('pagehide',()=>{ if(cur) send(cur,true); });
+})();
+
+/* ===== 선생님: 시청 탭 (영상 시청 집계) ===== */
+TABS.teacher.splice(TABS.teacher.findIndex(x=>x[0]==='t-stu')+1,0,['t-view','시청']);
+LERRN.views='시청 기록';
+S.vw={days:7,cls:'전체',by:'stu',open:'',rows:null};
+const VWPL={lec:'수업 다시 보기',video:'영상 탭 풀이 영상',hw:'숙제',wrong:'오답',concept:'개념',school:'내신',etc:'그 밖의 화면'};
+const VWKIND={lec:'수업',sol:'풀이',con:'개념',nae:'내신',old:'목록에 없음'};
+async function loadViews(){ await LD('views',async()=>{ S.vw.rows=await rest('rpc/video_report',{method:'POST',body:JSON.stringify({p_days:S.vw.days||null})}); }); }
+/* 영상 번호 → 제목. 같은 영상이 여러 곳에 있으면 먼저 나온 이름을 쓴다 */
+function vwNames(){ const M={}, put=(y,k,t,c,d)=>{ if(y&&!M[y]) M[y]={k,t,c,d}; };
+  LEC.forEach(v=>put(v.yt,'lec',`${v.t}`,v.c,v.d)); Object.values(OLYM).forEach(m=>put(m.yt,'sol',m.lab||OLYLAB(m)));
+  CLESSONS.forEach(x=>put(x[4]||`video/concept/${x[0]}.mp4`,'con',`${x[1]} · ${x[2]}`));
+  if(typeof YDV!=='undefined'&&typeof YD!=='undefined') YD.forEach(q=>{ const v=YDV[q.id]; if(v) put(v.yt||v.src,'nae',(q.code?q.code+' ':'')+q.lab); });
+  return M; }
+const vwT=s=>{ s=Math.round(s); if(s<60) return s+'초'; const m=Math.round(s/60); return m<60?m+'분':`${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`; };
+const vwAt=x=>{ const d=new Date(x), z=n=>String(n).padStart(2,'0'); return `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const vwPct=r=>r.sec<10?'<span class="chip a">유튜브 앱에서 엶</span>':`<span class="chip ${r.pct>=90?'r':''}">${r.pct>=90?'✓ 거의 다 봄':r.pct+'% 봄'}</span>`;
+const vwHow=r=>(r.sec<10?'시간은 잴 수 없음':`${vwT(r.sec)} · 멈춘 곳 ${Math.floor(r.pos/60)}:${String(r.pos%60).padStart(2,'0')}`)+(r.out_n&&r.sec>=10?` · 유튜브 앱으로도 ${r.out_n}번`:'');
+const vwPl=p=>Object.entries(p).sort((a,b)=>b[1]-a[1]).map(([k])=>VWPL[k]||VWPL.etc).join(', ');
+
+const VWC=['Z','GA2','GC3'];
+V['t-view']=function(){ const W=S.vw, C=[...new Set(S.stuList.map(s=>s.class_id).filter(Boolean))].sort((a,b)=>VWC.indexOf(a)-VWC.indexOf(b)), all=W.cls==='전체';
+  const pick=(k,v,t,now)=>`<button class="chip" data-vw="${k}" data-arg="${v}" aria-pressed="${now}">${t}</button>`;
+  const head=`<div><p class="eyebrow">학생이 홈페이지에서 본 영상</p><h1>영상 시청</h1></div>
+  <div class="chips" role="group" aria-label="기간">${pick('days','7','최근 7일',W.days===7)}${pick('days','0','전체 기간',!W.days)}<button class="chip b" data-vw="reload">새로고침</button></div>
+  <div class="chips" role="group" aria-label="반">${['전체',...C].map(c=>pick('cls',c,c==='전체'?'모든 반':c,W.cls===c)).join('')}</div>`;
+  if(!W.rows) return head+`<div class="card"><p class="sub">${S.lerr.views?'시청 기록을 불러오지 못했어요. 새로고침을 눌러 주세요.':'불러오는 중…'}</p></div>`;
+  /* 시험용 계정(TEST)은 셈에서 빼고, 기록이 있을 때 목록에만 보인다 */
+  const tst=s=>/^TEST/.test(s.student_id), nm=vwNames(), info=v=>nm[v]||{k:'old',t:'목록에 없는 영상'};
+  const stu=S.stuList.filter(s=>all||s.class_id===W.cls), real=stu.filter(s=>!tst(s)), ids=new Set(stu.map(s=>s.student_id)), who=id=>S.stuMap[id]||{name:id};
+  const rows=W.rows.filter(r=>ids.has(r.student_id)), R=rows.filter(r=>!tst(r)), sum=L=>L.reduce((a,r)=>a+r.sec,0);
+  const saw=new Set(R.map(r=>r.student_id)), none=real.filter(s=>!saw.has(s.student_id));
+  const byV={}; R.forEach(r=>(byV[r.video]=byV[r.video]||[]).push(r));
+  const lecAll=LEC.filter(v=>(all||v.c===W.cls));
+  const vids=[...new Set([...Object.keys(byV),...lecAll.map(v=>v.yt)])].map(v=>({v,i:info(v),L:byV[v]||[]})).map(x=>({...x,sec:sum(x.L)}))
+    .sort((a,b)=>b.L.length-a.L.length||b.sec-a.sec||(b.i.d||'').localeCompare(a.i.d||''));
+  const vt=i=>`${i.k==='lec'?`${i.c} ${+i.d.slice(5,7)}/${+i.d.slice(8)} `:''}${esc(i.t)}`, meter=(a,b)=>`<div class="meter"><i style="width:${b?Math.max(a?2:0,a/b*100):0}%"></i></div>`;
+  const pl={}; R.forEach(r=>Object.entries(r.places).forEach(([k,s])=>pl[k]=(pl[k]||0)+s)); const P=Object.entries(pl).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]), pt=P.reduce((a,x)=>a+x[1],0);
+  const names=L=>`<p class="vwn">${L.map(s=>`<span>${esc(s.name)}</span>`).join('')}</p>`;
+  const top=vids.filter(x=>x.L.length).slice(0,3);
+
+  const cards=`<div class="stats"><div><b>${saw.size}/${real.length}명</b><span>영상을 본 학생</span></div><div><b>${sum(R)>=36000?Math.round(sum(R)/3600)+'시간':vwT(sum(R))}</b><span>본 시간 합계</span></div><div><b>${Object.keys(byV).length}편</b><span>본 영상</span></div></div>
+  <div class="card"><div class="row"><h2>아직 안 본 학생</h2><span class="chip ${none.length?'w':'r'}">${none.length?none.length+'명':'없음'}</span></div>
+    ${!none.length?`<p class="sub">${W.days?'최근 7일 동안 ':''}모두 한 편 이상 봤어요.</p>`:all?C.map(c=>{ const L=none.filter(s=>s.class_id===c); return L.length?`<div><p class="sub"><b>${esc(c)}</b> ${L.length}명</p>${names(L)}</div>`:''; }).join(''):names(none)}</div>
+  ${all?`<div class="card"><h2>반별</h2><div class="list">${C.map(c=>{ const T=real.filter(s=>s.class_id===c), Q=R.filter(r=>(who(r.student_id)).class_id===c), n=new Set(Q.map(r=>r.student_id)).size;
+      return `<button class="item" data-vw="cls" data-arg="${esc(c)}"><div style="flex:1"><div class="row"><p class="t">${esc(c)}</p><span class="sub">${T.length}명 중 ${n}명이 봄 · ${vwT(sum(Q))}</span></div>${meter(n,T.length)}</div><span class="go">›</span></button>`; }).join('')}</div></div>`:''}
+  ${top.length?`<div class="card"><h2>많이 본 영상</h2><div class="list">${top.map(x=>`<button class="item" data-vw="top" data-arg="${esc(x.v)}"><div style="flex:1"><p class="t">${vt(x.i)}</p><p class="sub">${x.L.length}명 · ${vwT(x.sec)}</p>${meter(x.L.length,top[0].L.length)}</div><span class="go">›</span></button>`).join('')}</div></div>`:''}
+  ${P.length?`<div class="card"><h2>어디서 봤나</h2>${P.map(([k,s])=>`<div><div class="row"><span>${VWPL[k]||VWPL.etc}</span><b class="num">${vwT(s)}</b></div>${meter(s,pt)}</div>`).join('')}</div>`:''}`;
+
+  const S1=stu.map(s=>({s,L:rows.filter(r=>r.student_id===s.student_id)})).filter(x=>!tst(x.s)||x.L.length).map(x=>({...x,sec:sum(x.L)})).sort((a,b)=>b.sec-a.sec||b.L.length-a.L.length||a.s.name.localeCompare(b.s.name,'ko'));
+  const box=(key,title,sub,right,inner)=>{ const op=W.open===key; return `<button class="item${op?' opened':''}" id="vw-${esc(key)}" data-vw="open" data-arg="${esc(key)}" aria-expanded="${op}"><div style="flex:1"><p class="t">${title}</p><p class="sub">${sub}</p></div>${right}<span class="go">${op?'▴':'▾'}</span></button>${op?`<div class="inl">${inner()}</div>`:''}`; };
+  const line=(t,sub,chip)=>`<div class="vwl"><div><p class="t">${t}</p><p class="sub">${sub}</p></div>${chip}</div>`;
+  const list=W.by==='stu'
+    ? S1.map(({s,L,sec})=>box('s:'+s.student_id,`${esc(s.name)} <span class="chip">${tst(s)?'시험 계정':esc(s.class_id||'반 없음')}</span>`,L.length?`${L.length}편 · ${vwT(sec)} · 마지막 ${vwAt(L.map(r=>r.last_at).sort().pop())}`:'본 영상이 없어요',L.length?'':'<span class="chip w">안 봄</span>',
+        ()=>L.length?L.slice().sort((a,b)=>b.last_at.localeCompare(a.last_at)).map(r=>line(vt(info(r.video)),`${vwPl(r.places)} · ${vwHow(r)} · ${vwAt(r.last_at)}`,vwPct(r))).join(''):'<p class="sub">이 기간에 본 영상이 없어요.</p>')).join('')
+    : vids.map(({v,i,L,sec})=>{ const T=i.k==='lec'?real.filter(s=>s.class_id===i.c):null, un=T?T.filter(s=>!L.some(r=>r.student_id===s.student_id)):[];
+        return box('v:'+v,`${vt(i)}`,`${VWKIND[i.k]} · ${T?`${T.length}명 중 ${T.length-un.length}명이 봄`:L.length+'명이 봄'}${sec?' · '+vwT(sec):''}`,L.length?'':'<span class="chip w">아무도 안 봄</span>',
+        ()=>L.slice().sort((a,b)=>b.pct-a.pct).map(r=>line(esc(who(r.student_id).name),`${vwPl(r.places)} · ${vwHow(r)} · ${vwAt(r.last_at)}`,vwPct(r))).join('')+(un.length?`<div><p class="sub"><b>아직 안 본 학생</b> ${un.length}명</p>${names(un)}</div>`:'')); }).join('');
+  return head+cards+`<div class="ctabs" role="group" aria-label="목록 보기" style="position:static"><button data-vw="by" data-arg="stu" aria-pressed="${W.by==='stu'}" class="${W.by==='stu'?'ctab-on':''}">학생별</button><button data-vw="by" data-arg="vid" aria-pressed="${W.by==='vid'}" class="${W.by==='vid'?'ctab-on':''}">영상별</button></div>
+  <div class="card" id="vwlist"><div class="list">${list||'<p class="sub">아직 기록이 없어요.</p>'}</div></div>
+  <p class="note">10초 넘게 재생한 영상만 세요. 멈춘 동안, 건너뛴 부분, 다른 화면을 보는 동안은 빼요. 유튜브 앱에서 본 것은 연 사실만 알 수 있어요.</p>`; };
+
+/* 탭을 누르면 단추가 새로 그려지므로, 그 전에(capture) 알아챈다 */
+document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-view"]')) setTimeout(async()=>{ await loadViews(); if(S.tab==='t-view') render(true); },0); },true);
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-rm="logout"]')){ Object.assign(S.vw,{rows:null,open:'',cls:'전체'}); return; }
+  const b=e.target.closest('[data-vw]'); if(!b) return; const a=b.dataset.vw, g=b.dataset.arg, W=S.vw;
+  if(a==='days'){ W.days=+g; await loadViews(); return render(true); }
+  if(a==='reload'){ b.disabled=true; await loadViews(); render(true); return toast(S.lerr.views?'불러오지 못했어요':'새로 불러왔어요'); }
+  if(a==='cls'){ W.cls=g; W.open=''; return render(true); }
+  if(a==='by'){ W.by=g; W.open=''; return render(true); }
+  if(a==='open'){ W.open=W.open===g?'':g; return render(true); }
+  if(a==='top'){ W.by='vid'; W.open='v:'+g; render(true); const el=document.getElementById('vw-v:'+g); if(el){ el.scrollIntoView({block:'start'}); window.scrollBy(0,-64); } } });
+{ const st=document.createElement('style'); st.textContent='.vwn{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;font-weight:600}.vwl{display:flex;align-items:center;gap:10px;justify-content:space-between;padding-top:12px;border-top:1px solid var(--line)}.vwl:first-child{border-top:0;padding-top:0}.vwl>div{min-width:0}.vwl .chip{flex:none}.inl .vwl .chip:not(.r,.a){background:var(--surface)}#view .item .meter,.card .row+.meter{margin-top:6px}'; document.head.appendChild(st); }
 </script>
 
 </body></html>
