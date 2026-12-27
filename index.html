@@ -1782,4 +1782,103 @@ document.addEventListener('click',async e=>{
 { const st=document.createElement('style'); st.textContent='.vwl{display:flex;align-items:center;gap:10px;justify-content:space-between;padding-top:12px;border-top:1px solid var(--line)}.vwl:first-child{border-top:0;padding-top:0}.vwl>div{min-width:0}.vwl .chip{flex:none}.inl .vwl .chip:not(.r,.a,.w){background:var(--surface)}.vwp{margin-top:8px}.vwp .meter{margin-top:4px}.vws{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.vws::-webkit-details-marker{display:none}.vws::after{content:"▾";margin-left:auto;color:var(--mute)}details[open]>.vws::after{content:"▴"}details.card{display:block}'; document.head.appendChild(st); }
 </script>
 
+<script>
+/* ===== 알피캠프 신청 (학생 홈 카드 + 신청 화면, 선생님 '캠프' 탭) =====
+   서버: 표 camp_applications, 함수 camp_apply, camp_cancel. 마감과 날짜 검사는 서버가 한다. 이 파일에는 학생 정보가 없다. */
+const RPEND=Date.parse('2026-12-29T00:00:00+09:00'), RPFLOOR='';   // 층수는 확인되면 RPFLOOR 에 적는다 (예: ' 5층')
+const RPD=(()=>{ const o=[]; for(let t=new Date(2027,0,11);t<=new Date(2027,1,26);t.setDate(t.getDate()+1)){ const w=t.getDay(), d=ymd(t); if(w>0&&w<6&&t.getMonth()<2) o.push({d,m:t.getMonth()+1,n:t.getDate(),w,off:d>='2027-02-08'&&d<='2027-02-12'}); } return o; })();
+const RPO=RPD.filter(x=>!x.off), rpOpen=()=>Date.now()<RPEND, rpP=v=>v+'부', rpWhen=s=>new Date(s).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const RP0=()=>({row:null,ok:false,pick:{},guardian:'',agree:false,edit:false,ask:false,busy:false,err:'',all:null,open:'',aerr:false}); S.rp=RP0();
+const rpLines=(p,m)=>[0,1].map(v=>{ const L=RPO.filter(x=>x.m===m&&p[x.d]===v); return L.length?`<p class="sub"><b>${rpP(v)}</b> ${L.map(x=>`${x.n}일(${WD[x.w]})`).join(', ')}</p>`:''; }).join('')||'<p class="sub">신청 안 함</p>';
+const rpCnt=(p,m)=>RPO.filter(x=>x.m===m&&p[x.d]!=null).length;
+LERRN.rp='알피캠프 신청';
+async function rpLoad(){ const R=S.rp; await LD('rp',async()=>{ const [r]=await rest('camp_applications?select=picks,guardian,created_at,updated_at'); R.row=r||null; R.ok=true; }); }
+{ const l0=loadStudent; loadStudent=async function(){ const k=S.rp; S.rp=Object.assign(RP0(),{pick:k.pick,guardian:k.guardian,agree:k.agree,edit:k.edit}); await l0(); await rpLoad(); }; }
+
+/* 학생 홈 맨 위 카드 */
+function RPCARD(){ const R=S.rp; if(S.role!=='student'||!S.me||!S.me.wkey||ymd(new Date())>'2027-02-26') return '';
+  if(!R.ok) return rpOpen()?`<div class="card" id="rpc"><h2>알피캠프 신청</h2><p class="sub">신청 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p></div>`:'';
+  if(!R.row&&!rpOpen()) return '';
+  return `<div class="card" id="rpc"><div class="row"><h2>겨울방학 알피캠프</h2>${R.row?'<span class="chip r">✓ 신청 완료</span>':'<span class="chip a">12/28(월)까지</span>'}</div>
+    <p class="sub">${R.row?`1월 ${rpCnt(R.row.picks,1)}일, 2월 ${rpCnt(R.row.picks,2)}일을 신청했어요.`:'1월 11일부터 평일에 하는 자기주도학습 프로그램이에요. 날짜별로 골라 신청해요.'}</p>
+    <button class="btn${R.row?' ghost':''}" data-go="rp">${R.row?'신청 내용 보기':'신청하기'}</button></div>`; }
+{ const h0=V.homeW; V.homeW=function(){ return h0.call(V).replace('</h1></div>',m=>m+RPCARD()); }; }
+
+const RPINFO=()=>`<div class="card"><h2>안내</h2><div class="rpi">
+    <b>운영</b><span>1/11(월)~1/29(금), 2/1(월)~2/26(금), 평일만</span><b>시간</b><span>0부 10:00~16:00, 1부 11:00~16:00<br>점심 및 휴식 13:30~14:10</span>
+    <b>장소</b><span>카이관 아카데미빌딩${RPFLOOR} (삼전로 100)</span><b>신청</b><span>12/28(월)까지, 선착순 마감</span><b>문의</b><span>02-423-9624</span></div></div>`;
+const rpBack='<button class="back" data-go="home">‹ 홈</button>', rpHead=`${rpBack}<div><p class="eyebrow">겨울방학 자기주도학습</p><h1>알피캠프 신청</h1></div>`;
+V.rp=function(){ const R=S.rp, open=rpOpen();
+  if(!R.ok) return rpHead+'<div class="card"><p class="sub">신청 정보를 불러오지 못했어요. 홈으로 돌아가 다시 열어 주세요.</p></div>';
+  if(R.row&&!R.edit) return rpHead+`<div class="card" role="status"><div class="row"><h2>신청 완료</h2><span class="chip r">✓ ${rpWhen(R.row.created_at)}</span></div>
+      <div class="rpi"><b>학생</b><span>${esc(S.me.name)}</span><b>학부모 확인</b><span>${esc(R.row.guardian)}</span><b>1월</b><div>${rpLines(R.row.picks,1)}</div><b>2월</b><div>${rpLines(R.row.picks,2)}</div></div>
+      ${open?(R.ask?`<p class="t">신청을 모두 취소할까요? 다시 신청하면 순서가 뒤로 가요.</p><div class="rpb"><button class="btn ghost" data-rp="keep">그대로 두기</button><button class="btn rpx" data-rp="cancel" ${R.busy?'disabled':''}>신청 취소하기</button></div>`
+        :'<div class="rpb"><button class="btn" data-rp="edit">날짜 고치기</button><button class="btn ghost" data-rp="ask">신청 취소</button></div>'):'<p class="note">신청 기간이 끝나서 여기서는 고칠 수 없어요. 선생님께 말씀해 주세요.</p>'}
+      ${R.err?`<p class="err" role="alert">${R.err}</p>`:''}</div>`+RPINFO();
+  if(!open) return rpHead+'<div class="card"><p class="t">신청 기간이 끝났어요.</p><p class="sub">신청은 12월 28일(월)까지였어요. 궁금한 점은 선생님께 말씀해 주세요.</p></div>'+RPINFO();
+  const mine=new Set(SPC.filter(p=>(S.me.spc||[]).includes(p.id)).flatMap(p=>p.s.map(x=>x.d)));
+  const cal=m=>`<div class="card"><h2>2027년 ${m}월</h2><div class="chips">${[['0','모두 0부'],['1','모두 1부'],['','모두 지우기']].map(([v,t])=>`<button class="chip" data-rp="all" data-m="${m}" data-v="${v}" aria-label="${m}월 ${t}">${t}</button>`).join('')}</div>
+    <div class="rpcal">${[1,2,3,4,5].map(w=>`<button class="rpw" data-rp="wd" data-m="${m}" data-v="${w}" aria-label="${m}월 ${WD[w]}요일 한꺼번에 바꾸기">${WD[w]}</button>`).join('')}
+    ${RPD.filter(x=>x.m===m).map(x=>x.off?(x.n===8?'<p class="rpoff">2/8~2/12 설 연휴 주간은 운영하지 않아요</p>':''):`<div class="rpd" role="group" aria-label="${m}월 ${x.n}일 ${WD[x.w]}요일"><b class="num">${x.n}</b>${[0,1].map(v=>`<button data-rp="day" data-d="${x.d}" data-v="${v}" aria-pressed="${R.pick[x.d]===v}">${rpP(v)}</button>`).join('')}${mine.has(x.d)?'<i>특강</i>':''}</div>`).join('')}</div></div>`;
+  return rpHead+RPINFO()+`<div class="card"><h2>날짜 고르기</h2><p class="sub">날마다 0부와 1부 중 하나만 고를 수 있어요. 다시 누르면 취소돼요. 요일을 누르면 그 달의 같은 요일이 0부, 1부, 취소 순서로 한꺼번에 바뀌어요.</p>${mine.size?'<p class="note">"특강"이라고 적힌 날은 내 겨울방학 특강과 시간이 겹쳐요.</p>':''}</div>${cal(1)}${cal(2)}
+    <div class="card"><h2>이용규칙</h2><ol class="rpr"><li>해당 시간이 끝나기 전에는 퇴실할 수 없어요.</li><li>학습 플랜을 작성하며 학습 상태를 점검해요.</li><li>수업처럼 출결을 확인해요. <b>2회 무단 결석하면 이용할 수 없어요.</b> 지각 없이 참여해 주세요.</li><li><b>휴대폰은 사용할 수 없어요.</b> 제출한 뒤에 참여할 수 있어요.</li></ol><p class="sub">분위기를 해치는 행동으로 2회 경고를 받으면 귀가 조치해요.</p>
+    <label class="rpa" for="rp-agree"><input type="checkbox" id="rp-agree" ${R.agree?'checked':''}><span>이용규칙을 확인했습니다</span></label>
+    <label class="fld" for="rp-guardian">확인한 학부모 성함<input id="rp-guardian" maxlength="40" autocomplete="off" style="font-family:var(--font);font-size:16px" value="${esc(R.guardian)}"></label>
+    <p class="sub">${esc(S.me.name)} 학생 이름으로 신청돼요. 신청 내용은 이 계정과 선생님만 볼 수 있어요.</p>
+    <p class="err" id="rp-err" role="alert">${R.err}</p>
+    <div class="row"><p id="rp-sum" aria-live="polite">${rpSum()}</p><button class="btn" data-rp="send" ${R.busy?'disabled':''}>${R.busy?'보내는 중…':R.row?'고친 내용 저장':'신청하기'}</button></div>${R.row?'<button class="btn ghost" data-rp="stop">고치지 않고 돌아가기</button>':''}</div>`; };
+function rpSum(){ const p=S.rp.pick, a=rpCnt(p,1), b=rpCnt(p,2); return `<b>${a+b}일 선택</b><br><span class="sub">1월 ${a}일, 2월 ${b}일</span>`; }
+function rpPaint(){ document.querySelectorAll('[data-rp="day"]').forEach(b=>b.setAttribute('aria-pressed',S.rp.pick[b.dataset.d]===+b.dataset.v)); const s=document.getElementById('rp-sum'); if(s) s.innerHTML=rpSum(); rpErr(''); }
+function rpErr(m){ S.rp.err=m; const e=document.getElementById('rp-err'); if(e) e.textContent=m; }
+async function rpSend(){ const R=S.rp; if(R.busy) return;
+  if(!Object.keys(R.pick).length) return rpErr('참석할 날짜를 하나 이상 골라 주세요.');
+  if(!R.agree) return rpErr('이용규칙을 확인하고 표시해 주세요.');
+  if(!R.guardian.trim()) return rpErr('확인한 학부모 성함을 적어 주세요.');
+  R.busy=true; R.err=''; render(true); let bad='';
+  try{ await rest('rpc/camp_apply',{method:'POST',body:JSON.stringify({p_picks:R.pick,p_guardian:R.guardian.trim()})}); }catch(e){ bad=e.net?NETMSG:rpOpen()?'신청하지 못했어요. 다시 눌러 주세요.':'신청 기간이 끝났어요.'; }
+  if(S.rp!==R) return; await rpLoad(); R.busy=false;
+  /* 저장된 내용을 서버에서 다시 읽어 확인한 뒤에만 완료라고 보여 준다 */
+  const same=!S.lerr.rp&&R.row&&R.row.guardian===R.guardian.trim()&&RPO.every(x=>R.row.picks[x.d]===R.pick[x.d]);
+  if(!same){ R.err=bad||'신청이 저장됐는지 확인하지 못했어요. 다시 눌러 주세요.'; if(S.tab==='rp') render(true); return; }
+  R.edit=false; if(S.tab==='rp') render(); toast('알피캠프를 신청했어요'); }
+async function rpCancel(){ const R=S.rp; if(R.busy) return; R.busy=true; R.err=''; let bad='';
+  try{ await rest('rpc/camp_cancel',{method:'POST',body:'{}'}); }catch(e){ bad=e.net?NETMSG:rpOpen()?'취소하지 못했어요. 다시 눌러 주세요.':'신청 기간이 끝났어요.'; }
+  if(S.rp!==R) return; await rpLoad(); R.busy=false; R.ask=false; if(S.lerr.rp||R.row){ R.err=bad||'취소됐는지 확인하지 못했어요. 다시 눌러 주세요.'; if(S.tab==='rp') render(true); return; }
+  Object.assign(R,{pick:{},guardian:'',agree:false}); if(S.tab==='rp') render(); toast('신청을 취소했어요'); }
+
+/* 선생님 캠프 탭 */
+TABS.teacher.push(['t-rp','캠프']);
+async function rpAll(){ const R=S.rp; try{ R.all=await rest('camp_applications?select=*&order=created_at&limit=1000'); R.aerr=false; }catch(_){ R.aerr=true; } }
+const rpName=a=>{ const s=S.stuMap[a.student_id]||{name:a.student_id}; return {n:s.name,c:s.class_id||'반 없음',s:s.school||'',t:/^TEST/.test(a.student_id)}; };
+V['t-rp']=function(){ const R=S.rp, head='<div><p class="eyebrow">신청 기간 12/17(목)~12/28(월)</p><h1>알피캠프 신청 현황</h1></div><div class="chips"><button class="chip b" data-rp="reload">새로고침</button></div>';
+  if(R.aerr) return head+'<div class="card"><p class="sub">신청 내용을 불러오지 못했어요. 새로고침을 눌러 주세요.</p></div>';
+  if(!R.all) return head+'<div class="card"><p class="sub">불러오는 중…</p></div>';
+  const A=R.all.filter(a=>!rpName(a).t), T=R.all.length-A.length, who=(d,v)=>A.filter(a=>a.picks[d]===v).map(a=>esc(rpName(a).n));
+  const it=(k,t,sub,right,inner)=>{ const op=R.open===k; return `<button class="item${op?' opened':''}" data-rp="open" data-v="${esc(k)}" aria-expanded="${op}"><div style="flex:1"><p class="t">${t}</p>${sub?`<p class="sub">${sub}</p>`:''}</div>${right}<span class="go">${op?'▴':'▾'}</span></button>${op?`<div class="inl">${inner()}</div>`:''}`; };
+  if(!A.length) return head+`<div class="card"><p class="t">아직 신청한 학생이 없어요.</p><p class="sub">학생이 홈에서 신청하면 여기에 바로 나와요.${T?` 시험 계정 신청 ${T}건은 세지 않아요.`:''}</p></div>`;
+  const no=S.stuList.filter(s=>!/^TEST/.test(s.student_id)&&!R.all.some(a=>a.student_id===s.student_id));
+  return head+`<div class="stats"><div><b>${A.length}명</b><span>신청한 학생</span></div><div><b>${A.reduce((n,a)=>n+rpCnt(a.picks,1),0)}</b><span>1월 신청 날 합계</span></div><div><b>${A.reduce((n,a)=>n+rpCnt(a.picks,2),0)}</b><span>2월 신청 날 합계</span></div></div>
+    <div class="card"><div class="row"><h2>신청한 순서</h2><button class="chip b" data-rp="copy">명단 복사</button></div><div class="list">${A.map((a,i)=>{ const w=rpName(a); return it('a:'+a.student_id,`${i+1}. ${esc(w.n)} <span class="chip">${esc(w.c)}</span>`,`${rpWhen(a.created_at)} 신청${a.updated_at!==a.created_at?` · ${rpWhen(a.updated_at)} 고침`:''}`,`<span class="chip b num">${rpCnt(a.picks,1)+rpCnt(a.picks,2)}일</span>`,()=>`<div class="rpi"><b>학교</b><span>${esc(w.s||'적힌 것 없음')}</span><b>학부모 확인</b><span>${esc(a.guardian)}</span><b>1월</b><div>${rpLines(a.picks,1)}</div><b>2월</b><div>${rpLines(a.picks,2)}</div></div>`); }).join('')}</div>${T?`<p class="note">시험 계정 신청 ${T}건은 세지 않았어요.</p>`:''}</div>
+    <div class="card"><h2>날짜별 인원</h2><p class="sub">날짜를 누르면 이름이 보여요.</p><div class="list">${RPO.map(x=>{ const p=who(x.d,0), q=who(x.d,1); return p.length+q.length?it('d:'+x.d,`${x.m}/${x.n}(${WD[x.w]})`,`0부 ${p.length}명, 1부 ${q.length}명`,`<span class="chip b num">${p.length+q.length}명</span>`,()=>`<div class="rpi"><b>0부</b><span>${p.join(', ')||'없음'}</span><b>1부</b><span>${q.join(', ')||'없음'}</span></div>`):''; }).join('')}</div></div>
+    <div class="card"><h2>아직 신청하지 않은 학생</h2><p class="sub">${no.length?no.map(s=>`${esc(s.name)}(${esc(s.class_id||'반 없음')})`).join(', '):'모두 신청했어요.'}</p></div>`; };
+function rpCopy(){ const A=S.rp.all.filter(a=>!rpName(a).t), c=t=>String(t).replace(/[\t\r\n]+/g,' ').replace(/^[=+\-@]/,"'$&");
+  const txt=[['순서','이름','반','학교','학부모 확인','신청 시각',...RPO.map(x=>x.m+'/'+x.n)],...A.map((a,i)=>{ const w=rpName(a); return [i+1,w.n,w.c,w.s,a.guardian,rpWhen(a.created_at),...RPO.map(x=>a.picks[x.d]==null?'':rpP(a.picks[x.d]))].map(c); })].map(r=>r.join('\t')).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. 시트나 엑셀에 붙여 넣으세요.'),()=>toast('복사하지 못했어요')); }
+
+document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-rp"]')) setTimeout(async()=>{ await rpAll(); if(S.tab==='t-rp') render(true); },0); },true);
+document.addEventListener('input',e=>{ if(e.target.id==='rp-guardian'){ S.rp.guardian=e.target.value; rpErr(''); } if(e.target.id==='rp-agree'){ S.rp.agree=e.target.checked; rpErr(''); } });
+document.addEventListener('click',async e=>{ if(e.target.closest('[data-rm="logout"]')){ S.rp=RP0(); return; }
+  const b=e.target.closest('[data-rp]'); if(!b) return; const R=S.rp, a=b.dataset.rp, v=b.dataset.v, m=+b.dataset.m;
+  if(a==='day'){ const d=b.dataset.d; if(R.pick[d]===+v) delete R.pick[d]; else R.pick[d]=+v; return rpPaint(); }
+  if(a==='all'||a==='wd'){ const L=RPO.filter(x=>x.m===m&&(a==='all'||x.w===+v)), z=a==='all'?v:L.every(x=>R.pick[x.d]===0)?'1':L.every(x=>R.pick[x.d]===1)?'':'0'; L.forEach(x=>{ if(z==='') delete R.pick[x.d]; else R.pick[x.d]=+z; }); return rpPaint(); }
+  if(a==='send') return rpSend(); if(a==='cancel') return rpCancel();
+  if(a==='edit'){ Object.assign(R,{edit:true,err:'',pick:{...R.row.picks},guardian:R.row.guardian,agree:false}); return render(); }
+  if(a==='stop'){ Object.assign(R,{edit:false,err:''}); return render(); }
+  if(a==='ask'||a==='keep'){ R.ask=a==='ask'; R.err=''; return render(true); }
+  if(a==='open'){ R.open=R.open===v?'':v; return render(true); }
+  if(a==='reload'){ b.disabled=true; await rpAll(); render(true); return toast(R.aerr?'불러오지 못했어요':'새로 불러왔어요'); }
+  if(a==='copy') return rpCopy(); });
+{ const st=document.createElement('style'); st.textContent='.rpi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px}.rpi>b{font-size:14px}.rpcal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}.rpcal>*{background:var(--surface)}.rpw{min-height:44px;font-weight:800;background:var(--sunk)}.rpd{padding:6px 4px 8px;text-align:center}.rpd button{display:block;width:100%;min-height:44px;margin-top:5px;border:1.5px solid var(--line);border-radius:8px;font-size:14px}.rpd button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:800}.rpd button[aria-pressed=true]::before{content:"✓ "}.rpd i{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:700;color:var(--ask)}.rpoff{grid-column:1/-1;padding:12px;text-align:center;font-weight:700;font-size:14px;color:var(--wrong-ink);background:var(--wrong-soft)}.rpr{margin:0;padding-left:1.3em}.rpr li{margin:4px 0}.rpr b{color:var(--wrong-ink)}.rpa{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;background:var(--sunk);font-weight:700}.rpa input{width:24px;height:24px;flex:none;accent-color:var(--accent)}.rpb{display:flex;flex-wrap:wrap;gap:8px}.rpx{background:var(--wrong);color:var(--surface)}'; document.head.appendChild(st); }
+</script>
+
 </body></html>
