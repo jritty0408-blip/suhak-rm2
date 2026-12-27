@@ -1483,6 +1483,9 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
    읽기만 한다. 앞(완성도) = 틀린 것까지 포함해 푼 문항 ÷ 전체 = 완성률, 뒤(성취도) = (○+△) ÷ 푼 문항. */
 S.aka={cls:'',d:'',rows:null,busy:false,msg:''};
 const AKC0={a:80,b:50}, AKC=()=>{ try{ const c=JSON.parse(localStorage.getItem('rm_akacut')||'null'); if(c&&c.a>c.b&&c.b>0&&c.a<=100) return c; }catch(_){} return AKC0; };
+/* 늦게 합류한 학생: 서버 student_joins(선생님만 읽음)에 있는 합류일 전 날짜는 등급, 결석, 기록 없음에 넣지 않는다 */
+const jnLoad=async()=>{ try{ S.join=Object.fromEntries((await rest('student_joins?select=student_id,joined_on')).map(x=>[x.student_id,x.joined_on])); }catch(e){ if(!/404/.test(e.message)) throw e; S.join={}; } };
+const jnBefore=(id,d)=>{ const j=(S.join||{})[id]; return !!j&&d<j; };
 const akG=p=>{ const c=AKC(); return p>=c.a?'A':p>=c.b?'B':'C'; };
 function akRow(r,g){ const v=Object.values((g||{}).marks||{}).flatMap(x=>Object.values(x)), n=k=>v.filter(x=>x===k).length, c={o:n('o'),t:n('t'),x:n('x')}, done=c.o+c.t+c.x;
   if(r&&r.absent) return {out:'결석',st:'abs'};
@@ -1491,10 +1494,11 @@ function akRow(r,g){ const v=Object.values((g||{}).marks||{}).flatMap(x=>Object.
   const fix=done?Math.round((c.o+c.t)/done*100):null, a=akG(rate), b=fix==null?null:akG(fix);
   return {rate,fix,c,q:((g||{}).questions||[]).length,a,b,out:a+'/'+(b||'?'),st:b?'ok':'half'}; }
 async function akLoad(){ const K=S.aka, {cls,d}=K; K.rows=null; K.msg=''; if(!cls||!d) return render(true); K.busy=true; render(true);
-  try{ const [R,G]=await Promise.all([rest('homework_rates?select=student_id,rate,absent&hw_date=eq.'+d),rest('homework_grades?select=student_id,marks,questions&hw_date=eq.'+d)]);
+  try{ const [R,G]=await Promise.all([rest('homework_rates?select=student_id,rate,absent&hw_date=eq.'+d),rest('homework_grades?select=student_id,marks,questions&hw_date=eq.'+d),jnLoad()]);
     if(K.cls!==cls||K.d!==d) return; const by=L=>Object.fromEntries(L.map(x=>[x.student_id,x])), r=by(R), g=by(G); K.rows={r,g}; }
   catch(e){ if(K.cls===cls&&K.d===d) K.msg='불러오지 못했어요. 다시 골라 주세요.'; }
   finally{ if(K.cls===cls&&K.d===d){ K.busy=false; render(true); } } }
+const akOf=s=>{ const K=S.aka, h=((WIN.hw||{})[K.cls]||[]).find(x=>x.d===K.d)||{}, x=akRow(K.rows.r[s.student_id],K.rows.g[s.student_id]); return x.st==='none'&&jnBefore(s.student_id,h.due||K.d)?{out:'합류 전',st:'late'}:x; }; /* 검사하는 날이 합류 전인 숙제 */
 const akStu=()=>S.stuList.filter(s=>s.class_id===S.aka.cls&&!/^TEST/.test(s.student_id));
 function akaCard(){ const K=S.aka, c=AKC(), C=[...new Set(S.stuList.map(s=>s.class_id).filter(x=>x&&(WIN.hw||{})[x]))].sort(), today=ymd(new Date());
   const H=[...((WIN.hw||{})[K.cls]||[])].filter(h=>h.d<=today).sort((a,b)=>b.n-a.n), h=H.find(x=>x.d===K.d);
@@ -1502,9 +1506,9 @@ function akaCard(){ const K=S.aka, c=AKC(), C=[...new Set(S.stuList.map(s=>s.cla
   const num=(id,label,v)=>`<label class="fld" for="${id}" style="flex:1;min-width:0">${label}<input id="${id}" type="number" inputmode="numeric" min="1" max="100" value="${v}" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box"></label>`;
   let body='';
   if(K.busy) body='<p class="sub">불러오는 중…</p>'; else if(K.msg) body=`<p class="err">${esc(K.msg)}</p>`;
-  else if(h&&K.rows){ const L=akStu().map(s=>[s,akRow(K.rows.r[s.student_id],K.rows.g[s.student_id])]), half=L.filter(x=>x[1].st==='half').length, none=L.filter(x=>x[1].st==='none').length;
+  else if(h&&K.rows){ const L=akStu().map(s=>[s,akOf(s)]), half=L.filter(x=>x[1].st==='half').length, none=L.filter(x=>x[1].st==='none').length;
     body=`<p class="sub">${h.n}회 숙제 · ${md(h.d)}에 냄${h.due?` · ${md(h.due)}까지`:''} · ${h.total}문항</p>
-    ${L.map(([s,x])=>`<div class="item" data-aka-row="${esc(s.student_id)}" style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)"><div style="min-width:0"><p class="t">${esc(s.name)}</p><p class="sub">${x.rate==null?x.st==='abs'?'결석으로 적혀 있어요':'완료율이 아직 없어요':`한 양 ${x.rate}%`+(x.st==='zero'?'':x.b?` · 맞고 고침 ${x.fix}% (○${x.c.o} △${x.c.t} ／${x.c.x})`:' · 빠른정답 채점 전')}${x.q?` · 질문 ${x.q}`:''}</p></div><b style="font-family:var(--num);font-size:${x.a?20:14}px;flex:none;color:${x.a?'var(--ink)':'var(--mute)'}">${x.out}</b></div>`).join('')||'<p class="sub">이 반에 학생이 없어요.</p>'}
+    ${L.map(([s,x])=>`<div class="item" data-aka-row="${esc(s.student_id)}" style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)"><div style="min-width:0"><p class="t">${esc(s.name)}</p><p class="sub">${x.rate==null?x.st==='abs'?'결석으로 적혀 있어요':x.st==='late'?`${md(S.join[s.student_id])}부터 합류해요`:'완료율이 아직 없어요':`한 양 ${x.rate}%`+(x.st==='zero'?'':x.b?` · 맞고 고침 ${x.fix}% (○${x.c.o} △${x.c.t} ／${x.c.x})`:' · 빠른정답 채점 전')}${x.q?` · 질문 ${x.q}`:''}</p></div><b style="font-family:var(--num);font-size:${x.a?20:14}px;flex:none;color:${x.a?'var(--ink)':'var(--mute)'}">${x.out}</b></div>`).join('')||'<p class="sub">이 반에 학생이 없어요.</p>'}
     ${half?`<p class="note">뒤가 ?인 ${half}명은 위에서 빠른정답을 채점해 저장하면 채워져요.</p>`:''}${none?`<p class="note">기록 없음 ${none}명은 완료율이 서버에 없어요. 시트에 적으셨다면 동기화해 주세요.</p>`:''}
     <button class="btn ghost" type="button" data-aka="copy">표 복사</button>`; }
   return `<div class="card" id="aka"><h2>아카2000 숙제 등급표</h2>
@@ -1520,7 +1524,7 @@ document.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value, 
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ S.aka={cls:'',d:'',rows:null,busy:false,msg:''}; return; }
   if(!e.target.closest('[data-aka="copy"]')||!S.aka.rows) return;
-  const safe=t=>/^[=+\-@]/.test(t)?"'"+t:t, txt=[['이름','한 양(%)','맞고 고침(%)','등급'],...akStu().map(s=>{ const x=akRow(S.aka.rows.r[s.student_id],S.aka.rows.g[s.student_id]); return [safe(s.name),x.rate??'',x.fix??'',x.out]; })].map(r=>r.join('\t')).join('\n');
+  const safe=t=>/^[=+\-@]/.test(t)?"'"+t:t, txt=[['이름','한 양(%)','맞고 고침(%)','등급'],...akStu().map(s=>{ const x=akOf(s); return [safe(s.name),x.rate??'',x.fix??'',x.out]; })].map(r=>r.join('\t')).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. 엑셀이나 시트에 붙여 넣으세요.'),()=>toast('복사하지 못했어요')); });
 /* ===== 선생님: 학원 구피에 올라온 숙제 등급 (사진 탭) =====
    구피 '조치·이행 입력' 화면을 통째로 복사해 붙이면 이 기기 안에서 읽는다. 저장하는 것은 학생 번호, 날짜, 숙제 등급, 결석한 날뿐이고
@@ -1539,20 +1543,20 @@ function acParse(txt){ const out=[], re=/(20\d\d)-(\d\d)-(\d\d)\s*\([월화수�
   out.head=/문제점|보충 예정|이행여부(?!\s*입력)/.test(h); out.want=n?+n[1]:null; return out; }
 /* 나눠 붙인 것을 날짜별로 잇는다. 같은 날은 나중 것을 쓰되, 잘린 것이 온전한 것을 덮지 않는다 */
 function acMerge(days,L){ const o={...days}; L.forEach(x=>{ if(!(x.cut||x.bad)||!o[x.d]||o[x.d].cut||o[x.d].bad) o[x.d]=x; }); return o; }
-function acPlan(D,prev=[]){ const abs=[], off=[], R=[], miss=[], odd=[], unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
+function acPlan(D,prev=[]){ const abs=[], off=[], R=[], miss=[], odd=[], late=new Map(), unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
   const one=c=>(((WIN.sch||{})[c]||[]).find(x=>!x.off)||{}).d; /* 첫 수업: 걷을 숙제가 없는 날 */
   const day=(c,d)=>d!==one(c)&&((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), from=C.flatMap(c=>WIN.sch[c].map(x=>x.d)).sort()[0]||'9999', seen=D.filter(x=>x.d>=from&&!x.bad&&!x.cut), bad=D.filter(x=>x.d>=from&&x.bad).map(x=>x.d), cut=D.filter(x=>x.d>=from&&x.cut).map(x=>x.d);
   const any=(c,d)=>((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), was=new Map(prev.map(p=>[p.student_id+'|'+p.class_date,p.absent]));
   seen.forEach(x=>{ Object.keys(x.by).forEach(n=>{ if(!byN[n]) unk.add(n); else if(byN[n].length>1) dup.add(n); });
     C.forEach(c=>{ const no=x.miss.some(w=>new RegExp('(^|[^A-Za-z0-9])'+c+'([^A-Za-z0-9]|$)').test(w)); if(no&&day(c,x.d)) miss.push([c,x.d]);
-      acStu(c).forEach(s=>{ const n=s.name.trim(); if(byN[n].length>1) return; const o=x.by[n]||{}, row={student_id:s.student_id,class_date:x.d,done:null,fix:null,state:'-',guess:false}, key=s.student_id+'|'+x.d;
+      acStu(c).forEach(s=>{ const n=s.name.trim(); if(byN[n].length>1) return; if(jnBefore(s.student_id,x.d)){ if(any(c,x.d)) late.set(n,S.join[s.student_id]); return; } const o=x.by[n]||{}, row={student_id:s.student_id,class_date:x.d,done:null,fix:null,state:'-',guess:false}, key=s.student_id+'|'+x.d;
         if(o.abs){ if(any(c,x.d)) abs.push({key,id:s.student_id,d:x.d,on:was.get(key)!==false}); else off.push(`${n} ${md(x.d)}`); }
         if([o.done,o.fix].some(v=>v&&!/^[ABC]$/.test(v))){ odd.push(`${n} ${md(x.d)} ${o.done?'완성도'+o.done:''}${o.done&&o.fix?', ':''}${o.fix?'성취도'+o.fix:''}`); return; }
         if(o.done||o.fix) Object.assign(row,{done:o.done||'A',fix:o.fix||'A',state:'ok'}); else if(o.st) row.state=o.st; else if(no||!day(c,x.d)) return; else if(!o.abs) Object.assign(row,{done:'A',fix:'A',state:'ok',guess:true});
         R.push(row); }); }); });
   const ds=seen.map(x=>x.d).sort(), gap=C.flatMap(c=>WIN.sch[c].filter(x=>day(c,x.d)&&ds.length&&x.d>=ds[0]&&x.d<=ds[ds.length-1]&&!ds.includes(x.d)&&!bad.includes(x.d)&&!cut.includes(x.d)).map(x=>[c,x.d]));
   const now=new Set(abs.map(a=>a.key)), gone=prev.filter(p=>p.absent&&ds.includes(p.class_date)&&!now.has(p.student_id+'|'+p.class_date)).map(p=>({student_id:p.student_id,class_date:p.class_date}));
-  return {all:D.length,days:[...ds].reverse(),cut,rows:R,abs,off,bad,gone,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup]}; }
+  return {all:D.length,days:[...ds].reverse(),cut,rows:R,abs,off,bad,gone,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup],late:[...late]}; }
 const acTxt=r=>!r?'':r.absent&&r.state==='-'?'결석':r.state==='ok'?`${r.done}/${r.fix}${r.guess?'*':''}`:r.state==='-'?'–':r.state;
 function acTable(c,L){ const D=[...new Set(L.filter(r=>r.state!=='-'&&(S.stuMap[r.student_id]||{}).class_id===c).map(r=>r.class_date))].sort().reverse().slice(0,8), at=(s,d)=>L.find(r=>r.student_id===s.student_id&&r.class_date===d); if(!D.length) return '';
   const cs='padding:9px 8px;border-top:1px solid var(--line);white-space:nowrap;text-align:center';
@@ -1562,11 +1566,11 @@ function acAbs(c,L){ const A={}; L.filter(r=>r.absent&&(S.stuMap[r.student_id]||
 async function acRead(){ const K=S.acg, L=acParse(K.txt); K.last=L.length?'':K.txt; K.err=''; K.warn=[]; K.open=true;
   if(!L.length){ K.txt=''; K.err=L.want===0||/해당하는 항목이 없습니다/.test(K.last||'')?'구피 목록이 비어 있어요. 구피에서 보기를 "전체"로 바꾼 뒤 다시 복사해 주세요.':L.head?'날짜가 빠졌어요. 연도가 있는 날짜부터 다시 복사해 주세요.':'구피 화면을 읽지 못했어요. 구피의 조치·이행 입력에서 날짜부터 "조치사항"까지 복사해 주세요.'; K.last=''; return render(true); }
   K.wait=true; render(true); let prev=[];
-  try{ prev=await rest('academy_hw?select=student_id,class_date,absent&absent=not.is.null&limit=5000'); const was=new Map(((K.pv||{}).abs||[]).map(a=>[a.key,a.on]));
+  try{ prev=(await Promise.all([rest('academy_hw?select=student_id,class_date,absent&absent=not.is.null&limit=5000'),jnLoad()]))[0].filter(p=>S.stuMap[p.student_id]&&!jnBefore(p.student_id,p.class_date)); /* 숨긴 학생(퇴원)의 저장된 결석은 건드리지 않는다 */ const was=new Map(((K.pv||{}).abs||[]).map(a=>[a.key,a.on]));
     K.days=acMerge(K.days||{},L); K.pv=acPlan(Object.values(K.days),prev); K.pv.abs.forEach(a=>{ if(was.has(a.key)) a.on=was.get(a.key); }); K.txt='';
     if(L.head) K.warn.push('맨 위의 날짜 없는 부분은 읽지 않았어요. 그날도 필요하면 연도가 있는 날짜부터 다시 복사해 주세요.');
     if(L.want>L.length) K.warn.push(`구피에는 ${L.want}건인데 ${L.length}건만 복사됐어요. 아래 읽은 날은 저장해도 되고, 나머지는 이어서 붙여 주세요.`); }
-  catch(e){ toast('저장된 결석을 확인하지 못했어요. 다시 눌러 주세요.'); }
+  catch(e){ toast('저장된 결석과 합류일을 확인하지 못했어요. 다시 눌러 주세요.'); }
   K.wait=false; render(true); }
 async function acLoad(){ const K=S.acg, c=K.cls; K.rows=null; K.msg=''; if(!c) return render(true); K.busy=true; render(true);
   try{ const L=await rest('academy_hw?select=student_id,class_date,done,fix,state,guess,absent&order=class_date.desc&limit=5000'); if(K.cls===c) K.rows=L; }
@@ -1585,7 +1589,7 @@ function acgCard(){ const K=S.acg, P=K.pv, C=acCls(), g=L=>C.map(c=>[c,L.filter(
     ${C.map(c=>acTable(c,P.rows.map(r=>({...r,absent:P.abs.some(a=>a.on&&a.key===r.student_id+'|'+r.class_date)})))).join('')}
     ${P.abs.length?`<div role="group" aria-label="가져올 결석"><p class="t">결석</p><p class="sub">퇴원했거나 결석이 아닌 학생은 체크를 빼 주세요.</p>${P.abs.map((a,i)=>{ const s=S.stuMap[a.id]||{}; return `<label style="display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line)"><input type="checkbox" data-acg-on="${i}"${a.on?' checked':''} style="width:20px;height:20px;flex:none"><span><b>${esc(s.name)}</b> <span class="sub">${esc(s.class_id)}반 · ${md(a.d)}</span></span></label>`; }).join('')}</div>`:''}
     ${P.gone.length?`<p class="note">구피에서 결석이 지워진 기록 ${P.gone.length}건은 저장하면 여기서도 빠져요.</p>`:''}${P.off.length?`<p class="note">정규 수업일이 아니어서 결석을 가져오지 않음: ${esc(P.off.join(' · '))}</p>`:''}${P.bad.length?`<p class="err">괄호가 맞지 않아 읽지 않은 날: ${P.bad.map(md).join(', ')}. 구피에서 확인해 주세요.</p>`:''}
-    ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">아직 붙이지 않았거나 구피에 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
+    ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">아직 붙이지 않았거나 구피에 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.late.length?`<p class="note">합류 전이라 뺀 학생: ${esc(P.late.map(([n,d])=>`${n}(${md(d)}부터)`).join(', '))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
     ${acHas(P)?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}<button class="btn ghost" type="button" data-acg="reset">저장하지 않고 지우기</button></div>`;
   const T=K.rows&&K.cls?acTable(K.cls,K.rows)+acAbs(K.cls,K.rows):'';
   return `<div class="card" id="acg"><h2>학원 숙제 등급과 결석</h2><p class="sub">학원 구피에 올라온 기록이에요. 등급의 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요. 결석은 시청 탭에도 나와요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
