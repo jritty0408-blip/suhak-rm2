@@ -446,7 +446,7 @@ const JE=[["01","U","03","01 거듭제곱근의 정의","L-2IJgFavC0"],["01","U"
 const JEU={'01':'지수','02':'로그'};
 JE.forEach(([u,k,n,t,y])=>{ OLYM['J|'+u+'|'+k+'|'+n]={yt:y,lab:`전국연합 기출문제집 대수 ${JEU[u]} · ${t} · ${n}번`}; });
 const jeKey=(h,a,n)=>{ if(!/전국연합 기출문제집 대수 01 지수/.test(h.book||'')) return ''; const m=/0([12])/.exec(a||''); if(!m) return ''; return 'J|0'+m[1]+'|'+(/1등급/.test(a)?'G':'U')+'|'+n; };
-const JCARD=()=>{ if(S.me&&S.me.wcls==='GC3') return '';
+const JCARD=()=>{
   const U=['01','02'].map(u=>{ const R=JE.filter(r=>r[0]===u); if(!R.length) return ''; const T=[...new Set(R.map(r=>r[1]+'|'+r[3]))];
     return `<details class="olyu"><summary><b>${u} ${JEU[u]}</b> <span class="sub">${R.length}편</span></summary>${T.map(x=>{ const L=R.filter(r=>r[1]+'|'+r[3]===x); return `<div class="olyt"><div class="row"><b>${esc(L[0][3])}</b><span class="sub">${L.length}편</span></div><div class="hwn">${L.map(r=>`<button class="num oly" data-oly="J|${u}|${r[1]}|${r[2]}">${r[2]}</button>`).join('')}</div></div>`; }).join('')}</details>`; }).join('');
   return `<div class="card olyc"><div class="row"><h2>올림포스 전국연합 기출 대수 풀이 영상</h2><span class="chip b">${JE.length}편</span></div><p class="sub">기출문제집 대수 지수·로그 단원의 문제 번호를 눌러 보세요. 서술형과 도전 문제도 같은 번호입니다. 영상은 계속 늘어납니다.</p>${U}</div>`; };
