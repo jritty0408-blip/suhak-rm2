@@ -1612,7 +1612,49 @@ document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')
     return navigator.clipboard.readText().then(t=>{ if(!t.trim()) return toast('복사한 내용이 없어요. 구피에서 먼저 복사해 주세요'); K.txt=t; return acRead(); },no); }
   const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); if(!K.wait) acRead(); });
 document.addEventListener('change',e=>{ const i=e.target.dataset&&e.target.dataset.acgOn; if(i!=null&&S.acg.pv){ S.acg.pv.abs[+i].on=e.target.checked; render(true); } });
-{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+s0.call(V); }; }
+/* ===== 선생님: 월간리포트 코멘트 초안 (사진 탭) =====
+   홈페이지에 있는 시험, 숙제 완료율, 질문 기록만으로 문장을 만든다. 없는 기록은 쓰지 않는다. 출결과 학원 등급은 구피 추천 문구에 이미 있어 넣지 않는다.
+   서버에 저장하지 않고, 점수는 문장에 넣지 않는다(아래 근거에만 보인다). */
+S.mrc={cls:'',m:'',R:null,busy:false,msg:'',ed:{}};
+const mrKind=t=>String(t||'').replace(/\s*\([^)]*\)/g,'').trim(), mrDay=d=>`${+d.slice(5,7)}월 ${+d.slice(8,10)}일`, mrName=t=>{ const p=String(t.test_name).split(' · '); return p.length>1?p.slice(1).join(' · '):p[0]; };
+function mrMiss(t){ return String(t.wrong_items||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>{ const q=((WIN.qm||{})[t.test_name]||[]).find(q=>q[0]===n)||[]; return {k:mrKind(q[2]),easy:q[3]!=='상'}; }).filter(x=>x.k); }
+function mrText(r){ const P=[], T=r.tests, H=r.rates, Q=r.qs, pct=t=>t.max_score>0?t.score/t.max_score*100:null;
+  /* 틀린 유형: 여러 번 틀린 것, 그다음 기본 문항부터 두 개까지 */
+  const M={}; T.flatMap(mrMiss).forEach(x=>{ const o=M[x.k]=M[x.k]||{n:0,easy:x.easy}; o.n++; }); const K=Object.entries(M).sort((a,b)=>b[1].n-a[1].n||b[1].easy-a[1].easy).map(x=>x[0]), ks=K.slice(0,2).map(k=>`'${k}'`).join(', ')+(K.length>2?' 등의':'');
+  const more=`${ks} 유형은 연습이 조금 더 필요해 보여, 차근차근 함께 다시 풀어 보겠습니다.`, praise='가정에서도 많이 칭찬해 주세요.';
+  if(T.length===1){ const t=T[0], p=pct(t), h=`${mrDay(t.test_date)} '${mrName(t)}' 시험`;
+    if(p===100) P.push(`${h}에서 모든 문항을 맞혔습니다. ${praise}`); else if(p>=80) P.push(`${h}에서 대부분의 문항을 잘 풀었습니다.`+(K.length?` ${ks} 유형은 함께 한 번 더 살펴보겠습니다.`:'')); else P.push(`${h}을 보았습니다. `+(K.length?more:'아직 연습이 조금 더 필요한 부분은 차근차근 함께 다시 풀어 보겠습니다.')); }
+  else if(T.length){ const full=T.filter(t=>pct(t)===100).length; P.push(full===T.length?`이번 달 시험 ${T.length}번에서 모두 만점을 받았습니다. ${praise}`:`이번 달에는 시험을 ${T.length}번 보았`+(full?`고, 그중 ${full}번은 모든 문항을 맞혔습니다.`:'습니다.')+(K.length?' '+more:'')); }
+  if(H.length){ const a=Math.round(H.reduce((s,x)=>s+ +x.rate,0)/H.length), one=H.length===1, w=one?`${r.no(H[0].hw_date)}숙제는`:`숙제 ${H.length}번은`;
+    P.push(a>=100?`${w} 빠짐없이 잘 해 왔습니다.`:a>=80?`${w} ${one?`${a}%까지`:`평균 ${a}%로`} 잘 해 왔습니다.`:`${w} ${one?`${a}%까지`:`평균 ${a}%`} 해 왔습니다. 남은 문항도 끝까지 풀어 볼 수 있도록 곁에서 챙기겠습니다.`); }
+  if(Q.length) P.push(`궁금한 문제 ${Q.length}개를 질문으로 남겨 주어, 함께 풀어 보겠습니다.`);
+  return P.join(' '); }
+async function mrLoad(){ const K=S.mrc, {cls,m}=K; K.R=null; K.msg=''; if(!cls||!m) return render(true); K.busy=true; render(true);
+  const [y,mm]=m.split('-').map(Number), a=m+'-01', z=ymd(new Date(y,mm,0)), rg=c=>`${c}=gte.${a}&${c}=lte.${z}`;
+  try{ const [T,H,Q]=await Promise.all([rest('tests?select=student_id,test_date,test_name,score,max_score,wrong_items&score=not.is.null&order=test_date&limit=5000&'+rg('test_date')),rest('homework_rates?select=student_id,hw_date,rate,absent&order=hw_date&limit=5000&'+rg('hw_date')),rest('questions?select=student_id,q_date,hw_round,item_no&limit=5000&'+rg('q_date')),jnLoad()]);
+    if(K.cls!==cls||K.m!==m) return; const no=d=>{ const h=((WIN.hw||{})[cls]||[]).find(h=>h.d===d); return h?h.n+'회 ':''; }, of=(L,s,c)=>L.filter(x=>x.student_id===s.student_id&&!jnBefore(s.student_id,x[c]));
+    K.R=acStu(cls).map(s=>{ const r={s,no,late:jnBefore(s.student_id,z)?S.join[s.student_id]:'',tests:of(T,s,'test_date').filter(t=>t.score!=null),rates:of(H,s,'hw_date').filter(h=>h.rate!=null&&!h.absent),qs:of(Q,s,'q_date')}; r.txt=r.late?'':mrText(r); return r; }); }
+  catch(e){ if(K.cls===cls&&K.m===m) K.msg='불러오지 못했어요. 다시 골라 주세요.'; }
+  finally{ if(K.cls===cls&&K.m===m){ K.busy=false; render(true); } } }
+const mrKey=r=>S.mrc.m+'|'+r.s.student_id;
+function mrcCard(){ const K=S.mrc, C=acCls(), now=ymd(new Date()).slice(0,7), Ms=[...new Set(Object.values(WIN.sch||{}).flat().map(x=>x.d.slice(0,7)))].filter(m=>m<=now).sort().reverse();
+  const sel=(id,label,first,opts,v)=>`<label class="fld" for="${id}" style="flex:1;min-width:0">${label}<select id="${id}" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink)"><option value="">${first}</option>${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+  let body=''; if(K.busy) body='<p class="sub">불러오는 중…</p>'; else if(K.msg) body=`<p class="err">${esc(K.msg)}</p>`;
+  else if(K.R){ const L=K.R.filter(r=>r.txt), none=K.R.filter(r=>!r.txt&&!r.late), late=K.R.filter(r=>r.late);
+    body=L.map(r=>`<div data-mrc-row="${esc(r.s.student_id)}" style="border-top:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:8px"><label class="t" for="mrc-${esc(r.s.student_id)}">${esc(r.s.name)}</label>
+      <textarea id="mrc-${esc(r.s.student_id)}" data-mrc-t="${esc(r.s.student_id)}" rows="${Math.max(4,Math.ceil((K.ed[mrKey(r)]??r.txt).length/20)+1)}" style="font-size:16px;line-height:1.6;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(K.ed[mrKey(r)]??r.txt)}</textarea>
+      <p class="sub">근거: ${esc([...r.tests.map(t=>`${md(t.test_date)} 시험 ${+t.score}/${+t.max_score}`),...r.rates.map(h=>`${r.no(h.hw_date)}숙제 ${Math.round(+h.rate)}%`),...(r.qs.length?[`질문 ${r.qs.length}개`]:[])].join(' · '))}${r.tests.length?'':' · 시험 기록 없음'}${r.rates.length?'':' · 숙제 기록 없음'}</p>
+      <button class="btn ghost" type="button" data-mrc-c="${esc(r.s.student_id)}">복사</button></div>`).join('')
+      +(none.length?`<p class="note">홈페이지 기록이 없어 만들지 않은 학생: ${esc(none.map(r=>r.s.name).join(', '))}</p>`:'')+(late.length?`<p class="note">합류 전이라 뺀 학생: ${esc(late.map(r=>`${r.s.name}(${md(r.late)}부터)`).join(', '))}</p>`:''); }
+  return `<div class="card" id="mrc"><h2>월간리포트 코멘트 초안</h2><p class="sub">구피에서 추천 코멘트를 고른 뒤, 이 글을 복사해 그 끝에 붙여 넣으세요. 구피에 없는 시험, 숙제, 질문 기록으로 만들어요.</p>
+    <div style="display:flex;gap:8px">${sel('mrc-cls','반','반 고르기',C.map(c=>[c,c+'반']),K.cls)}${sel('mrc-m','달','달 고르기',Ms.map(m=>[m,`${m.slice(0,4)}년 ${+m.slice(5)}월`]),K.m)}</div>${body}
+    ${K.R?'<p class="note">여기서 고친 글은 저장되지 않아요. 시험 점수는 근거에만 보이고 글에는 넣지 않았어요.</p>':''}</div>`; }
+document.addEventListener('change',e=>{ const id=e.target.id, K=S.mrc; if(id!=='mrc-cls'&&id!=='mrc-m') return; K[id==='mrc-cls'?'cls':'m']=e.target.value; if(id==='mrc-cls'&&K.cls&&!K.m) K.m=ymd(new Date()).slice(0,7); K.busy=false; mrLoad(); });
+document.addEventListener('input',e=>{ const i=e.target.dataset&&e.target.dataset.mrcT; if(i) S.mrc.ed[S.mrc.m+'|'+i]=e.target.value; });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.mrc={cls:'',m:'',R:null,busy:false,msg:'',ed:{}}; return; }
+  const b=e.target.closest('[data-mrc-c]'); if(!b) return; const t=document.getElementById('mrc-'+b.dataset.mrcC); if(!t) return;
+  (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('복사했어요. 구피 코멘트 끝에 붙여 넣으세요.'),()=>{ t.focus(); t.select(); toast('글을 길게 눌러 복사해 주세요'); }); });
+{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+mrcCard()+s0.call(V); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
 async function grdLoad(){ const {sid,d}=S.grd; if(!sid||!d) return;
