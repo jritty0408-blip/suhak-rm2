@@ -1479,7 +1479,105 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
     ${sel('grd-d','회차','회차 고르기',H.map(x=>[x.d,`${x.n}회 숙제 · ${md(x.d)}`]),G.d)}
     ${G.sid&&G.d?`<label class="file" for="grd-file"><b>${G.busy?'AI가 읽는 중…':'스캔 파일 올리기'}</b><span class="sub">사진 또는 PDF. 여러 장이면 한 번에 골라 주세요.</span><input id="grd-file" type="file" accept="image/*,application/pdf" multiple ${G.busy?'disabled':''}></label>`:'<p class="sub">반, 학생, 회차를 고르면 파일을 올릴 수 있어요.</p>'}
     ${G.msg?`<p class="err">${esc(G.msg)}</p>`:''}${G.warn?`<p class="err">${esc(G.warn)}</p>`:''}${result}</div>`; }
-{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+s0.call(V); }; }
+/* ===== 선생님: 아카2000 에 적을 숙제 등급표 (사진 탭, 빠른정답 채점 아래) =====
+   읽기만 한다. 앞(완성도) = 틀린 것까지 포함해 푼 문항 ÷ 전체 = 완성률, 뒤(성취도) = (○+△) ÷ 푼 문항. */
+S.aka={cls:'',d:'',rows:null,busy:false,msg:''};
+const AKC0={a:80,b:50}, AKC=()=>{ try{ const c=JSON.parse(localStorage.getItem('rm_akacut')||'null'); if(c&&c.a>c.b&&c.b>0&&c.a<=100) return c; }catch(_){} return AKC0; };
+const akG=p=>{ const c=AKC(); return p>=c.a?'A':p>=c.b?'B':'C'; };
+function akRow(r,g){ const v=Object.values((g||{}).marks||{}).flatMap(x=>Object.values(x)), n=k=>v.filter(x=>x===k).length, c={o:n('o'),t:n('t'),x:n('x')}, done=c.o+c.t+c.x;
+  if(r&&r.absent) return {out:'결석',st:'abs'};
+  const rate=r&&r.rate!=null?Math.round(+r.rate):v.length?Math.round(done/v.length*100):null; if(rate==null) return {out:'기록 없음',st:'none'};
+  if(rate===0) return {rate,out:'안 함',st:'zero'};
+  const fix=done?Math.round((c.o+c.t)/done*100):null, a=akG(rate), b=fix==null?null:akG(fix);
+  return {rate,fix,c,q:((g||{}).questions||[]).length,a,b,out:a+'/'+(b||'?'),st:b?'ok':'half'}; }
+async function akLoad(){ const K=S.aka, {cls,d}=K; K.rows=null; K.msg=''; if(!cls||!d) return render(true); K.busy=true; render(true);
+  try{ const [R,G]=await Promise.all([rest('homework_rates?select=student_id,rate,absent&hw_date=eq.'+d),rest('homework_grades?select=student_id,marks,questions&hw_date=eq.'+d)]);
+    if(K.cls!==cls||K.d!==d) return; const by=L=>Object.fromEntries(L.map(x=>[x.student_id,x])), r=by(R), g=by(G); K.rows={r,g}; }
+  catch(e){ if(K.cls===cls&&K.d===d) K.msg='불러오지 못했어요. 다시 골라 주세요.'; }
+  finally{ if(K.cls===cls&&K.d===d){ K.busy=false; render(true); } } }
+const akStu=()=>S.stuList.filter(s=>s.class_id===S.aka.cls&&!/^TEST/.test(s.student_id));
+function akaCard(){ const K=S.aka, c=AKC(), C=[...new Set(S.stuList.map(s=>s.class_id).filter(x=>x&&(WIN.hw||{})[x]))].sort(), today=ymd(new Date());
+  const H=[...((WIN.hw||{})[K.cls]||[])].filter(h=>h.d<=today).sort((a,b)=>b.n-a.n), h=H.find(x=>x.d===K.d);
+  const sel=(id,label,first,opts,v)=>`<label class="fld" for="${id}">${label}<select id="${id}" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink)"><option value="">${first}</option>${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+  const num=(id,label,v)=>`<label class="fld" for="${id}" style="flex:1;min-width:0">${label}<input id="${id}" type="number" inputmode="numeric" min="1" max="100" value="${v}" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box"></label>`;
+  let body='';
+  if(K.busy) body='<p class="sub">불러오는 중…</p>'; else if(K.msg) body=`<p class="err">${esc(K.msg)}</p>`;
+  else if(h&&K.rows){ const L=akStu().map(s=>[s,akRow(K.rows.r[s.student_id],K.rows.g[s.student_id])]), half=L.filter(x=>x[1].st==='half').length, none=L.filter(x=>x[1].st==='none').length;
+    body=`<p class="sub">${h.n}회 숙제 · ${md(h.d)}에 냄${h.due?` · ${md(h.due)}까지`:''} · ${h.total}문항</p>
+    ${L.map(([s,x])=>`<div class="item" data-aka-row="${esc(s.student_id)}" style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)"><div style="min-width:0"><p class="t">${esc(s.name)}</p><p class="sub">${x.rate==null?x.st==='abs'?'결석으로 적혀 있어요':'완료율이 아직 없어요':`한 양 ${x.rate}%`+(x.st==='zero'?'':x.b?` · 맞고 고침 ${x.fix}% (○${x.c.o} △${x.c.t} ／${x.c.x})`:' · 빠른정답 채점 전')}${x.q?` · 질문 ${x.q}`:''}</p></div><b style="font-family:var(--num);font-size:${x.a?20:14}px;flex:none;color:${x.a?'var(--ink)':'var(--mute)'}">${x.out}</b></div>`).join('')||'<p class="sub">이 반에 학생이 없어요.</p>'}
+    ${half?`<p class="note">뒤가 ?인 ${half}명은 위에서 빠른정답을 채점해 저장하면 채워져요.</p>`:''}${none?`<p class="note">기록 없음 ${none}명은 완료율이 서버에 없어요. 시트에 적으셨다면 동기화해 주세요.</p>`:''}
+    <button class="btn ghost" type="button" data-aka="copy">표 복사</button>`; }
+  return `<div class="card" id="aka"><h2>아카2000 숙제 등급표</h2>
+    <p class="sub">앞은 틀린 것까지 포함해 숙제를 한 양, 뒤는 맞았거나 고친 정도예요.</p>
+    ${sel('aka-cls','반','반 고르기',C.map(x=>[x,x+'반']),K.cls)}${K.cls?sel('aka-d','회차','회차 고르기',H.map(x=>[x.d,`${x.n}회 숙제 · ${md(x.d)}에 냄`]),K.d):''}${body}
+    <details${K.cut?' open':''} data-aka-cut><summary style="min-height:44px;display:flex;align-items:center">등급 기준 · A ${c.a}% 이상, B ${c.b}% 이상, C 그 아래</summary><div style="display:flex;gap:8px">${num('aka-a','A는 몇 % 이상',c.a)}${num('aka-b','B는 몇 % 이상',c.b)}</div><p class="note">앞과 뒤에 같은 기준을 써요. 이 기기에 저장돼요.</p></details></div>`; }
+document.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value, K=S.aka;
+  if(id==='aka-cls'){ Object.assign(K,{cls:v,d:'',rows:null,msg:'',busy:false}); render(true); }
+  else if(id==='aka-d'){ K.d=v; akLoad(); }
+  else if(id==='aka-a'||id==='aka-b'){ const c={...AKC(),[id==='aka-a'?'a':'b']:Math.round(+v)}; K.cut=true;
+    if(!(c.a<=100&&c.b>0&&c.a>c.b)) toast('A 기준은 B보다 크고 100 이하여야 해요'); else try{ localStorage.setItem('rm_akacut',JSON.stringify(c)); }catch(_){}
+    render(true); } });
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-rm="logout"]')){ S.aka={cls:'',d:'',rows:null,busy:false,msg:''}; return; }
+  if(!e.target.closest('[data-aka="copy"]')||!S.aka.rows) return;
+  const safe=t=>/^[=+\-@]/.test(t)?"'"+t:t, txt=[['이름','한 양(%)','맞고 고침(%)','등급'],...akStu().map(s=>{ const x=akRow(S.aka.rows.r[s.student_id],S.aka.rows.g[s.student_id]); return [safe(s.name),x.rate??'',x.fix??'',x.out]; })].map(r=>r.join('\t')).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. 엑셀이나 시트에 붙여 넣으세요.'),()=>toast('복사하지 못했어요')); });
+/* ===== 선생님: 학원 구피에 올라온 숙제 등급 (사진 탭) =====
+   구피 '조치·이행 입력' 화면을 통째로 복사해 붙이면 이 기기 안에서 읽는다. 저장하는 것은 학생 번호, 날짜, 숙제 등급뿐이고
+   결석 사유와 조치 내용은 저장하지 않는다. 구피에는 B 이하만 적히므로, 적힌 반의 이름 없는 학생은 A로 본다(guess). */
+S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null};
+const ACL=/(결석|완성도\s*[A-Z]|성취도\s*[A-Z]|제출\s*전|미제출|과제\s*미기입|진도\s*미기입)/;
+const acStu=c=>S.stuList.filter(s=>s.class_id===c&&!/^TEST/.test(s.student_id)), acCls=()=>Object.keys(WIN.sch||{}).filter(c=>acStu(c).length).sort();
+function acParse(txt){ const out=[], re=/(20\d\d)-(\d\d)-(\d\d)\s*\([월화수목금토일]\)/g, M=[...txt.matchAll(re)];
+  M.forEach((m,i)=>{ let b=txt.slice(m.index+m[0].length,i+1<M.length?M[i+1].index:txt.length); const a=b.indexOf('문제점'); if(a<0) return; b=b.slice(a+3); const z=b.indexOf('조치사항'); if(z>=0) b=b.slice(0,z);
+    for(let p='';p!==b;){ p=b; b=b.replace(/\([^()]*\)/g,' '); } /* 괄호 안 사유는 읽지 않는다 */
+    const r={d:`${m[1]}-${m[2]}-${m[3]}`,miss:[],by:{}}, P=b.split(ACL);
+    for(let k=1;k<P.length;k+=2){ const L=P[k].replace(/\s/g,''), W=P[k+1].split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+      if(L==='과제미기입') r.miss.push(...W); else if(L!=='진도미기입') W.forEach(n=>{ const o=r.by[n]=r.by[n]||{}; if(L==='결석') o.abs=1; else if(L[0]==='완') o.done=L.slice(-1); else if(L[0]==='성') o.fix=L.slice(-1); else o.st=L; }); }
+    out.push(r); });
+  return out; }
+function acPlan(txt){ const D=acParse(txt), R=[], miss=[], odd=[], unk=new Set(), dup=new Set(), C=acCls(), byN={}; C.forEach(c=>acStu(c).forEach(s=>(byN[s.name.trim()]=byN[s.name.trim()]||[]).push(s)));
+  const one=c=>(((WIN.sch||{})[c]||[]).find(x=>!x.off)||{}).d; /* 첫 수업: 걷을 숙제가 없는 날 */
+  const day=(c,d)=>d!==one(c)&&((WIN.sch||{})[c]||[]).some(x=>x.d===d&&!x.off), from=C.flatMap(c=>WIN.sch[c].map(x=>x.d)).sort()[0]||'9999', seen=D.filter(x=>x.d>=from);
+  seen.forEach(x=>{ Object.keys(x.by).forEach(n=>{ if(!byN[n]) unk.add(n); else if(byN[n].length>1) dup.add(n); });
+    C.forEach(c=>{ const no=x.miss.some(w=>new RegExp('(^|[^A-Za-z0-9])'+c+'([^A-Za-z0-9]|$)').test(w)); if(no&&day(c,x.d)) miss.push([c,x.d]);
+      acStu(c).forEach(s=>{ const n=s.name.trim(); if(byN[n].length>1) return; const o=x.by[n]||{}, row={student_id:s.student_id,class_date:x.d,done:null,fix:null,state:'-',guess:false};
+        if([o.done,o.fix].some(v=>v&&!/^[ABC]$/.test(v))){ odd.push(`${n} ${md(x.d)} ${o.done?'완성도'+o.done:''}${o.done&&o.fix?', ':''}${o.fix?'성취도'+o.fix:''}`); return; }
+        if(o.done||o.fix) Object.assign(row,{done:o.done||'A',fix:o.fix||'A',state:'ok'}); else if(o.st) row.state=o.st; else if(no||!day(c,x.d)) return; else if(!o.abs) Object.assign(row,{done:'A',fix:'A',state:'ok',guess:true});
+        R.push(row); }); }); });
+  const ds=seen.map(x=>x.d).sort(), gap=C.flatMap(c=>WIN.sch[c].filter(x=>day(c,x.d)&&ds.length&&x.d>=ds[0]&&x.d<=ds[ds.length-1]&&!ds.includes(x.d)).map(x=>[c,x.d]));
+  return {all:D.length,seen:ds.length,rows:R,miss,gap,odd,first:C.filter(c=>ds.includes(one(c))).map(c=>[c,one(c)]),unk:[...unk],dup:[...dup]}; }
+const acTxt=r=>!r?'':r.state==='ok'?`${r.done}/${r.fix}${r.guess?'*':''}`:r.state==='-'?'–':r.state;
+function acTable(c,L){ const D=[...new Set(L.filter(r=>(S.stuMap[r.student_id]||{}).class_id===c).map(r=>r.class_date))].sort().reverse().slice(0,8), at=(s,d)=>L.find(r=>r.student_id===s.student_id&&r.class_date===d); if(!D.length) return '';
+  const cs='padding:9px 8px;border-top:1px solid var(--line);white-space:nowrap;text-align:center';
+  return `<div style="overflow-x:auto" tabindex="0" role="region" aria-label="${esc(c)}반 숙제 등급"><table data-acg-t="${esc(c)}" style="border-collapse:collapse;width:100%;min-width:0;font-size:15px"><thead><tr><th scope="col" style="${cs};text-align:left;border-top:0;position:sticky;left:0;background:var(--surface)">${esc(c)}반</th>${D.map(d=>`<th scope="col" style="${cs};border-top:0;font-family:var(--num)">${md(d)}</th>`).join('')}</tr></thead><tbody>${acStu(c).map(s=>`<tr><th scope="row" style="${cs};text-align:left;font-weight:600;font-size:15px;color:var(--ink);position:sticky;left:0;background:var(--surface)">${esc(s.name)}</th>${D.map(d=>{ const r=at(s,d), low=r&&r.state!=='-'&&!r.guess; return `<td data-v="${esc(s.student_id)} ${d}" style="${cs};${low?'font-weight:700;color:var(--ink)':'color:var(--mute)'}">${esc(acTxt(r))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
+async function acLoad(){ const K=S.acg, c=K.cls; K.rows=null; K.msg=''; if(!c) return render(true); K.busy=true; render(true);
+  try{ const L=await rest('academy_hw?select=student_id,class_date,done,fix,state,guess&order=class_date.desc&limit=5000'); if(K.cls===c) K.rows=L; }
+  catch(e){ if(K.cls===c) K.msg=/404/.test(e.message)?'서버에 학원 등급 표가 아직 없어요.':'불러오지 못했어요. 반을 다시 골라 주세요.'; }
+  finally{ if(K.cls===c){ K.busy=false; render(true); } } }
+async function acSave(){ const K=S.acg, P=K.pv; if(!P||!P.rows.length||K.saving) return; K.saving=true; render(true);
+  try{ const now=new Date().toISOString(); await rest('academy_hw?on_conflict=student_id,class_date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(P.rows.map(r=>({...r,updated_at:now})))});
+    const c=K.cls||(S.stuMap[P.rows[0].student_id]||{}).class_id; Object.assign(K,{pv:null,txt:'',cls:c}); toast('학원 등급을 저장했어요'); K.saving=false; await acLoad(); }
+  catch(e){ K.saving=false; toast(/404/.test(e.message)?'서버에 학원 등급 표가 아직 없어요':'저장하지 못했어요. 다시 눌러 주세요.'); render(true); } }
+function acgCard(){ const K=S.acg, P=K.pv, C=acCls(), g=L=>C.map(c=>[c,L.filter(x=>x[0]===c).map(x=>md(x[1])).sort((a,b)=>a.length-b.length||a.localeCompare(b))]).filter(x=>x[1].length).map(x=>`${x[0]}반 ${x[1].join(', ')}`).join(' · ');
+  let pv=''; if(P) pv=!P.all?'<p class="err">구피 화면을 읽지 못했어요. 구피의 조치·이행 입력 화면에서 전체를 복사해 주세요.</p>':`<div data-acg-pv style="display:flex;flex-direction:column;gap:12px;margin-top:16px"><p class="t">${P.rows.length?`저장 전 확인: 등급 ${P.rows.filter(r=>r.state!=='-').length}개`:'가져올 겨울방학 숙제 등급이 아직 없어요'}</p>
+    ${C.map(c=>acTable(c,P.rows)).join('')}
+    ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">구피에 줄이 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
+    ${P.rows.length?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}</div>`;
+  const T=K.rows&&K.cls?acTable(K.cls,K.rows):'';
+  return `<div class="card" id="acg"><h2>학원 숙제 등급</h2><p class="sub">학원 구피에 올라온 등급이에요. 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
+    <label class="fld" for="acg-cls">반<select id="acg-cls" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink)"><option value="">반 고르기</option>${C.map(c=>`<option value="${esc(c)}"${c===K.cls?' selected':''}>${esc(c)}반</option>`).join('')}</select></label>
+    ${K.busy?'<p class="sub">불러오는 중…</p>':K.msg?`<p class="err">${esc(K.msg)}</p>`:K.rows?(T||'<p class="sub">이 반에 저장한 등급이 아직 없어요.</p>'):''}
+    ${T||(P&&P.rows.some(r=>r.guess))?'<p class="note">* 구피에는 B 이하만 적혀서, 이름이 없는 학생은 A로 본 거예요. –는 결석이거나 등급이 없는 날이에요.</p>':''}
+    <details${K.open||P?' open':''} data-acg-d><summary style="min-height:44px;display:flex;align-items:center">구피에서 새로 가져오기</summary><p class="sub">구피의 조치·이행 입력에서 불러오기를 누르고, 화면 빈 곳을 한 번 누른 뒤 Ctrl+A, Ctrl+C로 복사해 아래에 붙여 넣으세요.</p>
+    <label class="fld" for="acg-txt" style="margin-top:10px">복사한 구피 화면<textarea id="acg-txt" rows="3" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(K.txt)}</textarea></label>
+    <button class="btn ghost" type="button" data-acg="read" style="margin-top:10px">읽어 보기</button>${pv}</details></div>`; }
+document.addEventListener('change',e=>{ if(e.target.id==='acg-cls'){ S.acg.cls=e.target.value; acLoad(); } });
+document.addEventListener('input',e=>{ if(e.target.id==='acg-txt'){ S.acg.txt=e.target.value; S.acg.open=true; } });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null}; return; }
+  const b=e.target.closest('[data-acg]'); if(!b) return; if(b.dataset.acg==='save') return acSave();
+  const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); K.pv=acPlan(K.txt); if(K.pv.all) K.txt=''; render(true); });
+{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+s0.call(V); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
 async function grdLoad(){ const {sid,d}=S.grd; if(!sid||!d) return;
@@ -1506,7 +1604,7 @@ async function grdSave(){ const G=S.grd, c=grdCount(); if(!c.n) return;
   const h={Prefer:'resolution=merge-duplicates,return=minimal'};
   try{ await rest('homework_grades?on_conflict=student_id,hw_date',{method:'POST',headers:h,body:JSON.stringify({student_id:G.sid,hw_date:G.d,marks:G.marks,questions:G.q,updated_at:new Date().toISOString()})});
     await rest('homework_rates?on_conflict=student_id,hw_date',{method:'POST',headers:h,body:JSON.stringify({student_id:G.sid,hw_date:G.d,rate:c.rate,absent:false})});
-    G.saved=true; render(true); toast(`완성률 ${c.rate}%로 저장했어요`); }
+    G.saved=true; render(true); toast(`완성률 ${c.rate}%로 저장했어요`); if(S.aka.cls===G.cls&&S.aka.d===G.d) akLoad(); }
   catch(e){ toast(/404/.test(e.message)?'서버에 채점 표가 아직 없어요 (11_homework_grades.sql 실행 필요)':e.message); } }
 
 document.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value;
