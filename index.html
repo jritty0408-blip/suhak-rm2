@@ -385,7 +385,7 @@ const SPCARD=()=>{ const t=ymd(new Date()), mine=S.role==='teacher'?SPC:S.me.spc
   if(!mine.length) return '';
   return `<div class="card" id="spc"><div class="row"><h2>겨울방학 특강</h2><span class="chip">예비고2</span></div>
     ${mine.map(p=>{ const a=p.s[0], z=p.s[p.s.length-1], nx=p.s.find(x=>x.d>=t);
-      return `<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px"><div class="row"><p class="t">${esc(p.nm)}</p></div>
+      return `<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px"><div class="row"><p class="t">${esc(p.nm)}</p>${S.role==='teacher'&&S.spcn?`<span class="chip b num">${S.spcn[p.id]||0}명 (선생님만 보임)</span>`:''}</div>
       <p class="sub num">${esc(p.tm)}</p>
       <p class="sub num">${md(a.d)}(${a.w})~${md(z.d)}(${z.w}) · ${p.s.length}회 · ${nx?`${nx.n===1?'첫 수업':'다음 수업'} ${md(nx.d)}(${nx.w})`:'수업이 모두 끝났어요'}</p>
       <details class="monsch"><summary><b>회차별 일정 보기</b><span class="sub">▾</span></summary><div class="cal-l">
@@ -1056,7 +1056,7 @@ function A2HS(){ if(matchMedia('(display-mode: standalone)').matches||navigator.
 
 async function enter(){ const [p]=await rest('profiles?select=role,student_id');
   if(!p) throw new Error('계정 정보를 찾지 못했어요');
-  WIN.ex=[]; S.avg=null; S.lerr={}; S.foq=S.nsq=S.ydq=null; S.open=null;
+  WIN.ex=[]; S.avg=null; S.lerr={}; S.foq=S.nsq=S.ydq=null; S.open=null; S.spcn=null;
   if(p.role==='teacher'){ S.role='teacher'; S.tab='t-sub'; S.me={name:'선생님',school:''}; await loadTeacher(); }
   else { const [st]=await rest('students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(p.student_id));
     if(!st) throw new Error('학생 정보를 찾지 못했어요');
@@ -1085,6 +1085,8 @@ async function loadTeacher(){
   S.stuList=st; S.stuMap={}; st.forEach(s=>S.stuMap[s.student_id]=s); S.regIds=new Set(pr.map(p=>p.student_id));
   WIN.ex=T.map(t=>{const s=S.stuMap[t.student_id]||{}; return [t.test_date,s.class_id||'',t.test_name,s.name||t.student_id,+t.score,+t.max_score,t.wrong_items||''];});
   WIN.qm={}; items.forEach(i=>{(WIN.qm[i.test_name]=WIN.qm[i.test_name]||[]).push([i.item_no,i.unit||'',i.kind||'',i.level||'',i.link||''])});
+  /* 특강 인원: 선생님 권한으로만 읽히는 신청 정보에서 센다. 시험용 계정(TEST)은 뺀다 */
+  try{ S.spcn={}; (await rest('special_enrollments?select=student_id,course')).forEach(x=>{ if(!/^TEST/.test(x.student_id)) S.spcn[x.course]=(S.spcn[x.course]||0)+1; }); }catch(_){ S.spcn=null; }
   await loadTeacherSubs(); }
 async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest('submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment,ai_status,ai_result,applied&order=created_at.desc&limit=200');
     await signUrls(S.tsubs.map(x=>x.file_path)); }); }
@@ -1197,7 +1199,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]
     if(a==='apply') return applyRate(g);
     if(a==='pvc'){ S.pvc=g; return render(true); } if(a==='pvs'){ S.pvs=g; return render(true); }
     if(a==='logout'){ try{ const t=SESS&&SESS.access_token; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}); }catch(_){}
-      setSess(null); S.auth='out'; S.role='student'; S.lmode='in'; S.me=DEMO_ME; S.surl={}; S.mysubs=[]; S.tsubs=[]; S.stuList=[]; WIN.ex=[]; WIN.qm={}; S.avg=null; S.lerr={}; return render(); }
+      setSess(null); S.auth='out'; S.role='student'; S.lmode='in'; S.me=DEMO_ME; S.surl={}; S.mysubs=[]; S.tsubs=[]; S.stuList=[]; WIN.ex=[]; WIN.qm={}; S.avg=null; S.lerr={}; S.spcn=null; return render(); }
     try{
       if(a==='subdel'){ if(!confirm('이 사진을 지울까요?')) return; const x=S.mysubs.find(y=>String(y.id)===g); if(!x||x.checked) return;
         await fetch(SB_URL+'/storage/v1/object/submissions',{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({prefixes:[x.file_path]})});
