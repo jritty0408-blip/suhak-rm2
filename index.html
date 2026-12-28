@@ -1667,14 +1667,15 @@ function mrText(r){ const P=[], T=r.tests, H=r.rates, Q=r.qs, pct=t=>t.max_score
     if(p===100) P.push(`${h}에서 모든 문항을 맞혔습니다. ${praise}`); else if(p>=80) P.push(`${h}에서 대부분의 문항을 잘 풀었습니다.`+(K.length?` ${ks} 유형은 함께 한 번 더 살펴보겠습니다.`:'')); else P.push(`${h}을 보았습니다. `+(K.length?more:'아직 연습이 조금 더 필요한 부분은 차근차근 함께 다시 풀어 보겠습니다.')); }
   else if(T.length){ const full=T.filter(t=>pct(t)===100).length; P.push(full===T.length?`이번 달 시험 ${T.length}번에서 모두 만점을 받았습니다. ${praise}`:`이번 달에는 시험을 ${T.length}번 보았`+(full?`고, 그중 ${full}번은 모든 문항을 맞혔습니다.`:'습니다.')+(K.length?' '+more:'')); }
   if(H.length){ const a=Math.round(H.reduce((s,x)=>s+ +x.rate,0)/H.length), one=H.length===1, w=one?`${r.no(H[0].hw_date)}숙제는`:`숙제 ${H.length}번은`;
-    P.push(a>=100?`${w} 빠짐없이 잘 해 왔습니다.`:a>=80?`${w} ${one?`${a}%까지`:`평균 ${a}%로`} 잘 해 왔습니다.`:`${w} ${one?`${a}%까지`:`평균 ${a}%`} 해 왔습니다. 남은 문항도 끝까지 풀어 볼 수 있도록 곁에서 챙기겠습니다.`); }
+    P.push(a>=100?`${w} 빠짐없이 잘 해 왔습니다.`:a>=80?`${w} ${one?`${a}%까지`:`평균 ${a}%로`} 잘 해 왔습니다.`:`${w} ${one?`${a}%까지`:`평균 ${a}%`} 해 왔습니다.${(r.cls||[]).some(x=>x.kind==='hw')?'':' 남은 문항도 끝까지 풀어 볼 수 있도록 곁에서 챙기겠습니다.'}`); }
+  if((r.cls||[]).length) P.push(clMonth(r.cls));
   if(Q.length) P.push(`궁금한 문제 ${Q.length}개를 질문으로 남겨 주어, 함께 풀어 보겠습니다.`);
   return P.join(' '); }
 async function mrLoad(){ const K=S.mrc, {cls,m}=K; K.R=null; K.msg=''; if(!cls||!m) return render(true); K.busy=true; render(true);
   const [y,mm]=m.split('-').map(Number), a=m+'-01', z=ymd(new Date(y,mm,0)), rg=c=>`${c}=gte.${a}&${c}=lte.${z}`;
-  try{ const [T,H,Q]=await Promise.all([rest('tests?select=student_id,test_date,test_name,score,max_score,wrong_items&score=not.is.null&order=test_date&limit=5000&'+rg('test_date')),rest('homework_rates?select=student_id,hw_date,rate,absent&order=hw_date&limit=5000&'+rg('hw_date')),rest('questions?select=student_id,q_date,hw_round,item_no&limit=5000&'+rg('q_date')),jnLoad()]);
+  try{ const [T,H,Q]=await Promise.all([rest('tests?select=student_id,test_date,test_name,score,max_score,wrong_items&score=not.is.null&order=test_date&limit=5000&'+rg('test_date')),rest('homework_rates?select=student_id,hw_date,rate,absent&order=hw_date&limit=5000&'+rg('hw_date')),rest('questions?select=student_id,q_date,hw_round,item_no&limit=5000&'+rg('q_date')),jnLoad(),rest('clinics?select=student_id,held_on,kind,unit&order=held_on&limit=5000&'+rg('held_on')).catch(()=>[])]).then(A=>{ K.C=A[4]; return A; });
     if(K.cls!==cls||K.m!==m) return; const no=d=>{ const h=((WIN.hw||{})[cls]||[]).find(h=>h.d===d); return h?h.n+'회 ':''; }, of=(L,s,c)=>L.filter(x=>x.student_id===s.student_id&&!jnBefore(s.student_id,x[c]));
-    K.R=acStu(cls).map(s=>{ const r={s,no,late:jnBefore(s.student_id,z)?S.join[s.student_id]:'',tests:of(T,s,'test_date').filter(t=>t.score!=null),rates:of(H,s,'hw_date').filter(h=>h.rate!=null&&!h.absent),qs:of(Q,s,'q_date')}; r.txt=r.late?'':mrText(r); return r; }); }
+    K.R=acStu(cls).map(s=>{ const r={s,no,late:jnBefore(s.student_id,z)?S.join[s.student_id]:'',tests:of(T,s,'test_date').filter(t=>t.score!=null),rates:of(H,s,'hw_date').filter(h=>h.rate!=null&&!h.absent),qs:of(Q,s,'q_date'),cls:of(K.C,s,'held_on')}; r.txt=r.late?'':mrText(r); return r; }); }
   catch(e){ if(K.cls===cls&&K.m===m) K.msg='불러오지 못했어요. 다시 골라 주세요.'; }
   finally{ if(K.cls===cls&&K.m===m){ K.busy=false; render(true); } } }
 const mrKey=r=>S.mrc.m+'|'+r.s.student_id;
@@ -1684,7 +1685,7 @@ function mrcCard(){ const K=S.mrc, C=acCls(), now=ymd(new Date()).slice(0,7), Ms
   else if(K.R){ const L=K.R.filter(r=>r.txt), none=K.R.filter(r=>!r.txt&&!r.late), late=K.R.filter(r=>r.late);
     body=L.map(r=>`<div data-mrc-row="${esc(r.s.student_id)}" style="border-top:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:8px"><label class="t" for="mrc-${esc(r.s.student_id)}">${esc(r.s.name)}</label>
       <textarea id="mrc-${esc(r.s.student_id)}" data-mrc-t="${esc(r.s.student_id)}" rows="${Math.max(4,Math.ceil((K.ed[mrKey(r)]??r.txt).length/20)+1)}" style="font-size:16px;line-height:1.6;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;font-family:inherit">${esc(K.ed[mrKey(r)]??r.txt)}</textarea>
-      <p class="sub">근거: ${esc([...r.tests.map(t=>`${md(t.test_date)} 시험 ${+t.score}/${+t.max_score}`),...r.rates.map(h=>`${r.no(h.hw_date)}숙제 ${Math.round(+h.rate)}%`),...(r.qs.length?[`질문 ${r.qs.length}개`]:[])].join(' · '))}${r.tests.length?'':' · 시험 기록 없음'}${r.rates.length?'':' · 숙제 기록 없음'}</p>
+      <p class="sub">근거: ${esc([...r.tests.map(t=>`${md(t.test_date)} 시험 ${+t.score}/${+t.max_score}`),...r.rates.map(h=>`${r.no(h.hw_date)}숙제 ${Math.round(+h.rate)}%`),...(r.qs.length?[`질문 ${r.qs.length}개`]:[]),...r.cls.map(x=>`${md(x.held_on)} 클리닉`)].join(' · '))}${r.tests.length?'':' · 시험 기록 없음'}${r.rates.length?'':' · 숙제 기록 없음'}</p>
       <button class="btn ghost" type="button" data-mrc-c="${esc(r.s.student_id)}">복사</button></div>`).join('')
       +(none.length?`<p class="note">홈페이지 기록이 없어 만들지 않은 학생: ${esc(none.map(r=>r.s.name).join(', '))}</p>`:'')+(late.length?`<p class="note">합류 전이라 뺀 학생: ${esc(late.map(r=>`${r.s.name}(${md(r.late)}부터)`).join(', '))}</p>`:''); }
   return `<div class="card" id="mrc"><h2>월간리포트 코멘트 초안</h2><p class="sub">구피에서 추천 코멘트를 고른 뒤, 이 글을 복사해 그 끝에 붙여 넣으세요. 구피에 없는 시험, 숙제, 질문 기록으로 만들어요.</p>
@@ -1695,7 +1696,47 @@ document.addEventListener('input',e=>{ const i=e.target.dataset&&e.target.datase
 document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.mrc={cls:'',m:'',R:null,busy:false,msg:'',ed:{}}; return; }
   const b=e.target.closest('[data-mrc-c]'); if(!b) return; const t=document.getElementById('mrc-'+b.dataset.mrcC); if(!t) return;
   (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('복사했어요. 구피 코멘트 끝에 붙여 넣으세요.'),()=>{ t.focus(); t.select(); toast('글을 길게 눌러 복사해 주세요'); }); });
-{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+joCard()+mrcCard()+s0.call(V); }; }
+/* ===== 선생님: 방학 클리닉 기록 (사진 탭) =====
+   이미 한 클리닉만 적는다. 적은 학생에게만 학습 리포트에 한 줄이 나오고, 월간리포트 코멘트 초안에도 한 문장이 들어간다.
+   왜 불렀는지(점수, 등급)는 적지도 보이지도 않는다. report.html 의 CLN 과 문장이 같아야 한다. */
+const CLK=[['hw','남은 숙제 채우기'],['wrong','틀린 문제 다시 풀기'],['lesson','빠진 수업 채우기'],['test','시험 한 번 더 보기'],['ask','질문한 문제 풀기']];
+const CLN=(k,u)=>{ u=String(u||'').trim(); const q=u?`'${u}' `:'', d=u?`'${u}' 단원의 `:''; return {hw:`남은 ${q}숙제 문제를 함께 풀었습니다.`,wrong:`${d}틀렸던 문제를 함께 다시 풀어 보았습니다.`,lesson:`${q}수업 내용을 함께 채웠습니다.`,test:`${q}시험을 한 번 더 보며 배운 내용을 정리했습니다.`,ask:`${d}궁금했던 문제를 함께 풀어 보았습니다.`}[k]||''; };
+S.cl={cls:'',on:{},d:'',k:'hw',u:'',L:null,err:'',busy:false,all:false};
+async function clLoad(){ const K=S.cl; if(K.wait) return; K.wait=true; try{ [K.L]=await Promise.all([rest('clinics?select=id,student_id,held_on,kind,unit&order=held_on.desc,id.desc&limit=5000'),jnLoad()]); K.err=''; }catch(e){ K.L=[]; K.err='클리닉 기록을 불러오지 못했어요.'; } K.wait=false; render(true); }
+/* 월간리포트 코멘트에 들어갈 한 문장. 그 달에 한 클리닉이 없으면 빈 글 */
+function clMonth(L){ if(!L.length) return ''; const D=[...new Set(L.map(x=>x.held_on))], ks=CLK.map(k=>k[0]).filter(k=>L.some(x=>x.kind===k));
+  if(L.length===1) return `${mrDay(D[0])}에는 방학 클리닉에서 ${CLN(L[0].kind,L[0].unit)}`;
+  const A={hw:['남은 숙제 문제를@ 풀고','남은 숙제 문제를@ 풀었습니다.'],wrong:['틀렸던 문제를@ 다시 풀고','틀렸던 문제를@ 다시 풀어 보았습니다.'],lesson:['수업 내용을@ 채우고','수업 내용을@ 채웠습니다.'],test:['시험을@ 한 번 더 보고','시험을@ 한 번 더 보았습니다.'],ask:['궁금했던 문제를@ 풀고','궁금했던 문제를@ 풀어 보았습니다.']};
+  return `${D.length>1?`방학 클리닉에 ${D.length}번 나와,`:`${mrDay(D[0])} 방학 클리닉에서`} ${ks.map((k,i)=>A[k][i===ks.length-1?1:0].replace('@',i?'':' 함께')).join(' ')}`; }
+function clnCard(){ const K=S.cl; if(!K.L){ clLoad(); return '<div class="card" id="cln"><h2>방학 클리닉 기록</h2><p class="sub">불러오는 중…</p></div>'; }
+  const now=ymd(new Date()); if(!K.d) K.d=now; const C=acCls(), L=K.cls?acStu(K.cls):[], n=L.filter(s=>K.on[s.student_id]).length, ss='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box';
+  const nm=id=>(S.stuMap[id]||{}).name||'', R=K.L.filter(x=>nm(x.student_id)), show=K.all?R:R.slice(0,8), kn=k=>(CLK.find(x=>x[0]===k)||[])[1]||'';
+  return `<div class="card" id="cln"><h2>방학 클리닉 기록</h2><p class="sub">클리닉을 <b>마친 뒤에</b> 적으세요. 적은 학생의 학습 리포트에만 한 줄이 나오고, 학생과 학부모가 볼 수 있어요.</p>
+    ${K.err?`<p class="err">${esc(K.err)}</p>`:''}
+    <div style="display:flex;gap:8px"><label class="fld" for="cln-cls" style="flex:1;min-width:0">반<select id="cln-cls" style="${ss}"><option value="">반 고르기</option>${C.map(c=>`<option${c===K.cls?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="fld" for="cln-d" style="flex:1;min-width:0">한 날<input type="date" id="cln-d" value="${esc(K.d)}" max="${now}" style="${ss}"></label></div>
+    ${K.cls?`<fieldset style="border:0;padding:0;margin:0;min-width:0"><legend class="t" style="padding:0;margin-bottom:6px">나온 학생</legend><div style="display:flex;flex-wrap:wrap;gap:8px">${L.map(s=>`<label style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px"><input type="checkbox" data-cln-s="${esc(s.student_id)}"${K.on[s.student_id]?' checked':''} style="width:20px;height:20px">${esc(s.name)}</label>`).join('')}</div></fieldset>`:''}
+    <label class="fld" for="cln-k">한 일<select id="cln-k" style="${ss}">${CLK.map(k=>`<option value="${k[0]}"${k[0]===K.k?' selected':''}>${k[1]}</option>`).join('')}</select></label>
+    <label class="fld" for="cln-u">단원 (안 적어도 돼요)<input id="cln-u" maxlength="30" value="${esc(K.u)}" placeholder="예: 로그" autocomplete="off" style="${ss}"></label>
+    <p class="note" id="cln-pv">리포트에 나올 글: 방학 클리닉에서 ${esc(CLN(K.k,K.u))}</p>
+    <button class="btn" type="button" data-cln="save"${K.busy||!n?' disabled':''}>${K.busy?'저장하는 중…':n?`${n}명 저장`:'나온 학생을 골라 주세요'}</button>
+    ${R.length?`<div>${show.map(x=>`<div class="item" style="display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><div style="flex:1;min-width:0"><b>${esc(nm(x.student_id))}</b> <span class="sub">${md(x.held_on)} · ${esc(kn(x.kind))}${x.unit?' · '+esc(x.unit):''}</span></div><button class="btn ghost" type="button" data-cln-x="${x.id}" aria-label="${esc(nm(x.student_id))} ${md(x.held_on)} 기록 지우기" style="flex:none;width:auto;min-height:44px">지우기</button></div>`).join('')}</div>${R.length>8&&!K.all?`<button class="btn ghost" type="button" data-cln="all">이전 기록 ${R.length-8}개 더 보기</button>`:''}`:'<p class="sub">아직 적은 클리닉이 없어요.</p>'}</div>`; }
+const clPv=()=>{ const p=document.getElementById('cln-pv'); if(p) p.textContent='리포트에 나올 글: 방학 클리닉에서 '+CLN(S.cl.k,S.cl.u); };
+document.addEventListener('change',e=>{ const t=e.target, K=S.cl; if(t.id==='cln-cls'){ K.cls=t.value; K.on={}; render(true); } else if(t.id==='cln-d') K.d=t.value; else if(t.id==='cln-k'){ K.k=t.value; clPv(); } else if(t.dataset&&t.dataset.clnS){ K.on[t.dataset.clnS]=t.checked; render(true); } });
+document.addEventListener('input',e=>{ if(e.target.id==='cln-u'){ S.cl.u=e.target.value; clPv(); } });
+document.addEventListener('click',async e=>{ if(e.target.closest('[data-rm="logout"]')){ S.cl={cls:'',on:{},d:'',k:'hw',u:'',L:null,err:'',busy:false,all:false}; return; }
+  const K=S.cl, b=e.target.closest('[data-cln]'), x=e.target.closest('[data-cln-x]');
+  if(b&&b.dataset.cln==='all'){ K.all=true; return render(true); }
+  if(b&&b.dataset.cln==='save'){ if(K.busy) return; const now=ymd(new Date()), ids=acStu(K.cls).filter(s=>K.on[s.student_id]).map(s=>s.student_id); if(!ids.length) return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(K.d)||K.d>now) return toast('이미 한 날짜만 적을 수 있어요');
+    const early=ids.filter(i=>jnBefore(i,K.d)); if(early.length) return toast('합류 전 날짜예요. 날짜를 확인해 주세요');
+    const have=ids.filter(i=>K.L.some(r=>r.student_id===i&&r.held_on===K.d&&r.kind===K.k)), add=ids.filter(i=>!have.includes(i)); if(!add.length) return toast('같은 날 같은 기록이 이미 있어요');
+    K.busy=true; render(true);
+    try{ await rest('clinics',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(add.map(i=>({student_id:i,held_on:K.d,kind:K.k,unit:K.u.trim()||null})))}); K.on={}; K.busy=false; toast(`${add.length}명 저장했어요${have.length?` (이미 있던 ${have.length}명은 그대로)`:''}`); await clLoad(); if(S.mrc.cls&&S.mrc.m) mrLoad(); }
+    catch(_){ K.busy=false; toast('저장하지 못했어요. 다시 눌러 주세요'); render(true); } return; }
+  if(x){ const r=(K.L||[]).find(r=>String(r.id)===x.dataset.clnX); if(!r||!confirm(`${(S.stuMap[r.student_id]||{}).name} 학생의 ${md(r.held_on)} 클리닉 기록을 지울까요? 리포트에서도 사라져요.`)) return;
+    try{ await rest('clinics?id=eq.'+r.id,{method:'DELETE'}); toast('지웠어요'); await clLoad(); if(S.mrc.cls&&S.mrc.m) mrLoad(); }catch(_){ toast('지우지 못했어요. 다시 눌러 주세요'); } } });
+{ const s0=V['t-sub']; V['t-sub']=function(){ return grdCard()+akaCard()+acgCard()+joCard()+clnCard()+mrcCard()+s0.call(V); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
 async function grdLoad(){ const {sid,d}=S.grd; if(!sid||!d) return;

@@ -118,13 +118,14 @@ async function login(){
 async function load(st){
   const id=encodeURIComponent(st.student_id), cls=encodeURIComponent(st.class_id||''), mine='student_id=eq.'+id;
   const opt=p=>rest(p).catch(e=>{ if(e.message==='login') throw e; return null; });
-  const [plan,rates,tests,qs,grades,items]=await Promise.all([
+  const [plan,rates,tests,qs,grades,items,clinics]=await Promise.all([
     rest(`homework_plan?select=hw_date,round,content&class_id=eq.${cls}&order=hw_date`),
     rest(`homework_rates?select=hw_date,rate,absent&${mine}&order=hw_date`),
     rest(`tests?select=test_date,test_name,score,max_score,wrong_items&${mine}&order=test_date`),
     opt(`questions?select=q_date,hw_round,item_no,stuck_at,answered&${mine}&order=q_date.desc`),
     opt(`homework_grades?select=hw_date,marks&${mine}`),
-    opt('exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000')
+    opt('exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000'),
+    opt(`clinics?select=held_on,kind,unit&${mine}&order=held_on`)
   ]);
   const avg={};
   if(ROLE==='teacher'){
@@ -137,8 +138,11 @@ async function load(st){
     const a=await rest('rpc/class_test_avg',{method:'POST',body:'{}'}).catch(()=>[]);
     a.forEach(x=>{ avg[x.test_date+'|'+x.test_name]={v:Math.round(x.avg_pct),n:x.n}; });
   }
-  return {plan,rates,tests,qs:qs||[],grades:grades||[],items:items||[],avg};
+  return {plan,rates,tests,qs:qs||[],grades:grades||[],items:items||[],clinics:clinics||[],avg};
 }
+
+/* ----- 방학 클리닉: 선생님이 마친 뒤 적은 것만. 문장은 index.html 의 CLN 과 같게 둔다 ----- */
+const CLN=(k,u)=>{ u=String(u||'').trim(); const q=u?`'${u}' `:'', d=u?`'${u}' 단원의 `:''; return {hw:`남은 ${q}숙제 문제를 함께 풀었습니다.`,wrong:`${d}틀렸던 문제를 함께 다시 풀어 보았습니다.`,lesson:`${q}수업 내용을 함께 채웠습니다.`,test:`${q}시험을 한 번 더 보며 배운 내용을 정리했습니다.`,ask:`${d}궁금했던 문제를 함께 풀어 보았습니다.`}[k]||''; };
 
 /* ----- 리포트 화면 ----- */
 function report(st,d){
@@ -166,6 +170,9 @@ function report(st,d){
 
   const qRow=q=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc([q.hw_round,q.item_no?q.item_no+'번':''].filter(Boolean).join(' · ')||'질문')}</b><p class="sub">${q.q_date?esc(day(q.q_date))+' · ':''}${esc(q.stuck_at||'')}</p></div><span class="tag${q.answered?' up':''}">${q.answered?'답변 완료':'답변 전'}</span></div>`;
 
+  const C=(d.clinics||[]).filter(c=>CLN(c.kind,c.unit)).slice().reverse();
+  const cRow=c=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(day(c.held_on))}</b><p>방학 클리닉에서 ${esc(CLN(c.kind,c.unit))}</p></div></div>`;
+
   const list=(L,row,first)=>L.slice(0,first).map(row).join('')+(L.length>first?`<details><summary>이전 기록 ${L.length-first}개 더 보기</summary>${L.slice(first).map(row).join('')}</details>`:'');
 
   return `<header><div class="in"><p>수학RM 학습 리포트 · 구주이배 잠실본원 김철영T</p><h1>${esc(st.name)}</h1>
@@ -175,6 +182,7 @@ function report(st,d){
     <section class="card"><h2>숙제</h2><p class="sub">완료율은 전체 문항 중 푼 문항의 비율입니다.</p>
       ${H.length?list(H,hRow,5):'<div class="empty">아직 기록된 숙제가 없습니다.</div>'}
       ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}</section>
+    ${C.length?`<section class="card"><h2>방학 클리닉</h2><p class="sub">수업 시간 밖에 숙제와 배운 내용을 한 번 더 챙기는 시간입니다.</p>${list(C,cRow,3)}</section>`:''}
     <section class="card"><h2>시험 성적</h2><p class="sub">학원 시험 점수는 100점 만점으로 바꿔 보여 줍니다.</p>
       ${T.length?list(T,tRow,5):'<div class="empty">아직 기록된 시험이 없습니다.</div>'}</section>
     <section class="card"><h2>틀린 문제</h2>
