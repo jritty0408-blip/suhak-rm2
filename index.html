@@ -288,8 +288,10 @@ const TABS = { student:[['home','홈'],['hw','숙제'],['wrong','오답'],['grad
                teacher:[['t-sub','숙제'],['t-exam','시험'],['t-stu','학생'],['t-rep','리포트'],['video','영상·자료']] };
 /* 선생님 화면: 아래 탭은 다섯 묶음이고, 묶음 안의 화면은 머리줄 밑 단추(#subs)로 고른다. 묶음의 첫 화면이 탭의 키다.
    새 선생님 화면은 아래 탭을 늘리지 말고 여기 맞는 묶음에 넣는다. */
-const TSUB={'t-exam':[['t-exam','시험 관리'],['t-sol','시험지 분석']],'t-stu':[['t-stu','명단·보충'],['t-view','영상 시청'],['t-push','알림'],['t-rp','캠프']],video:[['video','영상'],['concept','개념'],['school','내신']]};
-const TGRP=k=>Object.keys(TSUB).find(g=>TSUB[g].some(x=>x[0]===k))||k;
+const TSUB={'t-exam':[['t-exam','시험 관리'],['t-sol','시험지 분석']],'t-stu':[['t-stu','명단·보충'],['t-view','영상 시청'],['t-push','알림'],['t-rp','캠프'],['home','미리보기']],video:[['video','영상'],['concept','개념'],['school','내신']]};
+/* 학생 화면 미리보기: 홈·숙제·오답·성적 네 화면이 '미리보기' 단추 하나에 들어간다 */
+const PVK=[['home','홈'],['hw','숙제'],['wrong','오답'],['grade','성적']], PVT=k=>PVK.some(x=>x[0]===k)?'home':k;
+const TGRP=k=>Object.keys(TSUB).find(g=>TSUB[g].some(x=>x[0]===PVT(k)))||k;
 const $ = s => document.querySelector(s);
 const WHO = {};
 const FOCUS = {"w":0,"stu":{},"prob":{}};
@@ -421,7 +423,7 @@ const HWT=/*HWT*/{}/*/HWT*/;
 const HTL=()=>{ try{return JSON.parse(localStorage.getItem('rm_hwt_local')||'{}')}catch(_){return {}} };
 const HTSET=o=>{ try{localStorage.setItem('rm_hwt_local',JSON.stringify(o))}catch(_){} };
 const HTGET=(w,k)=>{ const L=HTL(); return ((L[w]||{})[k]!==undefined?L[w][k]:((HWT[w]||{})[k]||[])); };
-const HDK=()=>'rm_hwdone_'+((S.me&&(S.me.wkey||S.me.name))||'');
+const HDK=()=>'rm_hwdone_'+(S.role==='teacher'?'미리보기':(S.me&&(S.me.wkey||S.me.name))||'');
 const HDGET=()=>{ try{return JSON.parse(localStorage.getItem(HDK())||'{}')}catch(_){return {}} };
 const HDSET=o=>{ try{localStorage.setItem(HDK(),JSON.stringify(o))}catch(_){} };
 const HDM=v=>Array.isArray(v)?Object.fromEntries(v.map(x=>[x,'d'])):Object.assign({},v||{});
@@ -441,7 +443,7 @@ const HWPROG=c=>{ const t=ymd(new Date()), A=((WIN.hw||{})[c]||[]).filter(h=>h.d
       <button class="btn ghost" style="width:100%;margin-top:8px" data-hdall="${r.k}">표시 안 한 문제는 모두 맞음</button></details>`).join('')}
     <p class="note">맞음, 틀림, 틀린 후 고침은 푼 문제로 세고, 모름과 안 함은 남은 문제로 세요. 표시는 이 기기에 저장돼요. 밑줄이 있는 번호는 선생님이 확인한 문제예요.</p></div>`; };
 /* 카드만 다시 그려서 보던 위치를 그대로 둔다 */
-const hdDraw=b=>{ const card=b.closest('[data-hwprog]'); if(!card) return render(true); const open=[...card.querySelectorAll('details.hwp')].filter(x=>x.open).map(x=>x.dataset.hpo), y=window.scrollY, box=document.createElement('div'); box.innerHTML=HWPROG(S.me.wcls); const nc=box.firstElementChild; nc.querySelectorAll('details.hwp').forEach(x=>x.open=open.includes(x.dataset.hpo)); card.replaceWith(nc); window.scrollTo(0,y); };
+const hdDraw=b=>{ const card=b.closest('[data-hwprog]'); if(!card||S.role==='teacher') return render(true); const open=[...card.querySelectorAll('details.hwp')].filter(x=>x.open).map(x=>x.dataset.hpo), y=window.scrollY, box=document.createElement('div'); box.innerHTML=HWPROG(S.me.wcls); const nc=box.firstElementChild; nc.querySelectorAll('details.hwp').forEach(x=>x.open=open.includes(x.dataset.hpo)); card.replaceWith(nc); window.scrollTo(0,y); };
 (()=>{ const s=document.createElement('style'); s.textContent='.hpen{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.hpb{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:44px;background:var(--surface);color:var(--ink)}.hpb[aria-pressed=true]{border-width:2px;padding:5px 11px;font-weight:800;border-color:var(--ink)}.hdn.hm{min-width:52px;padding:7px 9px}.hm.m-o,.hpb.m-o[aria-pressed=true]{background:var(--right-soft);border-color:var(--right);color:var(--right-ink)}.hm.m-x,.hpb.m-x[aria-pressed=true]{background:var(--wrong-soft);border-color:var(--wrong);color:var(--wrong-ink)}.hm.m-t,.hpb.m-t[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.hm.m-q,.hpb.m-q[aria-pressed=true]{background:var(--ask-soft);border-color:var(--ask);color:var(--ask)}.hm.m-d{border-style:dashed;opacity:.7}.hm.tc{text-decoration:underline}'; document.head.appendChild(s); })();
 const HWTCARD=()=>{ const C=['Z','GA2','GC3'], c=S.htc||'GC3', t=ymd(new Date()), A=((WIN.hw||{})[c]||[]).filter(h=>h.d<=t).sort((x,y)=>y.n-x.n);
   const h=A.find(h=>h.n===S.htr)||A[0], ST=Object.keys(WIN.who).filter(k=>WIN.who[k]===c), L=HTL(), nch=Object.values(L).reduce((a,o)=>a+Object.keys(o).length,0);
@@ -944,7 +946,7 @@ function render(keep){
   document.querySelector('nav').hidden = out;
   const tb=(L,on)=>L.map(([k,n])=>`<button data-go="${k}" ${on===k?'aria-current="page"':''}>${n}</button>`).join(''), tg=S.role==='teacher'?TGRP(S.tab):S.tab, sb=S.role==='teacher'&&!out&&TSUB[tg];
   $('#tabs').innerHTML = tb(TABS[S.role],tg); $('#tabs').classList.toggle('tch',S.role==='teacher');
-  $('#subs').hidden=!sb; $('#subs').innerHTML=sb?tb(sb,S.tab):'';
+  $('#subs').hidden=!sb; $('#subs').innerHTML=sb?tb(sb,PVT(S.tab)):'';
   {const w=$('#who'); if(w) w.hidden=out;}
   {const w=$('#hrp'); if(w){ w.hidden=!(S.auth==='in'&&S.role==='teacher'); w.closest('header').classList.toggle('tch',!w.hidden); }}   /* 학습 리포트 버튼은 선생님에게만 */
   
@@ -974,7 +976,7 @@ document.addEventListener('click',e=>{
   if('hwtcopy' in d){ const L=HTL(), txt='수학RM 숙제 완료 기록 반영해줘\n'+JSON.stringify(L); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. Claude에게 붙여 넣어 보내 주세요.'),()=>{ prompt('아래 문구를 복사해 Claude에게 보내 주세요.',txt); }); return; }
   if(d.hpen){ S.hpen=d.hpen; return hdDraw(b); }
   if(d.hd){ const [k,gi,j]=d.hd.split('|'), D=HDGET(), M=HDM(D[k]), x=gi+'|'+j, pen=S.hpen||'o'; if(pen==='n'||M[x]===pen) delete M[x]; else M[x]=pen; D[k]=M; HDSET(D); S.hpo=k; return hdDraw(b); }
-  if(d.hdall){ const k=d.hdall, h=(WIN.hw[S.me.wcls]||[]).find(h=>S.me.wcls+'_'+h.n===k); if(!h) return; const D=HDGET(), M=HDM(D[k]); h.g.forEach((g,gi)=>g[2].forEach((n,j)=>{ const x=gi+'|'+j; if(!M[x]) M[x]='o'; })); D[k]=M; HDSET(D); S.hpo=k; return hdDraw(b); }
+  if(d.hdall){ const k=d.hdall, c=S.role==='teacher'?S.pvc:S.me.wcls, h=(WIN.hw[c]||[]).find(h=>c+'_'+h.n===k); if(!h) return; const D=HDGET(), M=HDM(D[k]); h.g.forEach((g,gi)=>g[2].forEach((n,j)=>{ const x=gi+'|'+j; if(!M[x]) M[x]='o'; })); D[k]=M; HDSET(D); S.hpo=k; return hdDraw(b); }
   if(d.hq){ const g=b.closest('.hwgr'); if(!g) return; const old=document.getElementById('olyp'), same=old&&old.dataset.k===d.hq&&g.contains(old); if(old) old.remove(); document.querySelectorAll('.oly.on').forEach(x=>x.classList.remove('on')); if(same) return; b.classList.add('on');
     const [r]=d.hq.split('|'), lab=r.replace('_',' ')+'회 숙제 · '+(g.querySelector('.row b')||{}).textContent+' '+b.textContent+'번'; g.insertAdjacentHTML('beforeend',HQBOX(d.hq,d.hk,lab)); HQFILL(d.hq); const el=document.getElementById('olyp'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); return; }
   if(d.oly){ const g=b.closest('.hwgr,.olyt'); if(!g||!OLYM[d.oly]) return; const old=document.getElementById('olyp'), same=old&&old.dataset.k===d.oly&&g.contains(old); if(old) old.remove(); document.querySelectorAll('.oly.on').forEach(x=>x.classList.remove('on')); if(same) return; b.classList.add('on'); g.insertAdjacentHTML('beforeend',OLYBOX(d.oly)); const el=document.getElementById('olyp'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); return; }
@@ -1232,8 +1234,9 @@ V.video=function(){ return `<h1>수업 영상</h1>`+LECCARD()+`<h2 style="margin
 /* ----- 선생님: 학생 화면 미리보기 (반·학교를 바꿔 가며) ----- */
 S.pvc='GC3'; S.pvs='정신여고';
 const pvMe=()=>({name:'미리보기',school:S.pvs,wkey:'',wcls:S.pvc,cls:S.pvc+' 정규반 · 겨울방학'});
-const PVBAR=()=>`<div class="card"><p class="eyebrow">선생님 미리보기 · 학생 화면 그대로 (사진 올리기는 학생 계정에서만)</p><div class="chips">${['Z','GA2','GC3'].map(c=>`<button class="chip" data-rm="pvc" data-arg="${c}" aria-pressed="${S.pvc===c}">${c}반</button>`).join('')}</div><div class="chips">${['정신여고','한대부고','영동일고','잠신고','배명고','건대부고'].map(c=>`<button class="chip" data-rm="pvs" data-arg="${c}" aria-pressed="${S.pvs===c}">${c}</button>`).join('')}</div></div>`;
-['home','hw','grade'].forEach(k=>{ const f=V[k]; V[k]=function(){ if(S.role!=='teacher') return f.call(V); const sv=S.me; S.me=pvMe(); try{ return PVBAR()+f.call(V); } finally{ S.me=sv; } }; });
+const PVBAR=()=>`<div class="card"><h2>학생 화면 미리보기</h2><p class="sub">아래는 학생에게 보이는 화면이에요. 학생별 기록과 사진 올리기는 학생 계정에서만 나와요.</p><div class="chips" role="group" aria-label="볼 화면">${PVK.map(([k,n])=>`<button class="chip" data-go="${k}" aria-pressed="${S.tab===k}">${n}</button>`).join('')}</div><div class="chips">${['Z','GA2','GC3'].map(c=>`<button class="chip" data-rm="pvc" data-arg="${c}" aria-pressed="${S.pvc===c}">${c}반</button>`).join('')}</div><div class="chips">${['정신여고','한대부고','영동일고','잠신고','배명고','건대부고'].map(c=>`<button class="chip" data-rm="pvs" data-arg="${c}" aria-pressed="${S.pvs===c}">${c}</button>`).join('')}</div></div>`;
+/* 미리보기 안의 로그아웃 단추는 선생님이 로그아웃되지 않게 눌리지 않게 한다 */
+['home','hw','wrong','grade'].forEach(k=>{ const f=V[k]; V[k]=function(){ if(S.role!=='teacher') return f.call(V); const sv=S.me; S.me=pvMe(); try{ return PVBAR()+f.call(V).replace(/<button class="btn ghost" data-rm="logout">/g,'<button class="btn ghost" disabled style="opacity:.5">'); } finally{ S.me=sv; } }; });
 
 /* ----- 이벤트 ----- */
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]'); if(b){ const a=b.dataset.rm, g=b.dataset.arg;
