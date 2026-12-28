@@ -42,6 +42,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px;border:1px soli
 button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:11px 16px;background:var(--green);color:#fff;cursor:pointer}
 button.ghost{background:var(--soft);color:var(--ink)}
 .tools{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.back{padding:12px 0 0}.back a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}.back+.card{margin-top:0}
 .err{color:var(--red);margin-top:10px;font-weight:700}
 @media print{
   body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -252,7 +253,7 @@ async function linkAction(a){
 }
 
 /* ----- 시작 ----- */
-const picker=()=>`<div class="wrap pick"><section class="card"><label>선생님 화면: 학생 선택<select id="pick"><option value="">학생을 골라 주세요</option>${STUDENTS.map(s=>`<option value="${esc(s.student_id)}"${s.student_id===PICK?' selected':''}>${esc(s.class_id||'')} · ${esc(s.name)}</option>`).join('')}</select></label>${linkBox()}</section></div>`;
+const picker=()=>`<div class="wrap pick"><p class="back"><a href="./">‹ 선생님 화면으로</a></p><section class="card"><label>선생님 화면: 학생 선택<select id="pick"><option value="">학생을 골라 주세요</option>${STUDENTS.map(s=>`<option value="${esc(s.student_id)}"${s.student_id===PICK?' selected':''}>${esc(s.class_id||'')} · ${esc(s.name)}</option>`).join('')}</select></label>${linkBox()}</section></div>`;
 /* 링크 칸만 다시 그린다 */
 function repick(){ const p=app.querySelector('.pick'); if(p) p.outerHTML=picker(); }
 async function show(st){
