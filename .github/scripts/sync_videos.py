@@ -11,6 +11,7 @@ import urllib.request
 PLAYLISTS = {  # 반: 재생목록 ID. 새 반이 생기면 한 줄 더한다.
     "GA2": "PLRGchZYwJ8Y0",
     "GC3": "PLEn0SJQuqWFQ",
+    "Z": "PLGOwZ_dErrHs",
 }
 UNIT_NAMES = {  # 파일 이름에 띄어쓰기 없이 들어간 단원명
     "지수와로그": "지수와 로그",
