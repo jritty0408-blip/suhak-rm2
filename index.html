@@ -2364,4 +2364,49 @@ document.addEventListener('change',e=>{ if(e.target.id==='pn-d'&&e.target.value)
 { const st=document.createElement('style'); st.textContent='.pnl{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:15px;line-height:1.55}.pne{color:var(--wrong-ink);background:var(--wrong-soft);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}.pnb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.pnd{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px}.pnd input{width:100%;min-height:46px;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0 8px}.pnh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.png{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.pnv{display:flex;gap:12px;align-items:flex-start;background:var(--sunk);border-radius:14px;padding:12px 14px;max-width:420px}.pnv img{border-radius:9px;flex:none}.pnv>div{min-width:0}.pnv b{font-size:15px}.pnv p{font-size:15px;line-height:1.5;overflow-wrap:anywhere}'; document.head.append(st); }
 </script>
 
+<script>
+/* ----- CORE 모의고사 1회 (대수): 시험란 카드, 문항별 손풀이(비공개 저장소)와 풀이 영상 ----- */
+(()=>{
+  const VID=/*core1-vid*/{"1":"PObcvMwt8P8","2":"YyUbpX691jY","3":"dbvliRdwFDM","4":"n1HnHneg0Sc","5":"MgYIJNDtG2E","6":"7nt7tL9RmGE","10":"QEuA84dIsuM","14":"8fYzEa-cBdk","19":"Md_1Kt5l0yg"}/*end*/;
+  const DAY={Z:'2026-12-28',GA2:'2026-12-29',GC3:'2026-12-30'}, N=22, NAME='CORE 모의고사 1회 (대수)';
+  const C={no:0,cls:'Z',url:{}};
+  const day=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`;
+  const cls=()=>S.role==='teacher'?C.cls:(S.me&&S.me.wcls);
+  const key=()=>cls()+'/core1/'+String(C.no).padStart(2,'0')+'.webp';
+  function panel(){
+    if(!C.no) return '';
+    const u=C.url[key()], v=VID[C.no];
+    return `<div class="xqh"><p class="t">${C.no}번</p>
+      <h2 style="margin-top:8px">풀이 영상</h2>${v?VPLAY({yt:v,src:''}):'<p class="sub">이 문항 영상은 아직 올리는 중이에요. 손풀이를 먼저 보세요.</p>'}
+      <h2 style="margin-top:12px">손풀이</h2>${u&&u.src?`<img src="${u.src}" alt="${C.no}번 손풀이" style="max-width:100%;height:auto;display:block;margin:0 auto;background:#fff;border-radius:8px">`:u&&u.err?`<p class="sub">손풀이를 불러오지 못했어요. 번호를 다시 눌러 주세요.</p>`:'<p class="sub">손풀이를 불러오는 중…</p>'}</div>`;
+  }
+  function inner(){
+    const t=S.role==='teacher';
+    return `<div class="row"><h2>${NAME}</h2><span class="chip">${N}문항</span></div>
+      <p class="sub">${t?Object.entries(DAY).map(([c,d])=>c+' '+day(d)).join(' · '):day(DAY[cls()])+' 수업 시험이에요. 먼저 스스로 푼 다음에 풀이를 보세요.'}</p>
+      ${t?`<div class="chips">${Object.keys(DAY).map(c=>`<button type="button" class="chip" data-c1c="${c}" aria-pressed="${C.cls===c}">${c} 화면</button>`).join('')}</div>`:''}
+      <p class="sub">번호를 누르면 풀이 영상과 손풀이가 나와요. 한 번 더 누르면 접혀요.</p>
+      <div class="hwn">${Array.from({length:N},(_,i)=>`<button type="button" class="num oly" data-c1="${i+1}" aria-pressed="${C.no===i+1}" aria-expanded="${C.no===i+1}" aria-label="${i+1}번 풀이">${i+1}</button>`).join('')}</div>${panel()}`;
+  }
+  { const st=document.createElement('style'); st.textContent='#core1 .num[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}'; document.head.appendChild(st); }
+  const card=()=>`<div class="card" id="core1">${inner()}</div>`;
+  const draw=()=>{ const el=document.getElementById('core1'); if(el) el.innerHTML=inner(); };
+  async function load(k){
+    if(C.url[k]&&C.url[k].src&&Date.now()-C.url[k].at<3000000) return;
+    delete C.url[k];
+    try{ const r=await fetch(SB_URL+'/storage/v1/object/sign/sonpuri/'+k,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
+      const j=r.ok?await r.json():null; C.url[k]=j&&j.signedURL?{src:SB_URL+'/storage/v1'+j.signedURL,at:Date.now()}:{err:1};
+    }catch(_){ C.url[k]={err:1}; }
+    draw();
+  }
+  document.addEventListener('click',e=>{
+    const c=e.target.closest('[data-c1c]'); if(c){ C.cls=c.dataset.c1c; draw(); if(C.no) load(key()); return; }
+    const b=e.target.closest('[data-c1]'); if(!b) return;
+    C.no=C.no===+b.dataset.c1?0:+b.dataset.c1; draw(); if(C.no) load(key());
+  });
+  const g=V.grade; V.grade=function(){ const h=g.call(V); if(!(S.me&&DAY[S.me.wcls])) return h;
+    const i=h.indexOf('<div class="stats">'); return i<0?card()+h:h.slice(0,i)+card()+h.slice(i); };
+  const x=V['t-exam']; V['t-exam']=function(){ const h=x.call(V), i=h.indexOf('<div class="card">'); return i<0?h+card():h.slice(0,i)+card()+h.slice(i); };
+})();
+</script>
 </body></html>
