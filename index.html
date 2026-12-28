@@ -1783,6 +1783,20 @@ function tfPhotos(html){ const un=S.tsubs.filter(x=>!x.checked).length, o=tfOpen
   return `<details class="card tfold" data-tfold="photo"${o?' open':''}><summary><h2>학생이 올린 숙제 사진</h2>${un?`<span class="chip a">확인 전 ${un}</span>`:''}</summary><div class="tfb">${html.replace(/<div><p class="eyebrow">학생이 올린 숙제 사진<\/p><h1>사진 확인<\/h1><\/div>/,'')}</div></details>`; }
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d.dataset||!d.dataset.tfold) return; d.open?tfOpen.add(d.dataset.tfold):tfOpen.delete(d.dataset.tfold); try{ localStorage.setItem('rm_tfold',JSON.stringify([...tfOpen])); }catch(_){} },true);
 { const st=document.createElement('style'); st.textContent='details.tfold{display:block}details.tfold>summary{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}details.tfold>summary::-webkit-details-marker{display:none}details.tfold>summary h2{flex:1;min-width:0}details.tfold>summary::after{content:"▾";color:var(--mute);font-size:18px;flex:none}details.tfold[open]>summary::after{content:"▴"}details.tfold>.tfb{display:flex;flex-direction:column;gap:12px;min-width:0;margin-top:14px}.tfb>.card{box-shadow:none}'; document.head.appendChild(st); }
+/*teacher-fold2*/
+/* 시청·분석·시험·영상 탭: 칸을 그대로 두고 제목을 눌러 접고 편다. 화면을 일부만 다시 그려도 다시 붙는다. */
+{ const TF=['t-view','t-sol','t-exam','video'];
+  const apply=()=>{ if(S.role!=='teacher'||!TF.includes(S.tab)) return;
+    document.querySelectorAll('#view .card').forEach(c=>{ if(c.matches('details')||c.parentElement.closest('.card')) return;
+      if(c.firstElementChild&&c.firstElementChild.matches('label.file')) c.insertAdjacentHTML('afterbegin','<h2>분석 파일 올리기</h2>');
+      const h=c.firstElementChild, t=h&&(h.matches('h2')?h:h.matches('.row')&&h.querySelector('h2,.t')); if(!t) return;
+      c.dataset.tk=S.tab+'|'+(t.tagName==='H2'?t:h).textContent.trim();
+      const o=tfOpen.has(c.dataset.tk); c.classList.add('tf2'); c.classList.toggle('tfo',o); h.classList.add('tf2h'); t.setAttribute('role','button'); t.setAttribute('tabindex','0'); t.setAttribute('aria-expanded',o); }); };
+  const flip=c=>{ const k=c.dataset.tk; tfOpen.has(k)?tfOpen.delete(k):tfOpen.add(k); try{ localStorage.setItem('rm_tfold',JSON.stringify([...tfOpen])); }catch(_){} apply(); };
+  document.addEventListener('click',e=>{ const h=e.target.closest('.card.tf2>.tf2h'); if(h&&!e.target.closest('button,a,input,select,label')) flip(h.parentElement); });
+  document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('.tf2h [role=button],[role=button].tf2h')){ e.preventDefault(); flip(e.target.closest('.card')); } });
+  const st=document.createElement('style'); st.textContent='.card.tf2>.tf2h{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}.card.tf2>.row.tf2h>:first-child{flex:1;min-width:0}.card.tf2>h2.tf2h{justify-content:space-between}.card.tf2>.tf2h::after{content:"▾";color:var(--mute);font-size:18px;flex:none}.card.tf2.tfo>.tf2h::after{content:"▴"}.card.tf2:not(.tfo)>:not(.tf2h){display:none!important}'; document.head.appendChild(st);
+  new MutationObserver(apply).observe(document.querySelector('#view'),{childList:true,subtree:true}); }
 { const s0=V['t-sub']; V['t-sub']=function(){ return [['grd',grdCard],['aka',akaCard],['acg',acgCard],['jo',joCard],['cln',clnCard],['mrc',mrcCard]].map(([k,f])=>tfWrap(k,f())).join('')+tfPhotos(s0.call(V)); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
