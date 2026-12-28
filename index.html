@@ -186,6 +186,12 @@ svg:not(mjx-container svg) text:not([font-size]):not([data-variant]){font-family
 nav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
 nav div{max-width:760px;margin:0 auto;display:flex}
 nav button{flex:1;min-width:0;padding:9px 2px 8px;font-size:12px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+#subs{background:var(--surface);border-bottom:1px solid var(--line);display:flex;justify-content:center;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+#subs[hidden]{display:none}
+#subs button{flex:0 1 160px;min-width:0;min-height:46px;padding:0 6px;font-size:14px;font-weight:700;color:var(--mute);white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
+#subs button[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+#subs button:active{background:var(--sunk);filter:none}
+#tabs.tch button{min-height:50px;justify-content:center;font-size:13px}
 nav button::before{content:"";width:22px;height:3px;border-radius:3px;background:transparent}
 nav button[aria-current="page"]{color:var(--accent)}
 nav button[aria-current="page"]::before{background:var(--accent)}
@@ -221,8 +227,9 @@ nav button[aria-current="page"]::before{background:var(--accent)}
   <div class="brand"><b>수학<i>RM</i></b><img class="tav" src="data:image/webp;base64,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" alt="김철영 선생님" width="34" height="34"><span>런닝메이트 Running Mate<br>김철영T</span></div>
   <div class="hrs"><a class="hrp" id="hrp" href="report.html" hidden>학습 리포트</a><div class="seg" id="who" hidden><button data-rm="logout">로그아웃</button></div></div>
 </div></header>
+<div id="subs" class="tnav" role="navigation" aria-label="이 탭 안의 화면" hidden></div>
 <main id="view"><div class="card" role="status" style="margin-top:6vh"><p class="t">불러오는 중이에요…</p><p class="sub">잠시만 기다려 주세요.</p></div></main>
-<nav hidden><div id="tabs"></div></nav>
+<nav hidden><div id="tabs" class="tnav"></div></nav>
 <div id="toast" hidden></div>
 <div id="zoom" hidden><p>아무 곳이나 누르면 닫힙니다</p><div id="zoom-body"></div></div>
 
@@ -278,7 +285,11 @@ const CONCEPT_HTML_A = "<details class=\"cs-unit\" id=\"cs-coord\"><summary><spa
 const CONCEPT_HTML = "<details class=\"cs-unit\" id=\"cs-set\"><summary><span class=\"cs-h\"><span class=\"no\">1</span>집합</span><span class=\"cs-p\">개념노트 3~15쪽</span></summary>\n<h3><span class=\"k\">①</span>집합과 원소, \\(\\in\\) 와 \\(\\subset\\)</h3>\n<ul>\n<li>집합: 대상이 <mark>분명히 정해지는</mark> 모임. \"키가 큰 사람\"은 ✕, \"가장 키가 큰 사람\"은 ○</li>\n<li>\\(a\\in A\\): \\(a\\) 자신이 \\(A\\) 의 중괄호 안에 <b>그대로</b> 있을 때</li>\n<li>\\(\\{a\\}\\subset A\\): 중괄호로 묶은 것의 원소 하나하나가 \\(A\\) 안에 있을 때</li>\n<li>공집합 \\(\\varnothing\\): 유한집합이고, 모든 집합의 부분집합이며, 모든 집합과 서로소</li>\n</ul>\n<div class=\"warn\"><b>주의</b> 원소가 집합인 경우, 예를 들어 \\(A=\\{1,\\{1,2\\}\\}\\) 이면 \\(\\{1,2\\}\\in A\\) 이고 \\(\\{\\{1,2\\}\\}\\subset A\\) 예요.</div>\n<h3><span class=\"k\">②</span>부분집합의 개수 \\((n(A)=n)\\)</h3>\n<div class=\"tbl\"><table>\n<tr><th>구하는 것</th><th>개수</th></tr>\n<tr><td>부분집합</td><td>\\(2^n\\)</td></tr>\n<tr><td>진부분집합 (자기 자신 1개 제외)</td><td>\\(2^n-1\\)</td></tr>\n<tr><td>특정 원소 \\(k\\) 개를 포함(또는 제외)</td><td>\\(2^{n-k}\\)</td></tr>\n<tr><td>특정 원소 \\(k\\) 개 중 적어도 하나 포함</td><td>\\(2^n-2^{n-k}\\)</td></tr>\n</table></div>\n<div class=\"tip\"><b>팁</b> \"적어도 하나\"는 <b>하나도 없는 경우</b>(여집합)를 빼서 구해요.</div>\n<h3><span class=\"k\">③</span>집합의 연산</h3>\n<div class=\"f\">\n<p>\\(A-B=A\\cap B^C\\), \\(\\quad (A^C)^C=A\\), \\(\\quad A\\cup A^C=U,\\ A\\cap A^C=\\varnothing\\)</p>\n<p>드모르간: \\((A\\cup B)^C=A^C\\cap B^C,\\quad (A\\cap B)^C=A^C\\cup B^C\\)</p>\n<p>흡수법칙: \\(A\\cup(A\\cap B)=A,\\quad A\\cap(A\\cup B)=A\\)</p>\n</div>\n<ul>\n<li>괄호 안과 밖의 기호가 <b>같으면 결합법칙</b>, <b>다르면 분배법칙</b></li>\n<li>\\(A\\cup B=A\\) ⇔ \\(B\\subset A\\), \\(\\quad A\\cap B=A\\) ⇔ \\(A\\subset B\\), \\(\\quad A-B=\\varnothing\\) ⇔ \\(A\\subset B\\)</li>\n</ul>\n<h3><span class=\"k\">④</span>대칭차집합 \\(A\\triangle B=(A-B)\\cup(B-A)\\)</h3>\n<ul>\n<li>\"차·합·차, 합·차·교\": \\(A\\triangle B=(A\\cup B)-(A\\cap B)\\)</li>\n<li>교환·결합법칙 성립, \\(A\\triangle\\varnothing=A,\\ A\\triangle A=\\varnothing,\\ A\\triangle U=A^C\\)</li>\n<li>\\(A\\triangle B=A\\triangle C\\) ⇔ \\(B=C\\)</li>\n</ul>\n<h3><span class=\"k\">⑤</span>배수·약수의 집합</h3>\n<div class=\"f\">\n<p>\\(A_m\\) = \\(m\\) 의 배수의 집합일 때 \\(\\ A_m\\cap A_n=A_{\\text{최소공배수}}\\)</p>\n<p>\\(A_k\\subset A_m\\cap A_n\\) ⇒ \\(k\\) 는 최소공배수의 배수 &nbsp;/&nbsp; \\(A_m\\cup A_n\\subset A_k\\) ⇒ \\(k\\) 는 최대공약수의 약수</p>\n</div>\n<h3><span class=\"k\">⑥</span>원소의 개수</h3>\n<div class=\"f\">\n<p>\\(n(A\\cup B)=n(A)+n(B)-n(A\\cap B)\\)</p>\n<p>\\(n(A\\cup B\\cup C)=n(A)+n(B)+n(C)-n(A\\cap B)-n(B\\cap C)-n(C\\cap A)+n(A\\cap B\\cap C)\\)</p>\n<p>\\(n(A-B)=n(A)-n(A\\cap B)\\)</p>\n</div>\n<div class=\"tip\"><b>최대·최소</b> \\(n(A\\cap B)\\) 는 <b>\\(B\\subset A\\) 일 때 최대</b>(작은 쪽 개수), <b>\\(A\\cup B=U\\) 일 때 최소</b>: \\(\\ n(A)+n(B)-n(U)\\le n(A\\cap B)\\le \\min\\{n(A),n(B)\\}\\)</div>\n</details>\n<details class=\"cs-unit\" id=\"cs-prop\"><summary><span class=\"cs-h\"><span class=\"no\">2</span>명제 &amp; 절대부등식</span><span class=\"cs-p\">개념노트 16~28쪽</span></summary>\n<h3><span class=\"k\">①</span>명제와 진리집합</h3>\n<ul>\n<li>명제: 참·거짓을 판별할 수 있는 문장. 조건: 변수 값에 따라 참·거짓이 정해지는 문장</li>\n<li>\\(p\\to q\\) 가 참 ⇔ \\(P\\subset Q\\). 반례는 \\(P\\cap Q^C=P-Q\\) 에 있는 원소</li>\n</ul>\n<h3><span class=\"k\">②</span>부정</h3>\n<div class=\"tbl\"><table>\n<tr><th>조건</th><th>부정</th></tr>\n<tr><td>그리고(이고)</td><td>또는(이거나)</td></tr>\n<tr><td>\\(x&lt;a\\) (미만)</td><td>\\(x\\ge a\\) (이상)</td></tr>\n<tr><td>모든(임의의)</td><td>어떤</td></tr>\n<tr><td>적어도 하나는 ~이다</td><td>모두 ~이 아니다</td></tr>\n<tr><td>\\(a=b=c\\)</td><td>\\(a\\ne b\\) 또는 \\(b\\ne c\\) 또는 \\(c\\ne a\\)</td></tr>\n</table></div>\n<div class=\"tip\"><b>'모든'과 '어떤'</b> '모든'은 \\(P=U\\) 일 때만 참, '어떤'은 \\(P\\ne\\varnothing\\) 이면 참. 부정은 '모든 ↔ 어떤'을 바꾸고 뒤의 조건도 부정해요.</div>\n<h3><span class=\"k\">③</span>역과 대우, 삼단논법</h3>\n<ul>\n<li>역: 가정과 결론을 바꿈. 대우: <b>둘 다 부정하고</b> 바꿈</li>\n<li><mark>명제와 대우는 참·거짓이 같다.</mark> 역은 따로 확인</li>\n<li>\"반드시 참인 것은?\" 조건이 1개면 대우, 2개 이상이면 삼단논법이나 대우</li>\n<li>\\(p\\Rightarrow q,\\ q\\Rightarrow r\\) 이면 \\(p\\Rightarrow r\\), 대우까지 참인 명제가 4개 더 생겨요</li>\n</ul>\n<h3><span class=\"k\">④</span>필요조건·충분조건</h3>\n<div class=\"f\"><p>\\(p\\Rightarrow q\\ (P\\subset Q)\\) 일 때 \\(p\\) 는 \\(q\\) 이기 위한 <b>충분조건</b>, \\(q\\) 는 \\(p\\) 이기 위한 <b>필요조건</b></p></div>\n<div class=\"tip\"><b>외우는 법</b> 주어를 찾고, 화살표를 <b>받으니 피(필요)</b>가 나고, <b>쏘니 총(충분)</b>분하다.</div>\n<ul>\n<li>\\(P=Q\\) 이면 필요충분조건(동치). 부등식 조건은 수직선에 그려 포함 관계로 판단</li>\n<li>'실수'라는 말이 있는지 꼭 확인: 예) \\(a^2+b^2=0\\) ⇔ \\(a=b=0\\) 은 실수일 때만</li>\n</ul>\n<h3><span class=\"k\">⑤</span>증명법</h3>\n<ul>\n<li><b>대우법</b>: \\(\\sim q\\to\\sim p\\) 를 보여 \\(p\\to q\\) 를 증명 (예: \\(n^2\\) 이 짝수면 \\(n\\) 도 짝수)</li>\n<li><b>귀류법</b>: 결론을 부정해 모순을 끌어냄 (예: \\(\\sqrt2\\) 는 무리수, 서로소 가정에 모순)</li>\n</ul>\n<h3><span class=\"k\">⑥</span>절대부등식과 대소 비교</h3>\n<ul>\n<li>대소 비교 3가지: <b>빼 보기</b>, 둘 다 양수면 <b>제곱해서 빼 보기</b>, 지수가 있으면 <b>나눠 보기</b></li>\n<li>\\(a^2\\pm ab+b^2\\ge0\\), \\(\\ a^2+b^2+c^2\\ge ab+bc+ca\\), \\(\\ |a|+|b|\\ge|a+b|\\)</li>\n<li>모든 실수 \\(x\\) 에서 \\(ax^2+bx+c&gt;0\\) ⇔ \\(a&gt;0,\\ D&lt;0\\)</li>\n</ul>\n<h3><span class=\"k\">⑦</span>산술평균과 기하평균 \\((a,b&gt;0)\\)</h3>\n<div class=\"f\"><p>\\(\\dfrac{a+b}{2}\\ge\\sqrt{ab}\\) &nbsp; (등호는 \\(a=b\\) 일 때)</p></div>\n<ul>\n<li><mark>합이 일정하면 곱의 최댓값, 곱이 일정하면 합의 최솟값</mark></li>\n<li>자주 나오는 꼴: \\(x+\\dfrac{k}{x}\\), \\(\\ (a+b)\\left(\\dfrac1a+\\dfrac1b\\right)\\), 분수식은 분모를 한 덩어리로 치환</li>\n</ul>\n<div class=\"warn\"><b>주의</b> 등호 조건이 실제로 성립하는지 반드시 확인. 산술·기하평균을 두 번 쓰면 등호가 동시에 안 될 수 있어요.</div>\n<h3><span class=\"k\">⑧</span>코시-슈바르츠 부등식 (실수)</h3>\n<div class=\"f\"><p>\\((a^2+b^2)(x^2+y^2)\\ge(ax+by)^2\\) &nbsp; (등호는 \\(\\dfrac xa=\\dfrac yb\\))</p></div>\n<p>제곱의 합이 주어지고 일차식의 범위를 구할 때, 또는 그 반대일 때 써요.</p>\n</details>\n<details class=\"cs-unit\" id=\"cs-func\"><summary><span class=\"cs-h\"><span class=\"no\">3</span>함수 · 합성함수 · 역함수</span><span class=\"cs-p\">개념노트 29~49쪽</span></summary>\n<h3><span class=\"k\">①</span>함수의 뜻</h3>\n<ul>\n<li>\\(X\\) 의 <b>모든 원소</b>에 \\(Y\\) 의 원소가 <b>하나씩</b> 대응 (화살표가 빠짐없이 하나씩)</li>\n<li>정의역 \\(X\\), 공역 \\(Y\\), 치역 \\(f(X)\\subset Y\\). 그래프는 세로선과 한 점씩 만나면 함수</li>\n<li>두 함수가 같다 ⇔ 정의역이 같고 모든 함숫값이 같다</li>\n</ul>\n<h3><span class=\"k\">②</span>여러 가지 함수</h3>\n<div class=\"tbl\"><table>\n<tr><th>함수</th><th>조건</th></tr>\n<tr><td>일대일함수</td><td>\\(x_1\\ne x_2\\) ⇒ \\(f(x_1)\\ne f(x_2)\\) (가로선과도 한 점씩)</td></tr>\n<tr><td>일대일대응</td><td>일대일함수 + <b>치역 = 공역</b> → 역함수 존재</td></tr>\n<tr><td>항등함수</td><td>\\(I(x)=x\\)</td></tr>\n<tr><td>상수함수</td><td>\\(f(x)=c\\) (치역의 원소 1개)</td></tr>\n</table></div>\n<div class=\"tip\"><b>구간별로 정의된 일대일대응</b> 각 구간에서 증가(또는 감소) 방향이 같고, <b>경계에서 값이 이어져야</b> 치역이 공역을 채워요.</div>\n<h3><span class=\"k\">③</span>함수의 개수 \\((n(X)=m,\\ n(Y)=n)\\)</h3>\n<div class=\"f\">\n<p>함수 \\(n^m\\) &nbsp;/&nbsp; 일대일함수 \\({}_n\\mathrm P_m\\) &nbsp;/&nbsp; 일대일대응 \\(n!\\ (m=n)\\) &nbsp;/&nbsp; 상수함수 \\(n\\)</p>\n<p>\\(x_1&lt;x_2\\) 이면 \\(f(x_1)&lt;f(x_2)\\) 인 함수 \\({}_n\\mathrm C_m\\)</p>\n</div>\n<h3><span class=\"k\">④</span>절댓값 그래프</h3>\n<ul>\n<li>\\(y=f(|x|)\\): \\(y\\) 축 오른쪽을 그리고 왼쪽으로 대칭</li>\n<li>\\(y=|f(x)|\\): \\(x\\) 축 아래를 위로 꺾어 올림</li>\n<li>\\(|y|=f(x)\\): \\(x\\) 축 위쪽을 그리고 아래로 대칭 / \\(|y|=f(|x|)\\): 제1사분면을 그리고 네 방향으로 대칭</li>\n<li>\\(|x-a|+|x-b|+\\cdots\\) 꼴: 개수가 홀수면 <b>가운데 점</b>, 짝수면 <b>가운데 구간</b>에서 최소</li>\n</ul>\n<h3><span class=\"k\">⑤</span>합성함수</h3>\n<div class=\"f\"><p>\\((g\\circ f)(x)=g(f(x))\\): \\(f\\) 를 먼저, \\(g\\) 를 나중에 &nbsp; (조건: \\(f\\) 의 치역 \\(\\subset\\) \\(g\\) 의 정의역)</p>\n<p>\\(g\\circ f\\ne f\\circ g\\) (교환법칙 ✕), \\(\\ h\\circ(g\\circ f)=(h\\circ g)\\circ f\\) (결합법칙 ○)</p></div>\n<ul>\n<li><b>주기성</b>: \\(f^1,f^2,f^3,\\dots\\) 을 나열해 반복을 찾고 지수를 주기로 나눈 나머지 사용</li>\n<li><b>그래프 그리기</b>: 식을 구간별로 구하거나 화살표법(\\(f\\) 값이 바뀌는 점 기준)</li>\n<li><b>\\(f(f(x))=k\\)</b>: \\(f(x)=t\\) 로 치환해 \\(f(t)=k\\) 를 먼저 풀고, 각 \\(t\\) 에 대해 \\(f(x)=t\\) 를 다시 풂</li>\n<li>\\(f\\circ f=I\\) (\\(f=f^{-1}\\)) 의 개수: 자기 자신 또는 두 원소끼리 맞바꿈. \\(f\\circ f\\circ f=I\\): 자기 자신 또는 세 원소 순환</li>\n</ul>\n<h3><span class=\"k\">⑥</span>역함수</h3>\n<ul>\n<li>존재 조건: <b>일대일대응</b></li>\n<li>구하는 법: ① 일대일대응 확인 ② \\(x,y\\) 바꾸기 ③ \\(y=\\cdots\\) 로 정리. <mark>역함수의 정의역 = 원래 함수의 치역</mark></li>\n<li>\\(f(a)=b\\) ⇔ \\(f^{-1}(b)=a\\), \\(\\ (f^{-1})^{-1}=f\\), \\(\\ (g\\circ f)^{-1}=f^{-1}\\circ g^{-1}\\)</li>\n<li>\\(y=f^{-1}(x)\\) 의 그래프는 \\(y=f(x)\\) 를 직선 \\(y=x\\) 에 대칭</li>\n</ul>\n<div class=\"tip\"><b>교점</b> <b>증가함수</b>이면 \\(y=f(x)\\) 와 \\(y=f^{-1}(x)\\) 의 교점은 \\(y=x\\) 위에 있으므로 \\(f(x)=x\\) 를 풀면 돼요. 감소함수는 \\(y=x\\) 밖의 교점이 더 있을 수 있어요. 둘러싸인 넓이는 \\(y=f(x)\\) 와 \\(y=x\\) 사이 넓이의 2배.</div>\n</details>\n<details class=\"cs-unit\" id=\"cs-rat\"><summary><span class=\"cs-h\"><span class=\"no\">4</span>유리함수</span><span class=\"cs-p\">개념노트 50~60쪽</span></summary>\n<h3><span class=\"k\">①</span>유리식 계산</h3>\n<ul>\n<li>덧셈·뺄셈은 통분, 곱셈은 분자끼리·분모끼리, 나눗셈은 역수를 곱함</li>\n<li>특수 처리: 분리형(가분수 → 대분수), 결합형(둘씩 짝짓기), 치환형</li>\n<li>부분분수: \\(\\dfrac{1}{AB}=\\dfrac{1}{B-A}\\left(\\dfrac1A-\\dfrac1B\\right)\\) (작은 것을 앞에)</li>\n<li>\\(x+\\dfrac1x=k\\) 이면 \\(x^2+\\dfrac1{x^2}=k^2-2,\\ \\ x^3+\\dfrac1{x^3}=k^3-3k\\)</li>\n<li>비례식 \\(\\dfrac ab=\\dfrac cd=k\\) 로 놓고 대입. 가비의 리를 쓸 때 분모 합이 0인 경우를 따로 확인</li>\n</ul>\n<h3><span class=\"k\">②</span>\\(y=\\dfrac kx\\ (k\\ne0)\\) 의 그래프</h3>\n<ul>\n<li>점근선은 \\(x\\) 축, \\(y\\) 축. \\(k&gt;0\\) 이면 제1·3사분면, \\(k&lt;0\\) 이면 제2·4사분면</li>\n<li>원점 대칭, 직선 \\(y=\\pm x\\) 에 대칭. \\(|k|\\) 가 클수록 원점에서 멀어짐</li>\n<li>곡선 위의 점과 두 점근선으로 만든 직사각형의 넓이는 항상 \\(|k|\\)</li>\n</ul>\n<h3><span class=\"k\">③</span>\\(y=\\dfrac{k}{x-p}+q\\)</h3>\n<div class=\"f\"><p>점근선 \\(x=p,\\ y=q\\), 대칭점 \\((p,q)\\), 대칭축 \\(y=\\pm(x-p)+q\\)</p>\n<p>\\(y=\\dfrac{ax+b}{cx+d}\\): 점근선 \\(x=-\\dfrac dc\\) (분모 = 0), \\(\\ y=\\dfrac ac\\) (\\(x\\) 계수의 비)</p></div>\n<div class=\"tip\"><b>그래프 순서</b> ① 점근선 ② 절편(\\(x\\) 절편: 분자 = 0, \\(y\\) 절편: 상수항의 비) → 몇 사분면을 지나는지 결정</div>\n<h3><span class=\"k\">④</span>역함수와 이동</h3>\n<ul>\n<li>\\(y=\\dfrac{ax+b}{cx+d}\\) 의 역함수는 \\(y=\\dfrac{-dx+b}{cx-a}\\) (\\(a,d\\) 의 위치와 부호를 바꿈)</li>\n<li>\\(f=f^{-1}\\) ⇔ \\(d=-a\\) (점근선의 교점이 \\(y=x\\) 위)</li>\n<li>평행이동으로 겹침 ⇔ \\(\\dfrac{k}{x-p}+q\\) 꼴에서 \\(k\\) 가 같음. 대칭이동까지 허용하면 \\(|k|\\) 가 같음</li>\n</ul>\n<div class=\"tip\"><b>자주 쓰는 도구</b> 곡선 위의 점과 점근선 사이 거리의 합 → 산술·기하평균. 직선과의 위치 관계 → 그래프를 먼저 그리고 직선이 지나는 정점을 찾기. 점근선 교점에 대한 점대칭 활용.</div>\n</details>\n<details class=\"cs-unit\" id=\"cs-irr\"><summary><span class=\"cs-h\"><span class=\"no\">4</span>무리함수</span><span class=\"cs-p\">개념노트 61~68쪽</span></summary>\n<h3><span class=\"k\">①</span>무리식</h3>\n<ul>\n<li>무리식이 실수가 되려면 <b>근호 안 \\(\\ge0\\)</b>, 분모에 있으면 \\(&gt;0\\)</li>\n<li>\\(\\sqrt{a^2}=|a|\\). \\(a&lt;0,\\ b&lt;0\\) 이면 \\(\\sqrt a\\sqrt b=-\\sqrt{ab}\\), \\(\\ a&gt;0,\\ b&lt;0\\) 이면 \\(\\dfrac{\\sqrt a}{\\sqrt b}=-\\sqrt{\\dfrac ab}\\)</li>\n<li>분모의 유리화: 켤레식 \\(\\sqrt a\\pm\\sqrt b\\) 를 곱함</li>\n</ul>\n<h3><span class=\"k\">②</span>\\(y=\\pm\\sqrt{\\pm ax}\\) 의 그래프 \\((a&gt;0)\\)</h3>\n<ul>\n<li><b>근호 밖</b>이 \\(+\\) 면 \\(x\\) 축 위쪽, \\(-\\) 면 아래쪽</li>\n<li><b>근호 안</b>이 \\(+x\\) 면 \\(y\\) 축 오른쪽, \\(-x\\) 면 왼쪽</li>\n<li>\\(|a|\\) 가 클수록 \\(x\\) 축에서 멀어짐. \\(y=\\sqrt{ax}\\) 와 \\(y=\\dfrac{x^2}{a}\\ (x\\ge0)\\) 은 역함수 관계</li>\n</ul>\n<h3><span class=\"k\">③</span>\\(y=\\sqrt{a(x-p)}+q\\)</h3>\n<div class=\"f\"><p>시작점 \\((p,q)\\) 에서 출발해 \\(a,\\) 근호 밖 부호가 정하는 사분면 방향으로 뻗음</p>\n<p>정의역 \\(\\{x\\mid a(x-p)\\ge0\\}\\), 치역 \\(\\{y\\mid y\\ge q\\}\\) (근호 밖이 \\(-\\) 면 \\(y\\le q\\))</p></div>\n<ul>\n<li>평행이동으로 겹침 ⇔ \\(x\\) 의 계수 \\(a\\) 가 같음. 대칭이동까지 허용하면 \\(|a|\\) 가 같음</li>\n</ul>\n<h3><span class=\"k\">④</span>역함수와 교점</h3>\n<ul>\n<li>역함수: 정의역·치역을 먼저 정리 → 양변 제곱 → \\(x,y\\) 바꾸기. 역함수의 정의역 = 원래 치역</li>\n<li>증가하는 무리함수와 그 역함수의 교점은 \\(y=x\\) 위 → \\(\\sqrt{\\cdots}=x\\) 를 제곱해 풀고 <b>무연근 확인</b></li>\n</ul>\n<h3><span class=\"k\">⑤</span>무리함수와 직선의 위치 관계</h3>\n<div class=\"f\"><p>경계 두 개만 구하면 끝: ① 직선이 <b>시작점</b>을 지날 때 ② 직선이 곡선에 <b>접할 때</b>(제곱한 이차방정식의 판별식 \\(D=0\\))</p></div>\n<div class=\"tbl\"><table>\n<tr><th>직선의 위치</th><th>교점 수</th></tr>\n<tr><td>접선보다 바깥</td><td>0개</td></tr>\n<tr><td>접할 때</td><td>1개</td></tr>\n<tr><td>접선과 시작점을 지나는 직선 사이 (시작점 포함)</td><td>2개</td></tr>\n<tr><td>시작점을 지나는 직선보다 안쪽</td><td>1개</td></tr>\n</table></div>\n<div class=\"warn\"><b>주의</b> 제곱해서 풀면 근호 안 조건이나 \\(y\\) 의 부호를 벗어난 근(무연근)이 생길 수 있어요. 마지막에 원래 식에 넣어 확인하세요.</div>\n</details>\n";
 const SCHOOL_OPEN = new Date()>=new Date(2027,2,1);   // 학교별 내신: 2월까지 숨김, 3/1부터 보임
 const TABS = { student:[['home','홈'],['hw','숙제'],['wrong','오답'],['grade','성적'],['video','영상'],['concept','개념'],...(SCHOOL_OPEN?[['school','내신']]:[])],
-               teacher:[['t-sub','사진'],['t-stu','학생'],['t-exam','시험'],['video','영상'],['concept','개념'],['school','내신']] };
+               teacher:[['t-sub','숙제'],['t-exam','시험'],['t-stu','학생'],['t-rep','리포트'],['video','영상·자료']] };
+/* 선생님 화면: 아래 탭은 다섯 묶음이고, 묶음 안의 화면은 머리줄 밑 단추(#subs)로 고른다. 묶음의 첫 화면이 탭의 키다.
+   새 선생님 화면은 아래 탭을 늘리지 말고 여기 맞는 묶음에 넣는다. */
+const TSUB={'t-exam':[['t-exam','시험 관리'],['t-sol','시험지 분석']],'t-stu':[['t-stu','명단·보충'],['t-view','영상 시청'],['t-push','알림'],['t-rp','캠프']],video:[['video','영상'],['concept','개념'],['school','내신']]};
+const TGRP=k=>Object.keys(TSUB).find(g=>TSUB[g].some(x=>x[0]===k))||k;
 const $ = s => document.querySelector(s);
 const WHO = {};
 const FOCUS = {"w":0,"stu":{},"prob":{}};
@@ -931,7 +942,9 @@ function render(keep){
   if(S.tab==='school' && !SCHOOL_OPEN && S.role==='student') S.tab='home';
   $('#view').innerHTML = off ? V.off() : out ? V.login() : (S.auth==='in'?NETBAR():'')+V[S.tab]();
   document.querySelector('nav').hidden = out;
-  $('#tabs').innerHTML = TABS[S.role].map(([k,n])=>`<button data-go="${k}" ${S.tab===k?'aria-current="page"':''}>${n}</button>`).join('');
+  const tb=(L,on)=>L.map(([k,n])=>`<button data-go="${k}" ${on===k?'aria-current="page"':''}>${n}</button>`).join(''), tg=S.role==='teacher'?TGRP(S.tab):S.tab, sb=S.role==='teacher'&&!out&&TSUB[tg];
+  $('#tabs').innerHTML = tb(TABS[S.role],tg); $('#tabs').classList.toggle('tch',S.role==='teacher');
+  $('#subs').hidden=!sb; $('#subs').innerHTML=sb?tb(sb,S.tab):'';
   {const w=$('#who'); if(w) w.hidden=out;}
   {const w=$('#hrp'); if(w){ w.hidden=!(S.auth==='in'&&S.role==='teacher'); w.closest('header').classList.toggle('tch',!w.hidden); }}   /* 학습 리포트 버튼은 선생님에게만 */
   
@@ -1165,7 +1178,7 @@ V['t-sub']=function(){ const f=S.tsf, cls=S.tsc, C=['전체',...new Set(S.stuLis
     <button class="btn${x.checked?' ghost':''}" data-rm="subcheck" data-arg="${x.id}">${x.checked?'한마디 수정':'확인 완료로 표시'}</button></div>`; }).join(''):`<div class="card"><p class="t">${f==='미확인'?'확인할 사진이 없어요':'사진이 없어요'}</p></div>`}
   <div class="card"><h2>오래된 사진 정리</h2><p class="sub">확인 완료로 표시한 사진 중 30일이 지난 것을 서버에서 지워요. 되돌릴 수 없어요.</p><button class="btn ghost" data-rm="subs-clean">30일 지난 확인 완료 사진 지우기</button></div>`; };
 V['t-stu']=function(){ const C=['전체',...new Set(S.stuList.map(s=>s.class_id).filter(Boolean))], f=S.tstc||'전체', L=S.stuList.filter(s=>f==='전체'||s.class_id===f);
-  return `<div><p class="eyebrow">서버에 올라간 명단</p><h1>학생 · 비밀번호 초기화</h1></div>
+  return `<div><p class="eyebrow">서버에 올라간 명단</p><h1>학생 명단과 보충</h1></div>
   <div class="stats"><div><b>${S.stuList.length}</b><span>전체 학생</span></div><div><b>${S.regIds.size}</b><span>가입 완료</span></div><div><b>${S.stuList.length-S.regIds.size}</b><span>가입 전</span></div></div>
   <div class="chips">${C.map(x=>`<button class="chip" data-rm="tstc" data-arg="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}</div>
   <div class="card"><div class="list">${L.map(s=>`<div class="item"><div style="flex:1;min-width:0"><p class="t">${esc(s.name)} <span class="chip">${esc(s.class_id||'반 없음')}</span></p><p class="sub num">${esc(s.student_id)} · ${esc(s.school||'')}</p></div>${S.regIds.has(s.student_id)?`<span class="chip r">가입</span><button class="chip w" data-rm="reset" data-arg="${esc(s.student_id)}">PIN 초기화</button>`:'<span class="chip">가입 전</span>'}</div>`).join('')}</div>
@@ -1247,7 +1260,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]
       if(a==='reset'){ const s=S.stuMap[g]||{}; if(!confirm((s.name||g)+' 학생의 비밀번호를 초기화할까요?\n학생이 "처음이에요"에서 새 비밀번호를 만들어야 해요.')) return;
         const r=await callAuth({action:'reset',student_id:g},await tok()); if(r.ok){ S.regIds.delete(g); render(true); return toast('초기화했어요'); } return toast(r.message||'초기화하지 못했어요'); }
     }catch(err){ toast(err.message||'처리하지 못했어요'); } return; }
-  const t=e.target.closest('#tabs [data-go]'); if(t){ setTimeout(async()=>{ try{ if(S.tab==='t-sub'){ await loadTeacherSubs(); render(true); } else if(S.tab==='hw'&&S.role==='student'){ await loadMySubs(); render(true); } }catch(_){} },0); }
+  const t=e.target.closest('.tnav [data-go]'); if(t){ setTimeout(async()=>{ try{ if(S.tab==='t-sub'){ await loadTeacherSubs(); render(true); } else if(S.tab==='hw'&&S.role==='student'){ await loadMySubs(); render(true); } }catch(_){} },0); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='sub-file'&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; uploadSubs(f); } if(e.target.id==='sub-hw') S.subhw=e.target.value; });
 document.addEventListener('submit',async e=>{ if(e.target.id!=='login-form') return; e.preventDefault();
@@ -1273,7 +1286,7 @@ async function start(){ loadSess(); S.auth='out';
   render(); }
 (async()=>{ try{ localStorage.removeItem('rm_login'); }catch(_){} await start(); })();
 
-/* ===== 손풀이 분석: 선생님 올리기(분석 탭) + 학생 성적 탭 보기 =====
+/* ===== 손풀이 분석: 선생님 올리기(시험지 분석) + 학생 성적 탭 보기 =====
    rm_server.js 뒤에 같은 <script> 로 붙는다. 표는 10_solution_reports.sql.
    공개 범위: solution_reports(공개한 것만 학생 본인) / solution_notes(선생님만) */
 S.sol=[]; S.solT=[]; S.solPick=[]; S.solErr=''; S.solView=null;
@@ -1378,7 +1391,7 @@ async function auReadKey(files){ let text=''; const F=[], isHtml=f=>/\.html?$/i.
     else F.push(await auImg(f)); }
   return {text,files:F,label:files.map(f=>f.name).join(', ')}; }
 async function auKey(files){ try{ S.au.key=await auReadKey(files); }catch(e){ toast(e.message||'정답지를 읽지 못했어요'); } render(true); }
-/* 한 학생분 채점 요청과 비공개 저장 (분석 탭과 재시험 입력이 같이 쓴다) */
+/* 한 학생분 채점 요청과 비공개 저장 (시험지 분석과 재시험 입력이 같이 쓴다) */
 async function auAnalyze(test,roster,files,key){
   const r=await fetch(SB_URL+'/functions/v1/ai-solution',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({test,roster,files,keyText:key.text,keyFiles:key.files})});
   let j={}; try{ j=await r.json(); }catch(_){}
@@ -1425,12 +1438,11 @@ document.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value;
   else if(id==='au-date'||id==='au-per'){ S.au[id.slice(3)]=id==='au-per'?+v:v; render(true); }
   else if((id==='au-key'||id==='au-file')&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; (id==='au-key'?auKey:auRun)(f); } });
 
-/* ----- 선생님: 분석 탭 ----- */
-TABS.teacher.splice(1,0,['t-sol','분석']);
-/* 선생님 탭이 11개라 좁은 화면에서 글자가 겹치지 않게 옆으로 넘긴다 */
+/* ----- 선생님: 시험지 분석 (시험 탭) ----- */
+/* 좁은 화면에서 탭 글자가 겹치지 않게 옆으로 넘긴다 */
 { const st=document.createElement('style'); st.textContent='#tabs{overflow-x:auto}#tabs button{flex:1 0 auto;white-space:nowrap;padding-left:8px;padding-right:8px}'; document.head.appendChild(st); }
 V['t-sol']=function(){ const who=id=>((S.stuMap||{})[id]||{}).name||id, good=S.solPick.filter(p=>!p.bad.length).length;
-  return `<div><p class="eyebrow">손풀이 분석</p><h1>분석 올리기</h1></div>
+  return `<div><p class="eyebrow">손풀이 분석 올리기</p><h1>시험지 분석</h1></div>
   ${S.solErr?`<div class="card"><p class="err">${SE(S.solErr)}</p></div>`:''}
   ${typeof rtTeacherCard==='function'?rtTeacherCard():''}
   ${auCard()}
@@ -1444,7 +1456,7 @@ V['t-sol']=function(){ const who=id=>((S.stuMap||{})[id]||{}).name||id, good=S.s
         ${open?solBody(r)+solNote(S.solView.n):''}</div>`; }).join(''):'<p class="sub">아직 저장된 분석이 없어요.</p>'}</div>`; };
 
 document.addEventListener('change',e=>{ if(e.target.id==='sol-file'&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; solReadFiles(f); } });
-document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-sol"]')) setTimeout(async()=>{ await loadSolT(); if(S.tab==='t-sol') render(true); },0); },true);   // 탭 단추가 새로 그려지기 전에 알아챈다
+document.addEventListener('click',e=>{ if(e.target.closest('.tnav [data-go="t-sol"]')) setTimeout(async()=>{ await loadSolT(); if(S.tab==='t-sol') render(true); },0); },true);   // 탭 단추가 새로 그려지기 전에 알아챈다
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-rm="logout"]')){ S.sol=[]; S.solT=[]; S.solPick=[]; S.solView=null; S.solErr=''; return; }
   const b=e.target.closest('[data-sol]'); if(!b) return;
@@ -1483,7 +1495,7 @@ function QA(c,h){ const A=HWANS[c+'_'+h.n]; if(!A) return '';
     <p class="sub">먼저 다 풀고 나서 채점할 때 열어 보세요.</p>${h.g.map((g,i)=>`<p class="t" style="margin-top:10px">${esc(g[0])}${g[1]?` <span class="sub">${esc(g[1])}</span>`:''}</p>
     <div class="hwn">${g[2].map(n=>`<span style="min-width:64px"><b>${n}</b>&nbsp; ${esc((A[i]||{})[n]||'-')}</span>`).join('')}</div>`).join('')}</details>`; }
 
-/* ===== 선생님: 빠른정답 스캔 채점 (사진 탭 맨 위) =====
+/* ===== 선생님: 빠른정답 스캔 채점 (숙제 탭) =====
    rm_server.js 뒤에 같은 <script> 로 붙는다. 함수 ai-grade, 표 homework_grades(11_homework_grades.sql). */
 S.grd={cls:'',sid:'',d:'',marks:null,q:[],busy:false,msg:'',warn:'',saved:false};
 /* 종이의 표시와 같은 기호: ○ 정답, △ 틀렸는데 고침, ／ 틀렸는데 안 고침, ＿ 안 풂 */
@@ -1519,7 +1531,7 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
     ${sel('grd-d','회차','회차 고르기',H.map(x=>[x.d,`${x.n}회 숙제 · ${md(x.d)}`]),G.d)}
     ${G.sid&&G.d?`<label class="file" for="grd-file"><b>${G.busy?'AI가 읽는 중…':'스캔 파일 올리기'}</b><span class="sub">사진 또는 PDF. 여러 장이면 한 번에 골라 주세요.</span><input id="grd-file" type="file" accept="image/*,application/pdf" multiple ${G.busy?'disabled':''}></label>`:'<p class="sub">반, 학생, 회차를 고르면 파일을 올릴 수 있어요.</p>'}
     ${G.msg?`<p class="err">${esc(G.msg)}</p>`:''}${G.warn?`<p class="err">${esc(G.warn)}</p>`:''}${result}</div>`; }
-/* ===== 선생님: 아카2000 에 적을 숙제 등급표 (사진 탭, 빠른정답 채점 아래) =====
+/* ===== 선생님: 아카2000 에 적을 숙제 등급표 (숙제 탭, 빠른정답 채점 아래) =====
    읽기만 한다. 앞(완성도) = 틀린 것까지 포함해 푼 문항 ÷ 전체 = 완성률, 뒤(성취도) = (○+△) ÷ 푼 문항. */
 S.aka={cls:'',d:'',rows:null,busy:false,msg:''};
 const AKC0={a:80,b:50}, AKC=()=>{ try{ const c=JSON.parse(localStorage.getItem('rm_akacut')||'null'); if(c&&c.a>c.b&&c.b>0&&c.a<=100) return c; }catch(_){} return AKC0; };
@@ -1566,7 +1578,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('[data-aka="copy"]')||!S.aka.rows) return;
   const safe=t=>/^[=+\-@]/.test(t)?"'"+t:t, txt=[['이름','한 양(%)','맞고 고침(%)','등급'],...akStu().map(s=>{ const x=akOf(s); return [safe(s.name),x.rate??'',x.fix??'',x.out]; })].map(r=>r.join('\t')).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. 엑셀이나 시트에 붙여 넣으세요.'),()=>toast('복사하지 못했어요')); });
-/* ===== 선생님: 학원 구피에 올라온 숙제 등급 (사진 탭) =====
+/* ===== 선생님: 학원 구피에 올라온 숙제 등급 (리포트 탭) =====
    구피 '조치·이행 입력' 화면을 통째로 복사해 붙이면 이 기기 안에서 읽는다. 저장하는 것은 학생 번호, 날짜, 숙제 등급, 결석한 날뿐이고
    결석 사유와 조치 내용은 읽지도 저장하지도 않는다. 구피에는 B 이하만 적히므로, 적힌 반의 이름 없는 학생은 A로 본다(guess). */
 S.acg={cls:'',rows:null,busy:false,msg:'',txt:'',pv:null};
@@ -1632,7 +1644,7 @@ function acgCard(){ const K=S.acg, P=K.pv, C=acCls(), g=L=>C.map(c=>[c,L.filter(
     ${P.odd.length?`<p class="err">A, B, C가 아니어서 저장하지 않아요. 구피에서 확인해 주세요: ${esc(P.odd.join(' · '))}</p>`:''}${P.first.length?`<p class="sub">첫 수업이라 숙제가 없는 날: ${esc(g(P.first))}</p>`:''}${P.miss.length?`<p class="note">과제 미기입이라 건너뜀: ${esc(g(P.miss))}</p>`:''}${P.gap.length?`<p class="note">아직 붙이지 않았거나 구피에 없는 수업일: ${esc(g(P.gap))}</p>`:''}${P.late.length?`<p class="note">합류 전이라 뺀 학생: ${esc(P.late.map(([n,d])=>`${n}(${md(d)}부터)`).join(', '))}</p>`:''}${P.dup.length?`<p class="note">이름이 같은 학생이 있어 건너뜀: ${esc(P.dup.join(', '))}</p>`:''}${P.unk.length?`<p class="note">홈페이지 명단에 없는 이름: ${esc(P.unk.join(', '))}</p>`:''}
     ${acHas(P)?`<button class="btn" type="button" data-acg="save"${K.saving?' disabled':''}>${K.saving?'저장하는 중…':'이대로 저장'}</button>`:''}<button class="btn ghost" type="button" data-acg="reset">저장하지 않고 지우기</button></div>`;
   const T=K.rows&&K.cls?acTable(K.cls,K.rows)+acAbs(K.cls,K.rows):'';
-  return `<div class="card" id="acg"><h2>학원 숙제 등급과 결석</h2><p class="sub">학원 구피에 올라온 기록이에요. 등급의 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요. 결석은 시청 탭에도 나와요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
+  return `<div class="card" id="acg"><h2>학원 숙제 등급과 결석</h2><p class="sub">학원 구피에 올라온 기록이에요. 등급의 앞은 완성도, 뒤는 성취도이고 선생님에게만 보여요. 결석은 "학생" 탭의 "영상 시청"에도 나와요.</p><p class="sub">기준: A 80 이상 · B 50 이상 · C 50 미만</p>
     <label class="fld" for="acg-cls">반<select id="acg-cls" style="font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--surface);color:var(--ink)"><option value="">반 고르기</option>${C.map(c=>`<option value="${esc(c)}"${c===K.cls?' selected':''}>${esc(c)}반</option>`).join('')}</select></label>
     ${K.busy?'<p class="sub">불러오는 중…</p>':K.msg?`<p class="err">${esc(K.msg)}</p>`:K.rows?(T||'<p class="sub">이 반에 저장한 등급과 결석이 아직 없어요.</p>'):''}
     ${(K.rows&&K.cls&&acTable(K.cls,K.rows))||(P&&P.rows.some(r=>r.guess))?'<p class="note">* 구피에는 B 이하만 적혀서, 이름이 없는 학생은 A로 본 거예요. –는 등급이 없는 날이에요.</p>':''}
@@ -1652,7 +1664,7 @@ document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')
     return navigator.clipboard.readText().then(t=>{ if(!t.trim()) return toast('복사한 내용이 없어요. 구피에서 먼저 복사해 주세요'); K.txt=t; return acRead(); },no); }
   const K=S.acg; K.txt=(document.getElementById('acg-txt')||{}).value||''; if(!K.txt.trim()) return toast('복사한 내용을 먼저 붙여 넣어 주세요'); if(!K.wait) acRead(); });
 document.addEventListener('change',e=>{ const i=e.target.dataset&&e.target.dataset.acgOn; if(i!=null&&S.acg.pv){ S.acg.pv.abs[+i].on=e.target.checked; render(true); } });
-/* ===== 선생님: 구피 조치사항 문장 (사진 탭) =====
+/* ===== 선생님: 구피 조치사항 문장 (리포트 탭) =====
    위 칸에서 읽은 구피 화면(이 기기 안)에서 날짜별로 결석, 완성도와 성취도 B·C 학생을 뽑아 "이름 : 문장" 줄을 만든다.
    구피가 이름을 쉼표로 나눌 수 있어 문장에는 쉼표를 쓰지 않는다. 날짜 약속, 확인했다, 마쳤다는 글은 선생님이 고른 때만 쓴다.
    구피는 그 날짜 조치사항에 이름 줄이 있어야 월간리포트 보강·보충 내역에 넣는다. 결석 사유는 읽지 않고, 서버에 저장하지 않는다. */
@@ -1692,7 +1704,7 @@ document.addEventListener('input',e=>{ const d=e.target.dataset&&e.target.datase
 document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.jo={days:{},sel:{},all:{},ed:{},on:{},ev:null}; return; }
   const b=e.target.closest('[data-jo-c]'); if(!b) return; const t=document.getElementById('jo-t-'+b.dataset.joC); if(!t) return; if(!t.value.trim()) return toast('조치를 먼저 골라 주세요');
   (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('복사했어요. 구피의 같은 날짜 조치사항에 붙여 넣으세요.'),()=>{ t.focus(); t.select(); toast('글을 길게 눌러 복사해 주세요'); }); });
-/* ===== 선생님: 월간리포트 코멘트 초안 (사진 탭) =====
+/* ===== 선생님: 월간리포트 코멘트 초안 (리포트 탭) =====
    홈페이지에 있는 시험, 숙제 완료율, 질문 기록만으로 문장을 만든다. 없는 기록은 쓰지 않는다. 출결과 학원 등급은 구피 추천 문구에 이미 있어 넣지 않는다.
    서버에 저장하지 않고, 점수는 문장에 넣지 않는다(아래 근거에만 보인다). */
 S.mrc={cls:'',m:'',R:null,busy:false,msg:'',ed:{}};
@@ -1735,7 +1747,7 @@ document.addEventListener('input',e=>{ const i=e.target.dataset&&e.target.datase
 document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.mrc={cls:'',m:'',R:null,busy:false,msg:'',ed:{}}; return; }
   const b=e.target.closest('[data-mrc-c]'); if(!b) return; const t=document.getElementById('mrc-'+b.dataset.mrcC); if(!t) return;
   (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('복사했어요. 구피 코멘트 끝에 붙여 넣으세요.'),()=>{ t.focus(); t.select(); toast('글을 길게 눌러 복사해 주세요'); }); });
-/* ===== 선생님: 방학 클리닉 기록 (사진 탭) =====
+/* ===== 선생님: 방학 클리닉 기록 (리포트 탭) =====
    이미 한 클리닉만 적는다. 적은 학생에게만 학습 리포트에 한 줄이 나오고, 월간리포트 코멘트 초안에도 한 문장이 들어간다.
    왜 불렀는지(점수, 등급)는 적지도 보이지도 않는다. report.html 의 CLN 과 문장이 같아야 한다. */
 const CLK=[['hw','남은 숙제 채우기'],['wrong','틀린 문제 다시 풀기'],['lesson','빠진 수업 채우기'],['test','시험 한 번 더 보기'],['ask','질문한 문제 풀기']];
@@ -1776,7 +1788,7 @@ document.addEventListener('click',async e=>{ if(e.target.closest('[data-rm="logo
   if(x){ const r=(K.L||[]).find(r=>String(r.id)===x.dataset.clnX); if(!r||!confirm(`${(S.stuMap[r.student_id]||{}).name} 학생의 ${md(r.held_on)} 클리닉 기록을 지울까요? 리포트에서도 사라져요.`)) return;
     try{ await rest('clinics?id=eq.'+r.id,{method:'DELETE'}); toast('지웠어요'); await clLoad(); if(S.mrc.cls&&S.mrc.m) mrLoad(); }catch(_){ toast('지우지 못했어요. 다시 눌러 주세요'); } } });
 /*teacher-fold*/
-/* 사진 탭: 칸마다 제목을 눌러 접고 편다. 펼친 칸은 이 기기에 기억한다. */
+/* 숙제·리포트 탭: 칸마다 제목을 눌러 접고 편다. 펼친 칸은 이 기기에 기억한다. */
 const tfOpen=(()=>{ try{ return new Set(JSON.parse(localStorage.getItem('rm_tfold')||'[]')); }catch(_){ return new Set(); } })();
 function tfWrap(key,html){ const t=document.createElement('template'); t.innerHTML=html.trim(); const c=t.content.firstElementChild, h=c&&c.querySelector(':scope>h2'); if(!h) return html;
   const d=document.createElement('details'); [...c.attributes].forEach(a=>d.setAttribute(a.name,a.value)); d.classList.add('tfold'); d.dataset.tfold=key; if(tfOpen.has(key)) d.setAttribute('open','');
@@ -1786,7 +1798,7 @@ function tfPhotos(html){ const un=S.tsubs.filter(x=>!x.checked).length, o=tfOpen
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d.dataset||!d.dataset.tfold) return; d.open?tfOpen.add(d.dataset.tfold):tfOpen.delete(d.dataset.tfold); try{ localStorage.setItem('rm_tfold',JSON.stringify([...tfOpen])); }catch(_){} },true);
 { const st=document.createElement('style'); st.textContent='details.tfold{display:block}details.tfold>summary{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}details.tfold>summary::-webkit-details-marker{display:none}details.tfold>summary h2{flex:1;min-width:0}details.tfold>summary::after{content:"▾";color:var(--mute);font-size:18px;flex:none}details.tfold[open]>summary::after{content:"▴"}details.tfold>.tfb{display:flex;flex-direction:column;gap:12px;min-width:0;margin-top:14px}.tfb>.card{box-shadow:none}'; document.head.appendChild(st); }
 /*teacher-fold2*/
-/* 시청·분석·시험·영상 탭: 칸을 그대로 두고 제목을 눌러 접고 편다. 화면을 일부만 다시 그려도 다시 붙는다. */
+/* 영상 시청·시험지 분석·시험 관리·영상 화면: 칸을 그대로 두고 제목을 눌러 접고 편다. 화면을 일부만 다시 그려도 다시 붙는다. */
 { const TF=['t-view','t-sol','t-exam','video'];
   const apply=()=>{ if(S.role!=='teacher'||!TF.includes(S.tab)) return;
     document.querySelectorAll('#view .card').forEach(c=>{ if(c.matches('details')||c.parentElement.closest('.card')) return;
@@ -1799,7 +1811,11 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d.dataset||!d.data
   document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('.tf2h [role=button],[role=button].tf2h')){ e.preventDefault(); flip(e.target.closest('.card')); } });
   const st=document.createElement('style'); st.textContent='.card.tf2>.tf2h{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}.card.tf2>.row.tf2h>:first-child{flex:1;min-width:0}.card.tf2>h2.tf2h{justify-content:space-between}.card.tf2>.tf2h::after{content:"▾";color:var(--mute);font-size:18px;flex:none}.card.tf2.tfo>.tf2h::after{content:"▴"}.card.tf2:not(.tfo)>:not(.tf2h){display:none!important}'; document.head.appendChild(st);
   new MutationObserver(apply).observe(document.querySelector('#view'),{childList:true,subtree:true}); }
-{ const s0=V['t-sub']; V['t-sub']=function(){ return [['grd',grdCard],['aka',akaCard],['acg',acgCard],['jo',joCard],['cln',clnCard],['mrc',mrcCard]].map(([k,f])=>tfWrap(k,f())).join('')+tfPhotos(s0.call(V)); }; }
+{ const s0=V['t-sub'], W=L=>L.map(([k,f])=>tfWrap(k,f())).join('');
+  V['t-sub']=function(){ return '<h1>숙제</h1>'+tfPhotos(s0.call(V))+W([['grd',grdCard],['aka',akaCard]])+'<p class="sub">구피에서 가져온 숙제 등급과 결석은 "리포트" 탭에 있어요.</p>'; };
+  /* 리포트 탭: 학부모께 나가는 것과 구피 */
+  V['t-rep']=function(){ return '<h1>리포트</h1><div class="card" id="rpgo"><h2>학습 리포트</h2><p class="sub">학생별 리포트를 보고, 학부모님께 보낼 링크를 만들 수 있어요.</p><a class="btn" href="report.html">학습 리포트 열기</a></div>'
+    +W([['cln',clnCard]])+'<h2 style="margin-top:8px">구피</h2>'+W([['acg',acgCard],['jo',joCard],['mrc',mrcCard]]); }; }
 
 const grdB64=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(blob); });
 async function grdLoad(){ const {sid,d}=S.grd; if(!sid||!d) return;
@@ -1880,7 +1896,7 @@ function stuTests(D){ const T=D.tests||[];
 
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ S.stuSel=''; S.stuData=null; return; }
-  if(e.target.closest('#tabs [data-go="t-stu"]')){ setTimeout(()=>{ S.stuSel=''; S.stuData=null; if(S.tab==='t-stu') render(true); },0); return; }
+  if(e.target.closest('.tnav [data-go="t-stu"]')){ setTimeout(()=>{ S.stuSel=''; S.stuData=null; if(S.tab==='t-stu') render(true); },0); return; }
   const b=e.target.closest('[data-stu]'); if(!b) return;
   if(!b.dataset.stu){ S.stuSel=''; S.stuData=null; return render(true); }
   stuOpen(b.dataset.stu); });
@@ -1971,7 +1987,7 @@ async function rtRun(r){ const R=S.rt, paper=rtPaper(r.test), st=rtCheck(r); if(
     await loadSolT();
     await auSave({student_id:st.student_id,test_date:R.date,test_name:rtSolName(r.test),subject:'대수',student:j.student,teacher:j.teacher});
     const other=j.name_read&&j.name_read!==st.name?` · 시험지 이름이 「${j.name_read}」로 읽혔으니 확인해 주세요`:'';
-    R.files=[]; R.msg=`${j.student.score} / ${j.student.max_score}점 · 비공개로 저장했어요. 분석 탭에서 내용을 확인한 뒤 공개해 주세요${other}`; R.err=!!other;
+    R.files=[]; R.msg=`${j.student.score} / ${j.student.max_score}점 · 비공개로 저장했어요. "시험지 분석"에서 내용을 확인한 뒤 공개해 주세요${other}`; R.err=!!other;
     toast(`${st.name} 재시험 ${j.student.score}점 · 확인 후 공개해 주세요`);
   }catch(e){ R.msg=e.message||'채점하지 못했어요'; R.err=true; }
   R.busy=false; await loadSolT(); render(true); }
@@ -2010,7 +2026,7 @@ document.addEventListener('change',async e=>{ const id=e.target.id; if((id!=='rt
   const e0=V['t-exam']; V['t-exam']=function(){ return rtTeacherCard()+e0.call(V); }; }
 /* 선생님 화면은 저장된 재시험 결과도 함께 불러온다 */
 { const t0=loadTeacher; loadTeacher=async function(){ await t0(); await loadSolT(); }; }
-document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-exam"]')) setTimeout(async()=>{ await loadSolT(); if(S.tab==='t-exam') render(true); },0); },true);
+document.addEventListener('click',e=>{ if(e.target.closest('.tnav [data-go="t-exam"]')) setTimeout(async()=>{ await loadSolT(); if(S.tab==='t-exam') render(true); },0); },true);
 /* 손풀이 분석 본문(학생·선생님 공통)에도 표시 */
 { const b0=solBody; solBody=function(r){
     const tc=S.role==='teacher', s=tc?((S.stuMap||{})[r.student_id]||{}):null;
@@ -2104,12 +2120,11 @@ document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-ex
   window.addEventListener('pagehide',()=>{ if(cur) send(cur,true); });
 })();
 
-/* ===== 선생님: 시청 탭 =====
+/* ===== 선생님: 영상 시청 (학생 탭) =====
    영상은 모두가 볼 필요는 없다. 결석한 학생이 그날 수업을, 틀리거나 질문한 문제가 있는 학생이 그 풀이를 봤는지 확인한다.
    결석: 학원 구피에서 가져온 결석(academy_hw.absent), 시트 출결 탭(attendance), 숙제 탭의 "결"(homework_rates.absent). 셋 중 하나라도 있으면 한 줄로 보인다
    문제: 빠른정답 채점(homework_grades), 시트 숙제 질문(questions), 시험 틀린 문항(tests, 문항표 해설 링크가 유튜브일 때만 영상 연결)
    모두 이미 서버에 있는 자료만 읽는다. */
-TABS.teacher.splice(TABS.teacher.findIndex(x=>x[0]==='t-stu')+1,0,['t-view','시청']);
 LERRN.views='시청 기록';
 S.vw={days:14,cls:'전체',by:'stu',open:'',ref:false,rows:null};
 const VWPL={lec:'수업 다시 보기',video:'영상 탭 풀이 영상',hw:'숙제',wrong:'오답',concept:'개념',school:'내신',etc:'그 밖의 화면'};
@@ -2180,7 +2195,7 @@ V['t-view']=function(){ const W=S.vw, C=[...new Set(S.stuList.map(s=>s.class_id)
   const absCard=`<div class="card"><div class="row"><h2>결석한 학생</h2>${todo(N.abs,'결석')}</div><p class="sub">결석한 날의 수업 영상을 봤는지예요. 구피에서 가져온 결석과 시트에 적은 결석을 함께 보여요.</p>
     ${N.abs.length?`<div class="list">${N.abs.map(a=>box('a:'+a.id+'|'+a.d,name(a.s),`${md(a.d)}(${WD[new Date(a.d+'T00:00').getDay()]}) 결석${a.les&&a.les.n?` · ${a.les.n}회 ${esc(a.les.t)}`:''}${a.done?` · 보충 확인 ${md(a.done)}`:''}${a.diff?` · 시트에는 ${esc(a.diff)}`:a.gupi?' · 구피':''}`,vwChip(a.st),
       ()=>`${a.v.length?a.v.map(x=>line(esc(x.t),how(x),vwChip(x.s,x.r))).join(''):'<p class="sub">이날 수업 영상이 아직 없어요. 올라오면 여기에 나와요.</p>'}${a.how||a.done?`<p class="sub"><b>보충</b> ${esc(a.how||'')}${a.done?` · ${md(a.done)} 확인`:' · 확인 전'}</p>`:''}${a.diff?`<p class="note">구피는 결석, 시트는 ${esc(a.diff)}으로 적혀 있어요. 맞는 쪽으로 고쳐 주세요.</p>`:''}`)).join('')}</div>`
-      :`<p class="note">이 기간에 적힌 결석이 없어요. 사진 탭에서 구피 기록을 가져오거나 학생관리 시트의 출결 탭에 적으면 여기에 나와요.</p>`}${W.aca?'':'<p class="err">구피에서 가져온 결석을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>'}</div>`;
+      :`<p class="note">이 기간에 적힌 결석이 없어요. "리포트" 탭에서 구피 기록을 가져오거나 학생관리 시트의 출결 탭에 적으면 여기에 나와요.</p>`}${W.aca?'':'<p class="err">구피에서 가져온 결석을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>'}</div>`;
   const has=p=>p.L.filter(x=>x.s!=='none'), seen=p=>has(p).filter(x=>x.s!=='no').length, PV=N.prob.filter(p=>p.st!=='none'), PN=N.prob.filter(p=>p.st==='none');
   const items=p=>p.L.map(x=>{ const [t,n]=x.k[0]==='t'?x.k.slice(1).split('|'):[], l=line(esc(x.t),[x.tag.join(', '),how(x)].filter(Boolean).join(' · '),vwChip(x.s,x.r)); return n&&xqHas(t,n)?`<div class="xqh">${l}${xqBtn(t,n)}</div>`:l; }).join('');
   const probCard=`<div class="card"><div class="row"><h2>틀리거나 질문한 문제</h2>${todo(PV,'학생')}</div><p class="sub">그 문제의 풀이 영상을 봤는지예요.</p>
@@ -2200,7 +2215,7 @@ V['t-view']=function(){ const W=S.vw, C=[...new Set(S.stuList.map(s=>s.class_id)
   return head+absCard+probCard+ref+`<p class="note">영상을 90% 넘게 재생하면 "봤어요"예요. 10초 안 되게 튼 것은 세지 않아요. 유튜브 앱에서 연 것은 얼마나 봤는지 알 수 없어요. 기록은 12/27 오전부터 쌓여서, 그 전에 본 영상은 "안 봄"으로 나와요.</p>`; };
 
 /* 탭을 누르면 단추가 새로 그려지므로, 그 전에(capture) 알아챈다 */
-document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-view"]')) setTimeout(async()=>{ await loadViews(); if(S.tab==='t-view') render(true); },0); },true);
+document.addEventListener('click',e=>{ if(e.target.closest('.tnav [data-go="t-view"]')) setTimeout(async()=>{ await loadViews(); if(S.tab==='t-view') render(true); },0); },true);
 document.addEventListener('toggle',e=>{ const k=e.target.dataset&&e.target.dataset.vwd; if(k) S.vw[k]=e.target.open; },true);
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-rm="logout"]')){ Object.assign(S.vw,{rows:null,att:[],abs:[],grd:[],qs:[],tst:[],open:'',cls:'전체'}); return; }
@@ -2268,7 +2283,7 @@ function csCard(sid){ const K=S.cs, top=`<div class="row"><h2>사정과 보충</
 const csSend=async(fn,ok)=>{ const K=S.cs; if(K.busy) return false; K.busy=true; render(true); let r=true; try{ await fn(); toast(ok); }catch(_){ r=false; toast('저장하지 못했어요. 다시 눌러 주세요'); } K.busy=false; if(r) await csLoad(); else render(true); return r; };
 const csW=(p,m,b)=>rest(p,{method:m,headers:{Prefer:'return=minimal'},...(b?{body:JSON.stringify(b)}:{})});
 const csPut=(c,d,a,b,l,eid)=>{ const h=c.M.some(m=>m.id!==eid&&m.on_date===d&&m.start_t.slice(0,5)===a); if(h) return toast('같은 날 같은 시간 보충이 이미 있어요'); const row={on_date:d,start_t:a,end_t:b,label:l.trim()||'보충',sure:!((S.cs.mk[c.id]||{}).u??c.unsure),abs_on:(S.cs.mk[c.id]||{}).x||null}; return csSend(()=>eid?csW('student_makeups?id=eq.'+eid,'PATCH',row):csW('student_makeups','POST',{case_id:c.id,student_id:c.student_id,...row}),`${csD(d)} 보충을 ${eid?'고쳤어요':'넣었어요'}`); };
-document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.cs=CS0(); return; } if(e.target.closest('#tabs [data-go="t-stu"]')) setTimeout(()=>{ S.cs.form=null; csLoad(); },0); },true);
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.cs=CS0(); return; } if(e.target.closest('.tnav [data-go="t-stu"]')) setTimeout(()=>{ S.cs.form=null; csLoad(); },0); },true);
 document.addEventListener('toggle',e=>{ if(e.target.dataset&&'csOff' in e.target.dataset) S.cs.off=e.target.open; },true);
 const csSet=t=>{ const K=S.cs, d=t.dataset||{}; if(d.csF&&K.form){ K.form[d.csF]=t.type==='checkbox'?t.checked:t.value; return true; } if(d.csMk){ (K.mk[d.id]=K.mk[d.id]||{})[d.csMk]=t.type==='checkbox'?t.checked:t.value; if(d.csMk==='a'&&/^\d\d:/.test(t.value)){ /* 보충은 시작부터 2시간이 기본 */ const h=+t.value.slice(0,2)+2, v=h>23?'23:59':String(h).padStart(2,'0')+t.value.slice(2,5), x=document.querySelector(`[data-cs-mk="b"][data-id="${d.id}"]`); K.mk[d.id].b=v; if(x) x.value=v; } return true; } return false; };
 document.addEventListener('input',e=>csSet(e.target));
@@ -2294,7 +2309,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cs]
 </script>
 
 <script>
-/* ===== 알피캠프 신청 (학생 홈 카드 + 신청 화면, 선생님 '캠프' 탭) =====
+/* ===== 알피캠프 신청 (학생 홈 카드 + 신청 화면, 선생님 학생 탭의 '캠프') =====
    서버: 표 camp_applications, 함수 camp_apply, camp_cancel. 마감과 날짜 검사는 서버가 한다. 이 파일에는 학생 정보가 없다. */
 const RPEND=Date.parse('2026-12-29T00:00:00+09:00'), RPFLOOR='';   // 층수는 확인되면 RPFLOOR 에 적는다 (예: ' 5층')
 const RPD=(()=>{ const o=[]; for(let t=new Date(2027,0,11);t<=new Date(2027,1,26);t.setDate(t.getDate()+1)){ const w=t.getDay(), d=ymd(t); if(w>0&&w<6&&t.getMonth()<2) o.push({d,m:t.getMonth()+1,n:t.getDate(),w,off:d>='2027-02-08'&&d<='2027-02-12'}); } return o; })();
@@ -2359,8 +2374,7 @@ async function rpCancel(){ const R=S.rp; if(R.busy) return; R.busy=true; R.err='
   if(S.rp!==R) return; await rpLoad(); R.busy=false; R.ask=false; if(S.lerr.rp||R.row){ R.err=bad||'취소됐는지 확인하지 못했어요. 다시 눌러 주세요.'; if(S.tab==='rp') render(true); return; }
   Object.assign(R,{pick:{},guardian:'',agree:false}); if(S.tab==='rp') render(); toast('신청을 취소했어요'); }
 
-/* 선생님 캠프 탭 */
-TABS.teacher.push(['t-rp','캠프']);
+/* 선생님 캠프 화면 (학생 탭) */
 async function rpAll(){ const R=S.rp; try{ R.all=await rest('camp_applications?select=*&order=created_at&limit=1000'); R.aerr=false; }catch(_){ R.aerr=true; } }
 const rpName=a=>{ const s=S.stuMap[a.student_id]||{name:a.student_id}; return {n:s.name,c:s.class_id||'반 없음',s:s.school||'',t:/^TEST/.test(a.student_id)}; };
 V['t-rp']=function(){ const R=S.rp, head='<div><p class="eyebrow">신청 기간 12/17(목)~12/28(월)</p><h1>알피캠프 신청 현황</h1></div><div class="chips"><button class="chip b" data-rp="reload">새로고침</button></div>';
@@ -2378,7 +2392,7 @@ function rpCopy(){ const A=S.rp.all.filter(a=>!rpName(a).t), c=t=>String(t).repl
   const txt=[['순서','이름','반','학교','학부모 확인','신청 시각',...RPO.map(x=>x.m+'/'+x.n)],...A.map((a,i)=>{ const w=rpName(a); return [i+1,w.n,w.c,w.s,a.guardian,rpWhen(a.created_at),...RPO.map(x=>a.picks[x.d]==null?'':rpP(a.picks[x.d]))].map(c); })].map(r=>r.join('\t')).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했어요. 시트나 엑셀에 붙여 넣으세요.'),()=>toast('복사하지 못했어요')); }
 
-document.addEventListener('click',e=>{ if(e.target.closest('#tabs [data-go="t-rp"]')) setTimeout(async()=>{ await rpAll(); if(S.tab==='t-rp') render(true); },0); },true);
+document.addEventListener('click',e=>{ if(e.target.closest('.tnav [data-go="t-rp"]')) setTimeout(async()=>{ await rpAll(); if(S.tab==='t-rp') render(true); },0); },true);
 document.addEventListener('input',e=>{ if(e.target.id==='rp-guardian'){ S.rp.guardian=e.target.value; rpErr(''); } if(e.target.id==='rp-agree'){ S.rp.agree=e.target.checked; rpErr(''); } });
 document.addEventListener('click',async e=>{ if(e.target.closest('[data-rm="logout"]')){ S.rp=RP0(); return; }
   const b=e.target.closest('[data-rp]'); if(!b) return; const R=S.rp, a=b.dataset.rp, v=b.dataset.v, m=+b.dataset.m;
@@ -2395,7 +2409,7 @@ document.addEventListener('click',async e=>{ if(e.target.closest('[data-rm="logo
 
 /* ===== 시험에서 틀린 문항의 문제, 정답, 풀이 =====
    글은 서버 표 exam_solutions 에만 있고, 이 파일에는 없다. 학생은 점수가 적힌 자기 시험의 틀린 문항만 서버가 내준다.
-   여는 곳: 학생 오답 탭 / 선생님 시험 관리, 학생 한 명 화면, 시청 탭 */
+   여는 곳: 학생 오답 탭 / 선생님 시험 관리, 학생 한 명 화면, 영상 시청 */
 S.xq={has:null,d:{}};
 async function xqLoad(){ S.xq={has:null,d:{}}; try{ S.xq.has=new Set((await rest('exam_solutions?select=test_name,item_no&limit=5000')).map(x=>x.test_name+'|'+x.item_no)); }catch(_){ S.xq.has=null; } }
 const xqNos=w=>String(w||'').split(/[^0-9]+/).filter(Boolean), xqHas=(t,n)=>!!(S.xq.has&&S.xq.has.has(t+'|'+n));
@@ -2487,7 +2501,6 @@ function PNCARD(){ const K=S.pn; if(S.role!=='student'||!S.me||!S.me.wkey||!(K.l
   return `<div class="card" id="pnc"><div class="row"><h2>수업·보충 알림</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">${K.on?'수업이나 보충이 있는 날에 시간과 숙제 쪽수를 알려 드려요.':'수업 4시간 전, 보충 3시간 전에 시간과 숙제 쪽수를 휴대폰으로 알려 드려요.'}</p>${pnBox()}</div>`; }
 { const h0=V.homeW; V.homeW=function(){ const h=h0.call(V), c=PNCARD(); if(!c) return h; const k='<button class="btn ghost" data-rm="logout">', i=h.lastIndexOf(k); return S.pn.on&&i>0?h.slice(0,i)+c+h.slice(i):h.replace('</h1></div>',m=>m+c); }; }
 /* 선생님 화면 */
-TABS.teacher.splice(TABS.teacher.findIndex(x=>x[0]==='t-view')+1,0,['t-push','알림']);
 const pnD=d=>{ const t=ymd(new Date()); return `${md(d)}(${WD[new Date(d+'T00:00').getDay()]})${d===t?' 오늘':''}`; }, pnT=t=>{ const [h,m]=t.split(':').map(Number); return `${h<12?'오전':'오후'} ${h%12||12}시${m?` ${m}분`:''}`; }, pnMove=(d,n)=>{ const t=new Date(d+'T00:00'); t.setDate(t.getDate()+n); return ymd(t); };
 async function pnTeacher(){ const K=S.pn; try{ const [[s],L]=await Promise.all([rest('push_settings?select=live,live_at,last_run,last_note'),rest('push_subs?select=student_id&student_id=not.is.null&limit=5000')]); K.st=s||null; K.live=!!(s&&s.live); K.subs=new Set(L.map(x=>x.student_id).filter(x=>!/^TEST/.test(x))).size; }catch(_){ K.st=null; } if(S.tab==='t-push') render(true); }
 async function pnView(d){ const K=S.pn; K.d=d; K.pv=null; K.pe=''; if(S.tab==='t-push') render(true); try{ const r=await pnFn({action:'preview',date:d}); if(K.d===d) K.pv=r; }catch(e){ if(K.d===d) K.pe=e.message; } if(S.tab==='t-push') render(true); }
@@ -2506,7 +2519,7 @@ V['t-push']=function(){ const K=S.pn, s=K.st; return `<div><p class="eyebrow">�
 { const s0=loadStudent; loadStudent=async function(){ await s0(); S.pn=PN0(); pnSync(); }; const t0=loadTeacher; loadTeacher=async function(){ await t0(); S.pn=PN0(); pnSync(); if(S.tab==='t-push'){ pnTeacher(); pnView(ymd(new Date())); } }; if(S.auth==='in') pnSync(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ const t=SESS&&SESS.access_token; S.pn=PN0(); if(t&&pnCan()) pnSub().then(s=>{ if(!s) return; fetch(SB_URL+'/rest/v1/rpc/push_unsubscribe',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_endpoint:s.endpoint})}).catch(()=>{}); s.unsubscribe().catch(()=>{}); }).catch(()=>{}); return; }
-  if(e.target.closest('#tabs [data-go="t-push"]')){ setTimeout(()=>{ pnTeacher(); if(!S.pn.pv) pnView(S.pn.d||ymd(new Date())); },0); return; }
+  if(e.target.closest('.tnav [data-go="t-push"]')){ setTimeout(()=>{ pnTeacher(); if(!S.pn.pv) pnView(S.pn.d||ymd(new Date())); },0); return; }
   const b=e.target.closest('[data-pn]'); if(!b||b.disabled) return; const a=b.dataset.pn, K=S.pn; K.eb=a;
   if(a==='on') return pnOn(); if(a==='off') return pnOff(); if(a==='test') return pnTest({}); if(a==='again') return pnView(K.d); if(a==='prev'||a==='next') return pnView(pnMove(K.d,a==='next'?1:-1));
   if(a==='mine'){ const g=K.g[+b.dataset.i]; return pnTest({title:g.title,body:g.body}); }
@@ -2589,7 +2602,7 @@ function crCard(){ const K=S.cr, top='<div class="row"><h2>코어 일정 (학생
     <button type="button" class="btn" data-cr="save"${K.busy||!ch?' disabled':''}>${K.busy?'저장하는 중…':ch?`${ch}명 저장`:'날짜를 넣으면 저장할 수 있어요'}</button></div>`; }
 const crW=(p,m,b,h)=>rest(p,{method:m,headers:{Prefer:h||'return=minimal'},...(b?{body:JSON.stringify(b)}:{})});
 { const t0=V['t-exam']; V['t-exam']=function(){ const h=t0.call(V), i=h.indexOf('<div class="card" id="core1">'); return i<0?h+crCard():h.slice(0,i)+crCard()+h.slice(i); }; }
-document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.cr=CR0(); return; } if(e.target.closest('#tabs [data-go="t-exam"]')&&S.cr.R) setTimeout(crLoad,0); },true);
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.cr=CR0(); return; } if(e.target.closest('.tnav [data-go="t-exam"]')&&S.cr.R) setTimeout(crLoad,0); },true);
 document.addEventListener('change',e=>{ const t=e.target, K=S.cr; if(t.id==='cr-r'){ if(Object.keys(K.ed).length&&!confirm('저장하지 않은 날짜가 있어요. 버리고 옮길까요?')){ t.value=K.r; return; } K.ed={}; K.r=+t.value; return render(true); }
   if(t.dataset&&t.dataset.crI){ const id=t.dataset.id, o=K.D[K.r+'|'+id], v={d:o?o.on_date:'',a:o?crT(o.start_t):'',...K.ed[id],[t.dataset.crI]:t.value}; if(v.d===(o?o.on_date:'')&&v.a===(o?crT(o.start_t):'')) delete K.ed[id]; else K.ed[id]=v; render(true); } });
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cr]'); if(!b||b.disabled) return; const K=S.cr, a=b.dataset.cr; if(a==='reload') return crLoad(); if(a==='cls'){ K.c=b.dataset.c; return render(true); }
@@ -2598,8 +2611,5 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cr]
     return go(async()=>{ await crW('core_dates?on_conflict=student_id,round','POST',E.map(([id,v])=>({student_id:id,round:K.r,on_date:v.d,start_t:v.a,updated_at:new Date().toISOString()})),'resolution=merge-duplicates,return=minimal'); K.ed={}; },`${E.length}명의 코어 날짜를 저장했어요`); }
   if(a==='del'){ const id=b.dataset.id; if(!confirm(`${(S.stuMap[id]||{}).name} 학생의 코어 ${K.r}회 날짜를 지울까요?`)) return; return go(async()=>{ await crW(`core_dates?student_id=eq.${encodeURIComponent(id)}&round=eq.${K.r}`,'DELETE'); delete K.ed[id]; },'지웠어요'); } });
 { const st=document.createElement('style'); st.textContent='.crr{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.crg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;align-items:center}#cr :is(input,select){font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:46px;background:var(--surface);color:var(--ink);width:100%;min-width:0;box-sizing:border-box}.crr .row .chip[data-cr]{min-height:44px}#cr .chips{align-items:center}'; document.head.appendChild(st); }
-/* ----- 학생 탭 맨 위: 학습 리포트로 가는 칸 (선생님 화면에만 있는 탭) ----- */
-{ const s1=V['t-stu']; V['t-stu']=function(){ const h=s1.call(V); if(S.stuSel&&(S.stuMap||{})[S.stuSel]) return h;
-  const c='<div class="card" id="rpgo"><h2>학습 리포트</h2><p class="sub">학생별 리포트를 보고, 학부모님께 보낼 링크를 만들 수 있어요.</p><a class="btn" href="report.html">학습 리포트 열기</a></div>', j=h.indexOf('</div>')+6; return h.slice(0,j)+c+h.slice(j); }; }
 </script>
 </body></html>
