@@ -371,12 +371,13 @@ const HWCARD=()=>{ const c=S.me&&S.me.wcls; if(!c) return ''; const A=((WIN.hw||
 const CSUBJ={Z:'대수',GA2:'대수',GC3:'대수'}, CSUBJOF=x=>({"D": "대수", "K": "미적분Ⅰ", "G": "기하", "H": "확률과 통계", "M": "중등", "N": "공통수학1"})[x[0][0]]||'공통수학2', CSUBNOW=()=>S.csub||(S.me&&S.me.wcls?(CSUBJ[S.me.wcls]||'대수'):'공통수학2'), CUKEY=x=>'DKGHMN'.includes(x[0])?x.slice(0,3):x[0];
 /* 학생 홈: 본인 보충 일정. 서버 student_makeups 에서 자기 것만 읽는다(날짜, 시간, 이름). 왜 하는지는 이 화면에 오지 않는다 */
 const MKT=x=>x.start_t.slice(0,5)+'~'+x.end_t.slice(0,5), MKL=()=>(S.me&&S.me.mk)||[], MKA=d=>MKL().some(x=>x.abs_on===d), /* 결석한 날 */ MKD=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`;
-const MKROW=(x,t)=>`<div class="wkrow mk${x.on_date===t?' today':''}${x.on_date<t?' past':''}"><div class="wkd"><b>${md(x.on_date)}</b><span>${WD[new Date(x.on_date+'T00:00').getDay()]}</span></div><div style="flex:1;min-width:0"><p class="t">${esc(x.label)}</p><p class="sub num">${MKT(x)}${x.abs_on?` · ${MKD(x.abs_on)} 수업`:''}</p></div><span class="chip ${x.done?'r':'a'}">${x.done?'✓ 마침':x.on_date===t?'오늘 보충':'보충'}</span></div>`;
+const MKN=x=>x.label==='재시험'?'재시험':'보충', MKH=x=>x.label==='재시험'?x.start_t.slice(0,5)+'까지 와 주세요':MKT(x);
+const MKROW=(x,t)=>`<div class="wkrow mk${x.on_date===t?' today':''}${x.on_date<t?' past':''}"><div class="wkd"><b>${md(x.on_date)}</b><span>${WD[new Date(x.on_date+'T00:00').getDay()]}</span></div><div style="flex:1;min-width:0"><p class="t">${esc(x.label)}</p><p class="sub num">${MKH(x)}${x.abs_on?` · ${MKD(x.abs_on)} 수업`:''}</p></div><span class="chip ${x.done?'r':'a'}">${x.done?'✓ 마침':x.on_date===t?'오늘 '+MKN(x):MKN(x)}</span></div>`;
 /* 이번 주 수업 줄 사이에 날짜와 시간 순서로 끼운다 */
 const MKWEEK=(L,row,t)=>{ const n=new Date(), a=new Date(n); a.setDate(n.getDate()-((n.getDay()+6)%7)); const b=new Date(a); b.setDate(a.getDate()+6); const M=MKL().filter(x=>x.on_date>=ymd(a)&&x.on_date<=ymd(b));
   return [...L.map(x=>[x.d+(x.tm||''),row(x)]),...M.map(x=>[x.on_date+MKT(x),MKROW(x,t||ymd(n))])].sort((p,q)=>p[0].localeCompare(q[0])).map(x=>x[1]).join(''); };
 const MKCARD=()=>{ if(S.me.mk===null) return '<p class="sub">보충 일정을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'; const t=ymd(new Date()), A=MKL().filter(x=>!x.done&&x.on_date>=t); if(!A.length) return ''; const f=A[0];
-  return `<details class="monsch" id="mk"${S.mkOpen?' open':''}><summary><b>내 보충 일정 ${A.length}번</b><span class="sub num">다음 ${MKD(f.on_date)} ${f.start_t.slice(0,5)}</span></summary><div class="wk">${A.map(x=>MKROW(x,t)).join('')}</div></details>`; };
+  return `<details class="monsch" id="mk"${S.mkOpen?' open':''}><summary><b>내 ${[...new Set(A.map(MKN))].sort().join('·')} 일정 ${A.length}번</b><span class="sub num">다음 ${MKD(f.on_date)} ${f.start_t.slice(0,5)}</span></summary><div class="wk">${A.map(x=>MKROW(x,t)).join('')}</div></details>`; };
 document.addEventListener('toggle',e=>{ if(e.target.id==='mk') S.mkOpen=e.target.open; },true);
 { const s=document.createElement('style'); s.textContent='.wkrow.mk,.cal-c.mk:not(.past){border-color:var(--ask);background:var(--ask-soft)}.wkrow.mk.past{background:none;border-color:var(--line)}.cal-c .mkx{font-style:normal;font-weight:700;color:var(--ask);font-size:11px}.cal-c.cal-c em.mka{font-weight:400;color:var(--mute)!important}.cal-c.on.mk:not(.past){background:var(--accent-soft)}'; document.head.appendChild(s); }
 const MONSCH=(c,row)=>{ const L=WIN.sch[c]||[]; if(!L.length) return ''; const t=ymd(new Date()); let m=t.slice(0,7); if(!L.some(x=>x.d.slice(0,7)===m)) m=(L.find(x=>x.d>=t)||L[L.length-1]).d.slice(0,7);
@@ -384,10 +385,10 @@ const MONSCH=(c,row)=>{ const L=WIN.sch[c]||[]; if(!L.length) return ''; const t
   const y=+m.slice(0,4), mo=+m.slice(5), first=new Date(y,mo-1,1), nd=new Date(y,mo,0).getDate(), off=(first.getDay()+6)%7, B={}; M.forEach(x=>B[x.d]=x);
   const cells=[]; for(let i=0;i<off;i++) cells.push('<div class="cal-c e"></div>');
   for(let d=1;d<=nd;d++){ const k=m+'-'+String(d).padStart(2,'0'), x=B[k], Q=MKL().filter(z=>z.on_date===k), wd=(off+d-1)%7, a=x&&x.tm?x.tm.split('~')[0]:'';
-    cells.push(`<div class="cal-c${k===t?' today':''}${k<t?' past':''}${x&&!x.off?' on':''}${x&&x.off?' off':''}${Q.length?' mk':''}${wd===6?' sun':wd===5?' sat':''}"${x&&!x.off?` title="${x.n}회 · ${esc(x.t)} · ${x.tm}"`:''}><b>${d}</b>${x?(x.off?`<i>휴강</i>`:`<em><i>${x.k||'정규'} </i>${x.n}회</em><small>${esc(x.subj||CSUBJ[c]||'')}</small><span class="tm">${a}</span>`):''}${MKA(k)?'<em class="mka">결석</em>':''}${Q.map(z=>`<em class="mkx">보충</em><span class="tm">${z.start_t.slice(0,5)}</span>`).join('')}</div>`); }
+    cells.push(`<div class="cal-c${k===t?' today':''}${k<t?' past':''}${x&&!x.off?' on':''}${x&&x.off?' off':''}${Q.length?' mk':''}${wd===6?' sun':wd===5?' sat':''}"${x&&!x.off?` title="${x.n}회 · ${esc(x.t)} · ${x.tm}"`:''}><b>${d}</b>${x?(x.off?`<i>휴강</i>`:`<em><i>${x.k||'정규'} </i>${x.n}회</em><small>${esc(x.subj||CSUBJ[c]||'')}</small><span class="tm">${a}</span>`):''}${MKA(k)?'<em class="mka">결석</em>':''}${Q.map(z=>`<em class="mkx">${MKN(z)}</em><span class="tm">${z.start_t.slice(0,5)}</span>`).join('')}</div>`); }
   return `<details class="monsch"${S.mono?' open':''} data-mono><summary><b>📅 ${mo}월 수업 일정 전체 보기</b><span class="sub">${n}회${M.length>n?' · 휴강 '+(M.length-n):''}</span></summary>
     <div class="cal">${['월','화','수','목','금','토','일'].map((w,i)=>`<div class="cal-h${i===6?' sun':i===5?' sat':''}">${w}</div>`).join('')}${cells.join('')}</div>
-    <div class="cal-l">${[...M.filter(x=>!x.off).map(x=>[x.d+x.tm,`<p class="sub${x.d<t?' past':''}"><b>${md(x.d)}(${x.w})</b> ${x.k||'정규'} ${x.n}회 · ${esc(x.subj||CSUBJ[c]||'')} · ${esc(x.t)} <span class="num">${x.tm}</span>${MKA(x.d)?' · 결석':''}</p>`]),...MKL().filter(z=>z.on_date.slice(0,7)===m).map(z=>[z.on_date+MKT(z),`<p class="sub${z.on_date<t?' past':''}"><b>${MKD(z.on_date)}</b> ${esc(z.label)} <span class="num">${MKT(z)}</span></p>`])].sort((p,q)=>p[0].localeCompare(q[0])).map(z=>z[1]).join('')}</div></details>`; };
+    <div class="cal-l">${[...M.filter(x=>!x.off).map(x=>[x.d+x.tm,`<p class="sub${x.d<t?' past':''}"><b>${md(x.d)}(${x.w})</b> ${x.k||'정규'} ${x.n}회 · ${esc(x.subj||CSUBJ[c]||'')} · ${esc(x.t)} <span class="num">${x.tm}</span>${MKA(x.d)?' · 결석':''}</p>`]),...MKL().filter(z=>z.on_date.slice(0,7)===m).map(z=>[z.on_date+MKT(z),`<p class="sub${z.on_date<t?' past':''}"><b>${MKD(z.on_date)}</b> ${esc(z.label)} <span class="num">${MKH(z)}</span></p>`])].sort((p,q)=>p[0].localeCompare(q[0])).map(z=>z[1]).join('')}</div></details>`; };
 /* 겨울방학 특강 일정 (2026-12-26). 인원과 이름은 넣지 않는다 (인원은 시트에만). 시트 '특강 일정' 탭과 같은 내용 */
 const SPC=[{"id":"geo","nm":"기하","who":"예비고2","tm":"화·금 12:00~16:00","book":"구주이배 BLUE 기하","off":"2/2, 2/5 휴강","s":[{"d":"2027-01-05","w":"화","n":1,"t":"포물선","tm":"12:00~16:00"},{"d":"2027-01-08","w":"금","n":2,"t":"타원","tm":"12:00~16:00"},{"d":"2027-01-12","w":"화","n":3,"t":"쌍곡선(1)","tm":"12:00~16:00"},{"d":"2027-01-15","w":"금","n":4,"t":"쌍곡선(2)","tm":"12:00~16:00"},{"d":"2027-01-19","w":"화","n":5,"t":"공간도형(1)","tm":"12:00~16:00"},{"d":"2027-01-22","w":"금","n":6,"t":"공간도형(2)","tm":"12:00~16:00"},{"d":"2027-01-26","w":"화","n":7,"t":"공간좌표(1)","tm":"12:00~16:00"},{"d":"2027-01-29","w":"금","n":8,"t":"공간좌표(2)","tm":"12:00~16:00"},{"d":"2027-02-09","w":"화","n":9,"t":"벡터의 연산","tm":"12:00~16:00"},{"d":"2027-02-12","w":"금","n":10,"t":"벡터의 성분과 내적(1)","tm":"12:00~16:00"},{"d":"2027-02-16","w":"화","n":11,"t":"벡터의 성분과 내적(2)","tm":"12:00~16:00"},{"d":"2027-02-19","w":"금","n":12,"t":"도형의 방정식(1)","tm":"12:00~16:00"},{"d":"2027-02-23","w":"화","n":13,"t":"도형의 방정식(2)","tm":"12:00~16:00"},{"d":"2027-02-26","w":"금","n":14,"t":"총정리","tm":"12:00~16:00"}]},{"id":"calc-zga2","nm":"미적분Ⅰ · Z·GA2","who":"예비고2 Z·GA2","tm":"월·목 12:00~16:00","book":"EBS 올림포스 유형편 미적분Ⅰ","off":"2/1, 2/4 휴강, 2/8 설 연휴","s":[{"d":"2027-01-04","w":"월","n":1,"t":"함수의 극한","tm":"12:00~16:00"},{"d":"2027-01-07","w":"목","n":2,"t":"함수의 연속(1)","tm":"12:00~16:00"},{"d":"2027-01-11","w":"월","n":3,"t":"함수의 연속(2)","tm":"12:00~16:00"},{"d":"2027-01-14","w":"목","n":4,"t":"미분계수와 도함수(1)","tm":"12:00~16:00"},{"d":"2027-01-18","w":"월","n":5,"t":"미분계수와 도함수(2)","tm":"12:00~16:00"},{"d":"2027-01-21","w":"목","n":6,"t":"도함수의 활용(1)","tm":"12:00~16:00"},{"d":"2027-01-25","w":"월","n":7,"t":"도함수의 활용(2)","tm":"12:00~16:00"},{"d":"2027-01-28","w":"목","n":8,"t":"도함수의 활용(3)","tm":"12:00~16:00"},{"d":"2027-02-11","w":"목","n":9,"t":"부정적분","tm":"12:00~16:00"},{"d":"2027-02-15","w":"월","n":10,"t":"정적분(1)","tm":"12:00~16:00"},{"d":"2027-02-18","w":"목","n":11,"t":"정적분(2)","tm":"12:00~16:00"},{"d":"2027-02-22","w":"월","n":12,"t":"정적분의 활용","tm":"12:00~16:00"},{"d":"2027-02-25","w":"목","n":13,"t":"총정리·모의고사","tm":"12:00~16:00"}]},{"id":"calc-gc3","nm":"미적분Ⅰ · GC3","who":"예비고2 GC3","tm":"수 12:00~16:00, 토 13:55~17:55","book":"구주이배 BLUE3 미적분Ⅰ","off":"2/3, 2/6 수업 없음","s":[{"d":"2027-01-06","w":"수","n":1,"t":"함수의 극한","tm":"12:00~16:00"},{"d":"2027-01-09","w":"토","n":2,"t":"함수의 연속(1)","tm":"13:55~17:55"},{"d":"2027-01-13","w":"수","n":3,"t":"함수의 연속(2)","tm":"12:00~16:00"},{"d":"2027-01-16","w":"토","n":4,"t":"미분계수와 도함수(1)","tm":"13:55~17:55"},{"d":"2027-01-20","w":"수","n":5,"t":"미분계수와 도함수(2)","tm":"12:00~16:00"},{"d":"2027-01-23","w":"토","n":6,"t":"접선의 방정식·평균값 정리","tm":"13:55~17:55"},{"d":"2027-01-27","w":"수","n":7,"t":"함수의 증가와 감소·극대와 극소","tm":"12:00~16:00"},{"d":"2027-01-30","w":"토","n":8,"t":"함수의 그래프와 최대·최소","tm":"13:55~17:55"},{"d":"2027-02-10","w":"수","n":9,"t":"함수의 그래프와 최대·최소(2)","tm":"12:00~16:00"},{"d":"2027-02-13","w":"토","n":10,"t":"방정식·부등식에의 활용","tm":"13:55~17:55"},{"d":"2027-02-17","w":"수","n":11,"t":"부정적분","tm":"12:00~16:00"},{"d":"2027-02-20","w":"토","n":12,"t":"정적분(1)","tm":"13:55~17:55"},{"d":"2027-02-24","w":"수","n":13,"t":"정적분(2)","tm":"12:00~16:00"},{"d":"2027-02-27","w":"토","n":14,"t":"정적분의 활용","tm":"13:55~17:55"}]}];
 /* 특강은 신청한 학생에게만, 자기 특강만. 신청 정보는 서버 special_enrollments (본인 것만 읽힘) */
@@ -1099,6 +1100,7 @@ async function loadTeacher(){
   WIN.qm={}; items.forEach(i=>{(WIN.qm[i.test_name]=WIN.qm[i.test_name]||[]).push([i.item_no,i.unit||'',i.kind||'',i.level||'',i.link||''])});
   /* 특강 인원: 선생님 권한으로만 읽히는 신청 정보에서 센다. 시험용 계정(TEST)은 뺀다 */
   try{ S.spcn={}; (await rest('special_enrollments?select=student_id,course')).forEach(x=>{ if(!/^TEST/.test(x.student_id)) S.spcn[x.course]=(S.spcn[x.course]||0)+1; }); }catch(_){ S.spcn=null; }
+  try{ S.rtm=await rest('student_makeups?select=student_id,on_date,start_t&label=eq.'+encodeURIComponent('재시험')+'&limit=2000'); }catch(_){ S.rtm=[]; }
   await loadTeacherSubs(); }
 async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest('submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment,ai_status,ai_result,applied&order=created_at.desc&limit=200');
     await signUrls(S.tsubs.map(x=>x.file_path)); }); }
@@ -1838,6 +1840,10 @@ document.addEventListener('click',e=>{
 /* ----- 재시험: 시험 60점 미만 → 다음 수업 시작 30분 전 -----
    solution_view.js 뒤의 <script> 로 붙는다. 수업 날짜·시각은 WIN.sch 를 쓴다. */
 const RT_MIN=60;
+/* 선생님이 정한 재시험 날(시험 뒤, 가장 이른 것). 학생은 자기 것(S.me.mk), 선생님은 S.rtm 에서 찾는다 */
+function rtSet(id,date){ const x=(S.role==='teacher'?(S.rtm||[]).filter(x=>x.student_id===id):MKL().filter(x=>x.label==='재시험')).filter(x=>x.on_date>date).sort((a,b)=>a.on_date.localeCompare(b.on_date))[0];
+  return x?{d:x.on_date,tm:x.start_t.slice(0,5),label:MKD(x.on_date)+' '+x.start_t.slice(0,5)}:null; }
+const rtId=(cls,name)=>((S.stuList||[]).find(s=>s.class_id===cls&&s.name===name)||{}).student_id;
 function rtWhen(cls,date){
   const x=(WIN.sch[cls]||[]).find(y=>y.n&&y.d>date); if(!x) return null;
   const [h,m]=String(x.tm||'18:00').split('~')[0].split(':').map(Number), t=h*60+m-30;
@@ -1847,12 +1853,12 @@ function rtWhen(cls,date){
 const rtLow=(s,max)=>s!=null&&+max>0&&+s/+max*100<RT_MIN;
 /* 아직 날짜가 지나지 않은 재시험 (WIN.ex: 날짜, 반, 시험, 이름, 점수, 만점) */
 function rtList(){ const today=ymd(new Date());
-  return WIN.ex.filter(e=>rtLow(e[4],e[5])).map(e=>({cls:e[1],test:e[2],name:e[3],score:e[4],max:e[5],w:rtWhen(e[1],e[0])}))
+  return WIN.ex.filter(e=>rtLow(e[4],e[5])).map(e=>({cls:e[1],test:e[2],name:e[3],score:e[4],max:e[5],w:rtSet(rtId(e[1],e[3]),e[0])||rtWhen(e[1],e[0])}))
     .filter(r=>r.w&&r.w.d>=today)
     .sort((a,b)=>(a.w.d+a.w.tm+a.cls+a.name).localeCompare(b.w.d+b.w.tm+b.cls+b.name)); }
 function rtStudentCard(){
   if(S.role!=='student') return '';
-  return rtList().map(r=>`<div class="card"><div class="row"><h2>재시험 안내</h2><span class="chip w">재시험</span></div><p class="t">${r.w.label}까지 와 주세요</p><p class="sub">${esc(r.test)} ${r.score}/${r.max}점 · ${RT_MIN}점 미만이라 다음 수업 시작 30분 전에 다시 봐요.</p></div>`).join(''); }
+  return rtList().map(r=>`<div class="card"><div class="row"><h2>재시험 안내</h2><span class="chip w">재시험</span></div><p class="t">${r.w.label}까지 와 주세요</p><p class="sub">${esc(r.test)} ${r.score}/${r.max}점 · ${RT_MIN}점 미만이라 수업 시작 30분 전에 다시 봐요.</p></div>`).join(''); }
 function rtTeacherCard(){
   const L=rtList(); if(!L.length) return '';
   return `<div class="card"><div class="row"><h2>재시험 대상</h2><span class="chip w">${L.length}명</span></div><div class="list">${L.map(r=>`<div class="item"><div style="flex:1;min-width:0"><p class="t">${esc(r.name)} <span class="chip">${esc(r.cls)}</span></p><p class="sub">${esc(r.test)} · ${r.score}/${r.max}점</p></div><span class="chip w">${r.w.label}</span></div>`).join('')}</div><p class="sub">${RT_MIN}점 미만 · 다음 수업 시작 30분 전</p></div>`; }
@@ -1862,7 +1868,7 @@ function rtTeacherCard(){
 /* 손풀이 분석 본문(학생·선생님 공통)에도 표시 */
 { const b0=solBody; solBody=function(r){
     const cls=S.role==='teacher'?((S.stuMap||{})[r.student_id]||{}).class_id:(S.me&&S.me.wcls);
-    const w=rtLow(r.score,r.max_score)?rtWhen(cls,r.test_date):null;
+    const w=rtLow(r.score,r.max_score)?rtSet(r.student_id,r.test_date)||rtWhen(cls,r.test_date):null;
     return (w?`<p class="note"><span class="chip w">재시험</span> <b>${w.label}</b> · 다음 수업 시작 30분 전</p>`:'')+b0(r); }; }
 </script>
 
@@ -2075,10 +2081,10 @@ const csMin=t=>{ const [h,m]=t.split(':'); return +h*60+ +m; }, csOver=(a,b,tm)=
 /* 보충 시간이 다른 수업이나 다른 보충과 겹치는지 (막지는 않고 알리기만) */
 function csClash(sid,d,a,b,skip){ const o=[], put=t=>{ if(!o.includes(t)) o.push(t); }; o.same=[];
   Object.entries(WIN.sch||{}).forEach(([c,L])=>L.forEach(x=>{ if(!x.off&&x.d===d&&csOver(a,b,x.tm)) put(`${c} 정규 수업`); })); SPC.forEach(p=>p.s.forEach(x=>{ if(x.d===d&&csOver(a,b,x.tm)) put(`${p.nm} 특강`); }));
-  (S.cs.L||[]).forEach(c=>{ if(c.closed||!S.stuMap[c.student_id]) return; c.M.forEach(m=>{ if(m.id!==skip&&!m.done&&m.on_date===d&&csMin(a)<csMin(m.end_t)&&csMin(m.start_t)<csMin(b)) if(c.student_id!==sid&&csMin(a)===csMin(m.start_t)&&csMin(b)===csMin(m.end_t)) o.same.push(S.stuMap[c.student_id].name); else put(c.student_id===sid?'이 학생의 다른 보충':`${S.stuMap[c.student_id].name} 보충`); }); }); return o; }
+  (S.cs.L||[]).forEach(c=>{ if(c.closed||!S.stuMap[c.student_id]) return; c.M.forEach(m=>{ if(m.id!==skip&&!m.done&&m.on_date===d&&csMin(a)<csMin(m.end_t)&&csMin(m.start_t)<csMin(b)) if(c.student_id!==sid&&csMin(a)===csMin(m.start_t)&&csMin(b)===csMin(m.end_t)) o.same.push(S.stuMap[c.student_id].name); else put(c.student_id===sid?'이 학생의 다른 '+MKN(m):`${S.stuMap[c.student_id].name} ${MKN(m)}`); }); }); return o; }
 /* 다음에 볼 날. 지난 보충을 확인하지 않았으면 그것이 먼저 */
-function csNext(c){ const t=ymd(new Date()), E=[]; if(c.closed) return {d:'9999',t:'끝남',k:'r'}; const old=c.M.find(m=>!m.done&&m.on_date<t); if(old) return {d:old.on_date,t:`${md(old.on_date)} 보충 했나요?`,k:'w'};
-  if(c.check_on) E.push(c.check_on<=t?{d:c.check_on,t:c.check_on<t?`${md(c.check_on)} 확인 지남`:'오늘 확인',k:'w'}:{d:c.check_on,t:`${md(c.check_on)} 확인`,k:'a'}); const m=c.M.find(m=>!m.done); if(m) E.push({d:m.on_date,t:m.on_date===t?'오늘 보충':`${md(m.on_date)} ${m.sure?'':'임시 '}보충`,k:m.on_date===t?'w':'b'});
+function csNext(c){ const t=ymd(new Date()), E=[]; if(c.closed) return {d:'9999',t:'끝남',k:'r'}; const old=c.M.find(m=>!m.done&&m.on_date<t); if(old) return {d:old.on_date,t:`${md(old.on_date)} ${MKN(old)} 했나요?`,k:'w'};
+  if(c.check_on) E.push(c.check_on<=t?{d:c.check_on,t:c.check_on<t?`${md(c.check_on)} 확인 지남`:'오늘 확인',k:'w'}:{d:c.check_on,t:`${md(c.check_on)} 확인`,k:'a'}); const m=c.M.find(m=>!m.done); if(m) E.push({d:m.on_date,t:m.on_date===t?'오늘 '+MKN(m):`${md(m.on_date)} ${m.sure?'':'임시 '}${MKN(m)}`,k:m.on_date===t?'w':'b'});
   const h=csHit(c).L.find(x=>x.d>=t); if(h) E.push({d:h.d,t:`${h.d===t?'오늘':md(h.d)} ${c.kind==='part'?'일부만':'빠짐'}`,k:h.d===t?'w':''}); E.sort((a,b)=>a.d.localeCompare(b.d)); return E[0]||{d:'9998',t:c.kind!=='check'&&!c.M.length?'보충 미정':c.kind==='check'?'날짜 미정':'정리할까요?',k:'a'}; }
 const csWhen=c=>[c.kind==='check'?'':`${csD(c.from_on)}부터 ${c.to_on?csD(c.to_on)+'까지':c.wday==null&&c.kind==='away'?'(돌아오는 날 미정)':'끝까지'}`,c.wday==null?'':`매주 ${WD[c.wday]}요일`,c.kind==='check'||c.scope==='all'?'':CSC.find(x=>x[0]===c.scope)[1]].filter(Boolean).join(' · ');
 function csItem(c,solo){ const K=S.cs, s=S.stuMap[c.student_id], n=csNext(c), op=K.open===String(c.id), H=op?csHit(c):null, f=K.mk[c.id]||{}, last=c.M[c.M.length-1], left=c.M.filter(m=>!m.done).length;
