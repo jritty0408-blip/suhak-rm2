@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="robots" content="noindex,nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon-32.png"><meta name="theme-color" content="#00704A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="수학RM"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.wk{display:flex;flex-direction:column;gap:6px;margin:4px 0}.wkrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+<meta name="robots" content="noindex,nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="preconnect" href="https://uuifsumojxvbrsorgnku.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon-32.png"><meta name="theme-color" content="#00704A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="수학RM"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.wk{display:flex;flex-direction:column;gap:6px;margin:4px 0}.wkrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .wkrow.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.wkrow.past :is(b,.t,.sub){color:var(--mute)}.wkrow.off .t{color:var(--mute)}
 .wkd{display:flex;flex-direction:column;align-items:center;min-width:44px}.wkd b{font-family:var(--num);font-size:16px}.wkd span{font-size:12px;color:var(--mute)}
 .wbars{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}.wb{flex:0 0 40px;display:flex;flex-direction:column;align-items:center;gap:3px;scroll-snap-align:end}
@@ -13,7 +13,7 @@ details.hwc>summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-i
 </style></head><body>
 <title>수학RM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* 레이아웃: 한 손 조작용 앱 셸. 위에는 이름과 역할 전환, 아래에는 탭, 가운데는 모눈종이 위에 놓인 카드. */
 :root{
@@ -234,7 +234,6 @@ nav button[aria-current="page"]::before{background:var(--accent)}
 <div id="zoom" hidden><p>아무 곳이나 누르면 닫힙니다</p><div id="zoom-body"></div></div>
 
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},output:{font:'mathjax-newcm',linebreaks:{inline:true,width:'100%'}},svg:{fontCache:'global',mtextFont:'sans-serif',merrorFont:'sans-serif'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
-<script src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js" async></script>
 <script>
 /* 오답 자료: 두런두런 공통수학2 명제·함수, 11/5 입력분 8명 기준 84문항 */
 const WRONG=[];
@@ -1052,16 +1051,29 @@ S.surl={}; S.mysubs=[]; S.tsubs=[]; S.stuList=[]; S.regIds=new Set(); S.tsf='미
 function loadSess(){ try{ SESS=JSON.parse(localStorage.getItem('rm_sess')||'null'); }catch(_){ SESS=null; } }
 function setSess(s){ SESS=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+3000}:null;
   try{ if(SESS) localStorage.setItem('rm_sess',JSON.stringify(SESS)); else localStorage.removeItem('rm_sess'); }catch(_){} }
-async function refreshSess(){ if(!SESS||!SESS.refresh_token) return false;
+let RFP=null; const refreshSess=()=>RFP||(RFP=refresh0().finally(()=>{ RFP=null; }));   /* 여러 조회가 겹쳐도 갱신은 한 번만 */
+async function refresh0(){ if(!SESS||!SESS.refresh_token) return false;
   { const r=await NF(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SESS.refresh_token})});
     if(!r.ok){ const e=HE(r.status); if(e.net) throw e; setSess(null); return false; } setSess(await r.json()); return !!SESS; } }
 async function tok(){ if(!SESS) throw new Error('로그인이 필요해요'); if(SESS.expires_at*1000<Date.now()+60000){ if(!await refreshSess()) throw new Error('로그인이 만료됐어요'); } return SESS.access_token; }
-async function rest(path,opt={}){ const t=await tok();
+/* 첫 화면 빨리 열기: 로그인 직후에 쓸 조회를 한꺼번에 먼저 보내 두고(warm), 아래 함수들이 rest 로 같은 주소를 찾으면 그 답을 한 번 쓴다.
+   읽는 순서와 결과는 전과 같고 기다리는 시간만 겹친다. 여기 적힌 주소가 아래 함수의 주소와 다르면 그냥 새로 불러온다(느려질 뿐). 주소를 고치면 여기도 같이 고친다 */
+const PRE=new Map(), PK=(p,o)=>((o&&o.method)||'GET')+' '+p+' '+((o&&o.body)||''), PQ={method:'POST',body:'{}'};
+const PSUB='submissions?select=id,hw_date,file_path,created_at,checked,comment,ai_status&order=created_at.desc&limit=30', TSUBQ='submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment,ai_status,ai_result,applied&order=created_at.desc&limit=200';
+const WARMS=id=>['students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(id),'special_enrollments?select=course','student_makeups?select=on_date,start_t,end_t,label,done,abs_on&order=on_date,start_t&limit=500','tests?select=test_date,test_name,score,max_score,wrong_items&order=test_date',['rpc/class_test_avg',PQ],'exam_solutions?select=test_name,item_no&limit=5000',PSUB,'homework_rates?select=hw_date,rate,absent&limit=200','homework_grades?select=hw_date,marks&limit=200','solution_reports?select=*&published=is.true&order=test_date.desc&limit=50','camp_applications?select=picks,guardian,created_at,updated_at',['rpc/push_info',PQ],['rpc/core_mine',PQ]];
+const WARMT=()=>['students?select=student_id,name,class_id,school&order=student_id&limit=500','tests?select=student_id,test_date,test_name,score,max_score,wrong_items&order=test_date&limit=5000','exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000','profiles?select=student_id&role=eq.student&limit=500','special_enrollments?select=student_id,course','student_makeups?select=student_id,on_date,start_t&label=eq.'+encodeURIComponent('재시험')+'&limit=2000','exam_solutions?select=test_name,item_no&limit=5000',TSUBQ,'solution_reports?select=*&order=test_date.desc,student_id&limit=500',['rpc/push_info',PQ]];
+function warm(L){ L.forEach(x=>{ const [p,o]=[].concat(x), k=PK(p,o); if(PRE.has(k)) return; const r=rest0(p,o); r.then(p===PSUB||p===TSUBQ?v=>signUrls(v.map(x=>x.file_path)):()=>{}).catch(()=>{}); PRE.set(k,r); }); }
+const rest=(path,opt)=>{ const k=PK(path,opt), h=PRE.get(k); if(!h) return rest0(path,opt); PRE.delete(k); return h; };
+/* 로그인 표에 든 계정(학생은 학생코드@rm.example.com). 미리 부를 목록을 고르는 데만 쓰고, 권한은 서버가 정한다 */
+const CLAIM=()=>{ try{ return JSON.parse(atob(SESS.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))||{}; }catch(_){ return {}; } };
+async function rest0(path,opt={}){ const t=await tok();
   const r=await NF(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}});
   if(!r.ok) throw HE(r.status); const x=await r.text(); return x?JSON.parse(x):null; }
 async function callAuth(body,t){ try{
   const h={apikey:SB_KEY,'Content-Type':'application/json'}; if(t) h.Authorization='Bearer '+t;
-  const r=await fetch(SB_URL+'/functions/v1/auth',{method:'POST',headers:h,body:JSON.stringify(body)}); let j={}; try{ j=await r.json(); }catch(_){} return {status:r.status,...j};
+  const go=q=>fetch(SB_URL+'/functions/v1/auth'+q,{method:'POST',headers:h,body:JSON.stringify(body)});
+  /* 자료 서버와 같은 지역에서 실행해 오가는 시간을 줄인다. 그쪽에 닿지 못하면 로그인만 전 방식으로 한 번 더 */
+  const r=await go('?forceFunctionRegion=eu-west-1').catch(e=>{ if(body.action!=='login') throw e; return go(''); }); let j={}; try{ j=await r.json(); }catch(_){} return {status:r.status,...j};
   }catch(_){ return {status:0,message:'서버에 연결하지 못했어요. 인터넷을 확인해 주세요.'}; } }
 
 /* ----- 로그인 화면 ----- */
@@ -1085,8 +1097,11 @@ function A2HS(){ if(matchMedia('(display-mode: standalone)').matches||navigator.
     <p class="sub"><b>갤럭시</b>: Chrome으로 열기 → 오른쪽 위 ⋮ → "홈 화면에 추가"</p>
     <p class="sub">카카오톡 안에서 열었다면 먼저 "다른 브라우저로 열기"를 눌러 주세요.</p></details>`; }
 
-async function enter(){ const [p]=await rest('profiles?select=role,student_id');
+async function enter(){ PRE.clear(); const e=CLAIM().email||'', m=/^(.+)@rm\.example\.com$/.exec(e);
+  warm(['profiles?select=role,student_id',...(m?WARMS(m[1].toUpperCase()):e?WARMT():[])]); try{ return await enter0(); } finally{ PRE.clear(); } }
+async function enter0(){ const [p]=await rest('profiles?select=role,student_id');
   if(!p) throw new Error('계정 정보를 찾지 못했어요');
+  warm(p.role==='teacher'?WARMT():WARMS(p.student_id));
   WIN.ex=[]; S.avg=null; S.lerr={}; S.foq=S.nsq=S.ydq=null; S.open=null; S.spcn=null;
   if(p.role==='teacher'){ S.role='teacher'; S.tab='t-sub'; S.me={name:'선생님',school:''}; await loadTeacher(); }
   else { const [st]=await rest('students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(p.student_id));
@@ -1102,7 +1117,7 @@ async function loadStudent(){
   await xqLoad(); await loadMySubs(); }
 async function aiRead(id){ try{ const r=await fetch(SB_URL+'/functions/v1/ai-read',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({submission_id:id})}); return r.ok; }catch(_){ return false; } }
 const AIS=r=>{ const it=(r&&r.items)||[], n=k=>it.filter(x=>x.s===k).length; return {o:n('o'),x:n('x'),b:n('b'),u:n('u'),t:it.length,wr:it.filter(x=>x.s==='x').map(x=>x.no).sort((a,b)=>a-b)}; };
-async function loadMySubs(){ await LD('subs',async()=>{ S.mysubs=await rest('submissions?select=id,hw_date,file_path,created_at,checked,comment,ai_status&order=created_at.desc&limit=30');
+async function loadMySubs(){ await LD('subs',async()=>{ S.mysubs=await rest(PSUB);
     await signUrls(S.mysubs.map(x=>x.file_path)); });
   await LD('rates',async()=>{ const R=await rest('homework_rates?select=hw_date,rate,absent&limit=200'); S.rates={}; R.forEach(r=>{ if(r.rate!=null&&!r.absent) S.rates[r.hw_date]=Math.round(+r.rate); }); });
   await LD('grades',async()=>{ const G=await rest('homework_grades?select=hw_date,marks&limit=200'); S.accs={}; G.forEach(g=>{ const a=hwAcc(g.marks); if(a!=null) S.accs[g.hw_date]=a; }); }); }
@@ -1121,10 +1136,12 @@ async function loadTeacher(){
   try{ S.spcn={}; (await rest('special_enrollments?select=student_id,course')).forEach(x=>{ if(!/^TEST/.test(x.student_id)) S.spcn[x.course]=(S.spcn[x.course]||0)+1; }); }catch(_){ S.spcn=null; }
   try{ S.rtm=await rest('student_makeups?select=student_id,on_date,start_t&label=eq.'+encodeURIComponent('재시험')+'&limit=2000'); }catch(_){ S.rtm=[]; }
   await xqLoad(); await loadTeacherSubs(); }
-async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest('submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment,ai_status,ai_result,applied&order=created_at.desc&limit=200');
+async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest(TSUBQ);
     await signUrls(S.tsubs.map(x=>x.file_path)); }); }
 
-async function signUrls(paths){ paths=[...new Set(paths)].filter(p=>!S.surl[p]); if(!paths.length) return;
+const SGN={};
+async function signUrls(paths){ paths=[...new Set(paths)].filter(p=>!S.surl[p]); if(!paths.length) return; const k=paths.join(); return SGN[k]||(SGN[k]=sign0(paths).finally(()=>{ delete SGN[k]; })); }
+async function sign0(paths){
   const r=await NF(SB_URL+'/storage/v1/object/sign/submissions',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600,paths})});
   if(!r.ok) return; (await r.json()).forEach(x=>{ if(x&&x.signedURL) S.surl[x.path]=SB_URL+'/storage/v1'+x.signedURL; }); }
 
@@ -1242,7 +1259,8 @@ const PVBAR=()=>`<div class="card"><h2>학생 화면 미리보기</h2><p class="
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]'); if(b){ const a=b.dataset.rm, g=b.dataset.arg;
     if(a==='lmode'){ S.lmode=g; return render(true); }
     if(a==='retry'){ b.disabled=true; b.textContent='불러오는 중…'; if(S.auth==='off') return start();
-      if(S.role==='teacher') await loadTeacher(); else await loadStudent(); render(true); return toast(Object.keys(S.lerr).length?'아직 불러오지 못했어요':'다시 불러왔어요'); }
+      PRE.clear(); try{ await tok(); warm(S.role==='teacher'?WARMT():WARMS(S.me.wkey).slice(1)); }catch(_){}
+      try{ if(S.role==='teacher') await loadTeacher(); else await loadStudent(); } finally{ PRE.clear(); } render(true); return toast(Object.keys(S.lerr).length?'아직 불러오지 못했어요':'다시 불러왔어요'); }
     if(a==='airead'){ toast('AI가 읽는 중…'); const ok=await aiRead(g); await loadTeacherSubs(); render(true); return toast(ok?'읽었어요':'읽지 못했어요'); }
     if(a==='apply') return applyRate(g);
     if(a==='pvc'){ S.pvc=g; return render(true); } if(a==='pvs'){ S.pvs=g; return render(true); }
@@ -1287,7 +1305,7 @@ document.addEventListener('submit',async e=>{ if(e.target.id!=='login-form') ret
 async function start(){ loadSess(); S.auth='out';
   if(SESS){ try{ await tok(); await enter(); }catch(e){ S.role='student'; if(e&&e.net&&SESS) S.auth='off'; else { setSess(null); S.auth='out'; } } }
   render(); }
-(async()=>{ try{ localStorage.removeItem('rm_login'); }catch(_){} await start(); })();
+(async()=>{ try{ localStorage.removeItem('rm_login'); }catch(_){} try{ await start(); } finally{ const m=document.createElement('script'); m.src='https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js'; m.async=true; document.head.appendChild(m); /* 수식 도구는 첫 화면 뒤에 */ } })();
 
 /* ===== 손풀이 분석: 선생님 올리기(시험지 분석) + 학생 성적 탭 보기 =====
    rm_server.js 뒤에 같은 <script> 로 붙는다. 표는 10_solution_reports.sql.
