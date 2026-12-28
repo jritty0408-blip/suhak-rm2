@@ -195,6 +195,7 @@ nav button{flex:1;min-width:0;padding:9px 2px 8px;font-size:12px;font-weight:700
 nav button::before{content:"";width:22px;height:3px;border-radius:3px;background:transparent}
 nav button[aria-current="page"]{color:var(--accent)}
 nav button[aria-current="page"]::before{background:var(--accent)}
+#fresh{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--surface);color:var(--mute);border:1px solid var(--line);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;z-index:8;white-space:nowrap;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;z-index:20;max-width:calc(100% - 32px);text-align:center}
 
 .cs .card{padding:14px 16px}
@@ -231,6 +232,7 @@ nav button[aria-current="page"]::before{background:var(--accent)}
 <main id="view"><div class="card" role="status" style="margin-top:6vh"><p class="t">불러오는 중이에요…</p><p class="sub">잠시만 기다려 주세요.</p></div></main>
 <nav hidden><div id="tabs" class="tnav"></div></nav>
 <div id="toast" hidden></div>
+<div id="fresh" role="status" hidden>새 내용 확인 중…</div>
 <div id="zoom" hidden><p>아무 곳이나 누르면 닫힙니다</p><div id="zoom-body"></div></div>
 
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},output:{font:'mathjax-newcm',linebreaks:{inline:true,width:'100%'}},svg:{fontCache:'global',mtextFont:'sans-serif',merrorFont:'sans-serif'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
@@ -1044,13 +1046,13 @@ const HE=(st,m)=>{ const e=new Error(m||'서버 오류 '+st); e.status=st; if(st
 S.lerr={}; const LERRN={tests:'시험 성적',avg:'반 평균',subs:'숙제 사진',rates:'숙제 완료율',grades:'숙제 정답률',sol:'손풀이 분석',teacher:'학생·성적 자료',tsubs:'학생 숙제 사진'};
 /* 자료 하나를 불러오고, 통신 실패였으면 표시해 둔다 (다른 오류는 전과 같이 조용히 넘어간다) */
 async function LD(k,f){ try{ await f(); delete S.lerr[k]; }catch(e){ if(e&&e.net) S.lerr[k]=1; else delete S.lerr[k]; } }
-const NETBAR=()=>{ const K=Object.keys(S.lerr); return K.length?`<div class="neterr" role="alert"><span>불러오지 못했어요: ${K.map(k=>LERRN[k]).join(', ')}</span><button data-rm="retry">다시 시도</button></div>`:''; };
+const NETBAR=()=>{ const K=Object.keys(S.lerr); return S.lerr.old?'<div class="neterr" role="alert"><span>인터넷이 고르지 않아 지난번에 본 내용을 보여 드리고 있어요</span><button data-rm="retry">다시 시도</button></div>':K.length?`<div class="neterr" role="alert"><span>불러오지 못했어요: ${K.map(k=>LERRN[k]).join(', ')}</span><button data-rm="retry">다시 시도</button></div>`:''; };
 V.off=()=>`<div class="card" role="alert" style="margin-top:6vh"><h1>인터넷에 연결하지 못했어요</h1><p class="sub">로그인은 그대로 남아 있어요. 연결을 확인하고 다시 눌러 주세요.</p><button class="btn" data-rm="retry">다시 시도</button><button class="btn ghost" data-rm="logout">다른 번호로 로그인</button></div>`;
 S.surl={}; S.mysubs=[]; S.tsubs=[]; S.stuList=[]; S.regIds=new Set(); S.tsf='미확인'; S.tsc='전체'; S.avg=null;
 
 function loadSess(){ try{ SESS=JSON.parse(localStorage.getItem('rm_sess')||'null'); }catch(_){ SESS=null; } }
 function setSess(s){ SESS=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+3000}:null;
-  try{ if(SESS) localStorage.setItem('rm_sess',JSON.stringify(SESS)); else localStorage.removeItem('rm_sess'); }catch(_){} }
+  try{ if(SESS) localStorage.setItem('rm_sess',JSON.stringify(SESS)); else localStorage.removeItem('rm_sess'); }catch(_){} if(!SESS) snapDel(); }
 let RFP=null; const refreshSess=()=>RFP||(RFP=refresh0().finally(()=>{ RFP=null; }));   /* 여러 조회가 겹쳐도 갱신은 한 번만 */
 async function refresh0(){ if(!SESS||!SESS.refresh_token) return false;
   { const r=await NF(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SESS.refresh_token})});
@@ -1097,12 +1099,37 @@ function A2HS(){ if(matchMedia('(display-mode: standalone)').matches||navigator.
     <p class="sub"><b>갤럭시</b>: Chrome으로 열기 → 오른쪽 위 ⋮ → "홈 화면에 추가"</p>
     <p class="sub">카카오톡 안에서 열었다면 먼저 "다른 브라우저로 열기"를 눌러 주세요.</p></details>`; }
 
-async function enter(){ PRE.clear(); const e=CLAIM().email||'', m=/^(.+)@rm\.example\.com$/.exec(e);
-  warm(['profiles?select=role,student_id',...(m?WARMS(m[1].toUpperCase()):e?WARMT():[])]); try{ return await enter0(); } finally{ PRE.clear(); } }
+/* 이 계정이 처음에 부를 목록 (계정 표시를 못 읽으면 역할부터 물어본다) */
+const WLIST=()=>{ const e=CLAIM().email||'', m=/^(.+)@rm\.example\.com$/.exec(e); return ['profiles?select=role,student_id',...(m?WARMS(m[1].toUpperCase()):e?WARMT():[])]; };
+const READY=new Promise(r=>{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>r()); else r(); });   /* 아래 <script> 들이 loadStudent 등을 감싼 뒤에 쓴다 */
+/* 답을 저장할 글자로 바꿔 모은다: [주소, 글자 또는 null, 오류] */
+const settle=P=>Promise.all([...P].map(([k,r])=>r.then(v=>[k,JSON.stringify(v)],e=>[k,null,e])));
+/* ----- 지난번 자료로 바로 보여 주기 -----
+   같은 계정이 이 기기에서 마지막으로 받은 답(rm_snap)으로 화면을 먼저 그리고, 그동안 새로 받아 달라진 것이 있을 때만 다시 그린다.
+   로그아웃, 로그인 만료, 다른 계정이면 쓰지 않고 지운다. 14일이 지난 것도 쓰지 않는다 */
+let SNAPON=false, FRESH=false, GEN=0; const SNAPMAX=14*864e5, SURLMAX=50*6e4;
+function snapDel(){ try{ localStorage.removeItem('rm_snap'); }catch(_){} }
+function snapGet(){ try{ const j=JSON.parse(localStorage.getItem('rm_snap')||'null'), c=CLAIM(); if(!j) return null; const L=WLIST(); return c.sub&&j.sub===c.sub&&L.length>1&&Date.now()-j.at<SNAPMAX&&L.every(x=>typeof j.d[PK(...[].concat(x))]==='string')?j:null; }catch(_){ return null; } }
+function snapPut(R){ const sub=CLAIM().sub; if(!sub||R.length<2||R.some(x=>x[1]==null)) return; try{ localStorage.setItem('rm_snap',JSON.stringify({sub,at:Date.now(),d:Object.fromEntries(R),u:S.surl,ua:S.surla||0})); }catch(_){ snapDel(); } }
+/* 사진 주소는 나중에 오므로 따로 적는다 (1시간짜리라 50분까지만 쓴다) */
+function snapUrl(){ try{ const j=JSON.parse(localStorage.getItem('rm_snap')||'null'); if(j&&S.auth==='in'&&j.sub===CLAIM().sub){ j.u=S.surl; j.ua=S.surla||0; localStorage.setItem('rm_snap',JSON.stringify(j)); } }catch(_){} }
+async function snapIn(){ const old=snapGet(); if(!old) return false; const g=++GEN, L=WLIST();
+  const net=tok().then(()=>settle(L.map(x=>{ const [p,o]=[].concat(x), r=rest0(p,o); r.catch(()=>{}); return [PK(p,o),r]; }))); net.catch(()=>{});
+  await READY; if(old.ua&&Date.now()-old.ua<SURLMAX){ S.surl=old.u||{}; S.surla=old.ua; }
+  PRE.clear(); try{ Object.entries(old.d).forEach(([k,v])=>PRE.set(k,Promise.resolve(JSON.parse(v)))); SNAPON=true; await enter0(); }catch(_){ snapDel(); return false; } finally{ SNAPON=false; PRE.clear(); }
+  render(); $('#fresh').hidden=false; freshen(net,old,g).finally(()=>{ $('#fresh').hidden=true; }); return true; }
+async function freshen(net,old,g){ let R; const gone=()=>g!==GEN||S.auth!=='in', bye=()=>{ setSess(null); location.reload(); };
+  try{ R=await net; }catch(e){ if(gone()) return; if(!e||!e.net) return bye(); S.lerr.old=1; return softR(); }
+  if(gone()) return; if(R.some(x=>x[2]&&x[2].net)){ S.lerr.old=1; return softR(); }
+  if(R.every(([k,v])=>v!=null&&v===old.d[k])){ const w=S.lerr.old; delete S.lerr.old; snapPut(R); const i=PK('rpc/push_info',PQ), h=R.find(x=>x[0]===i); if(h) PRE.set(i,Promise.resolve(JSON.parse(h[1]))); pnSync(); PRE.clear(); if(w) softR(); return; }
+  const U={tab:S.tab,open:S.open,foq:S.foq,nsq:S.nsq,ydq:S.ydq}, role=S.role; PRE.clear(); R.forEach(([k,v,e])=>{ const r=v!=null?Promise.resolve(JSON.parse(v)):Promise.reject(e); r.catch(()=>{}); PRE.set(k,r); });
+  FRESH=true; try{ await enter0(); }catch(_){ return bye(); } finally{ FRESH=false; PRE.clear(); }
+  if(role===S.role) Object.assign(S,U); snapPut(R); softR(); }
+async function enter(){ const g=++GEN; PRE.clear(); warm(WLIST()); const R=settle(PRE); try{ await READY; await enter0(); } finally{ PRE.clear(); } R.then(r=>{ if(g===GEN&&S.auth==='in') snapPut(r); }); }
 async function enter0(){ const [p]=await rest('profiles?select=role,student_id');
   if(!p) throw new Error('계정 정보를 찾지 못했어요');
   warm(p.role==='teacher'?WARMT():WARMS(p.student_id));
-  WIN.ex=[]; S.avg=null; S.lerr={}; S.foq=S.nsq=S.ydq=null; S.open=null; S.spcn=null;
+  WIN.ex=[]; S.avg=null; S.lerr={}; S.foq=S.nsq=S.ydq=null; S.open=null; S.spcn=null; if(SNAPON) S.auth='in';
   if(p.role==='teacher'){ S.role='teacher'; S.tab='t-sub'; S.me={name:'선생님',school:''}; await loadTeacher(); }
   else { const [st]=await rest('students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(p.student_id));
     if(!st) throw new Error('학생 정보를 찾지 못했어요');
@@ -1118,7 +1145,7 @@ async function loadStudent(){
 async function aiRead(id){ try{ const r=await fetch(SB_URL+'/functions/v1/ai-read',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({submission_id:id})}); return r.ok; }catch(_){ return false; } }
 const AIS=r=>{ const it=(r&&r.items)||[], n=k=>it.filter(x=>x.s===k).length; return {o:n('o'),x:n('x'),b:n('b'),u:n('u'),t:it.length,wr:it.filter(x=>x.s==='x').map(x=>x.no).sort((a,b)=>a-b)}; };
 async function loadMySubs(){ await LD('subs',async()=>{ S.mysubs=await rest(PSUB);
-    await signUrls(S.mysubs.map(x=>x.file_path)); });
+    signLater('subs',S.mysubs); });
   await LD('rates',async()=>{ const R=await rest('homework_rates?select=hw_date,rate,absent&limit=200'); S.rates={}; R.forEach(r=>{ if(r.rate!=null&&!r.absent) S.rates[r.hw_date]=Math.round(+r.rate); }); });
   await LD('grades',async()=>{ const G=await rest('homework_grades?select=hw_date,marks&limit=200'); S.accs={}; G.forEach(g=>{ const a=hwAcc(g.marks); if(a!=null) S.accs[g.hw_date]=a; }); }); }
 /* 정답률 = 처음에 맞힌 문항(o) ÷ 푼 문항(o+t+x). marks 는 빠른정답 채점 결과 */
@@ -1137,13 +1164,23 @@ async function loadTeacher(){
   try{ S.rtm=await rest('student_makeups?select=student_id,on_date,start_t&label=eq.'+encodeURIComponent('재시험')+'&limit=2000'); }catch(_){ S.rtm=[]; }
   await xqLoad(); await loadTeacherSubs(); }
 async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest(TSUBQ);
-    await signUrls(S.tsubs.map(x=>x.file_path)); }); }
+    signLater('tsubs',S.tsubs); }); }
+/* 사진 주소는 화면을 먼저 보여 준 뒤에 받아 그 자리에 채운다 */
+S.sgp=new Set();
+function signLater(k,L){ const P=L.map(x=>x.file_path).filter(p=>!S.surl[p]); if(!P.length) return; P.forEach(p=>S.sgp.add(p));
+  signUrls(P).catch(e=>{ if(e&&e.net&&S.auth==='in'){ S.lerr[k]=1; softR(); } }).then(()=>{ P.forEach(p=>S.sgp.delete(p)); phFill(); snapUrl(); }); }
+const PHIMG=(p,big)=>{ const u=S.surl[p]; return big?(u?`<button data-zoom="${u}" style="padding:0;border:0;background:none"><img src="${u}" alt="숙제 사진" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:var(--sunk)"></button>`:S.sgp.has(p)?`<p class="sub" data-ph="${esc(p)}" data-big="1">사진을 불러오는 중이에요…</p>`:'<p class="sub">사진을 불러오지 못했어요. 새로고침을 눌러 보세요.</p>')
+  :u?`<button data-zoom="${u}" style="padding:0;border:0;background:none;flex:none"><img src="${u}" alt="올린 숙제 사진" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;display:block"></button>`:S.sgp.has(p)?`<span data-ph="${esc(p)}" style="width:72px;height:72px;border-radius:8px;background:var(--sunk);flex:none"></span>`:''; };
+const phFill=()=>document.querySelectorAll('#view [data-ph]').forEach(e=>{ if(!S.sgp.has(e.dataset.ph)) e.outerHTML=PHIMG(e.dataset.ph,e.dataset.big); });
+/* 뒤에서 받은 것으로 다시 그리기: 글을 쓰는 중이거나 영상, 확대한 사진을 보는 중이면 끝난 뒤에 */
+const busyV=()=>{ const V=$('#view'), a=document.activeElement; return (a&&V.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!$('#zoom').hidden||!!V.querySelector('iframe,video')||[...V.querySelectorAll('input,textarea')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.type!=='file'&&e.value!==e.defaultValue); };
+function softR(){ clearTimeout(softR.t); if(S.auth!=='in') return; if(busyV()) softR.t=setTimeout(softR,1500); else render(true); }
 
 const SGN={};
 async function signUrls(paths){ paths=[...new Set(paths)].filter(p=>!S.surl[p]); if(!paths.length) return; const k=paths.join(); return SGN[k]||(SGN[k]=sign0(paths).finally(()=>{ delete SGN[k]; })); }
 async function sign0(paths){
   const r=await NF(SB_URL+'/storage/v1/object/sign/submissions',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600,paths})});
-  if(!r.ok) return; (await r.json()).forEach(x=>{ if(x&&x.signedURL) S.surl[x.path]=SB_URL+'/storage/v1'+x.signedURL; }); }
+  if(!r.ok) return; (await r.json()).forEach(x=>{ if(x&&x.signedURL){ S.surl[x.path]=SB_URL+'/storage/v1'+x.signedURL; S.surla=S.surla||Date.now(); } }); }
 
 /* ----- 숙제 사진 (학생) ----- */
 function shrink(file){ return new Promise((res,rej)=>{ const img=new Image(), u=URL.createObjectURL(file);
@@ -1152,7 +1189,7 @@ function shrink(file){ return new Promise((res,rej)=>{ const img=new Image(), u=
   img.onerror=()=>rej(new Error('사진을 읽지 못했어요')); img.src=u; }); }
 function subCard(){ if(!S.me.wkey) return '<div class="card"><p class="sub">미리보기에서는 사진 올리기가 꺼져 있어요. 학생 계정으로 로그인하면 쓸 수 있어요.</p></div>'; const c=S.me.wcls, t=ymd(new Date()), A=((WIN.hw||{})[c]||[]).filter(h=>h.d<=t).sort((a,b)=>b.n-a.n);
   const sel=S.subhw||(A[0]&&A[0].d)||t;
-  const rows=S.mysubs.map(x=>`<div class="item" style="gap:10px;align-items:flex-start">${S.surl[x.file_path]?`<button data-zoom="${S.surl[x.file_path]}" style="padding:0;border:0;background:none;flex:none"><img src="${S.surl[x.file_path]}" alt="올린 숙제 사진" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;display:block"></button>`:''}
+  const rows=S.mysubs.map(x=>`<div class="item" style="gap:10px;align-items:flex-start">${PHIMG(x.file_path)}
     <div style="flex:1;min-width:0"><p class="t">${md(x.hw_date||x.created_at.slice(0,10))} 숙제</p><p class="sub">${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p>${x.hw_date&&S.rates&&S.rates[x.hw_date]!=null?`<p class="t" style="color:var(--accent,#1a7f5a)">이 숙제 완료율 ${S.rates[x.hw_date]}%${S.accs&&S.accs[x.hw_date]!=null?` · 정답률 ${S.accs[x.hw_date]}%`:''}</p>`:''}${x.comment?`<p class="note">선생님: ${esc(x.comment)}</p>`:''}</div>
     ${x.ai_status==='pending'?'<span class="chip">읽는 중</span>':x.ai_status==='done'?'<span class="chip b">AI 읽기 완료</span>':''}${x.checked?'<span class="chip r">확인 완료</span>':`<span class="chip">확인 전</span><button class="chip w" data-rm="subdel" data-arg="${x.id}" aria-label="사진 지우기">지우기</button>`}</div>`).join('');
   return `<div class="card"><div class="row"><h2>숙제 사진 올리기</h2><span class="chip b">📷</span></div>
@@ -1191,7 +1228,7 @@ V['t-sub']=function(){ const f=S.tsf, cls=S.tsc, C=['전체',...new Set(S.stuLis
   <div class="stats"><div><b>${un}</b><span>확인 전</span></div><div><b>${S.tsubs.length-un}</b><span>확인 완료</span></div><div><b>${S.tsubs.length}</b><span>최근 200장</span></div></div>
   <div class="chips">${['미확인','전체'].map(x=>`<button class="chip" data-rm="tsf" data-arg="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}${C.map(x=>`<button class="chip" data-rm="tsc" data-arg="${x}" aria-pressed="${cls===x}">${x}</button>`).join('')}<button class="chip b" data-rm="subs-refresh">새로고침</button></div>
   ${L.length?L.map(x=>{ const s=S.stuMap[x.student_id]||{}; return `<div class="card"><div class="row"><div><p class="t">${esc(s.name||x.student_id)} <span class="chip">${esc(s.class_id||'')}</span></p><p class="sub">${x.hw_date?md(x.hw_date)+' 숙제 · ':''}${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p></div>${x.checked?'<span class="chip r">확인 완료</span>':'<span class="chip a">확인 전</span>'}</div>
-    ${S.surl[x.file_path]?`<button data-zoom="${S.surl[x.file_path]}" style="padding:0;border:0;background:none"><img src="${S.surl[x.file_path]}" alt="숙제 사진" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:var(--sunk)"></button>`:'<p class="sub">사진을 불러오지 못했어요. 새로고침을 눌러 보세요.</p>'}
+    ${PHIMG(x.file_path,1)}
     ${aiBox(x)}
     <label class="fld" for="cm-${x.id}">한마디 (학생에게 보여요)<input id="cm-${x.id}" type="text" value="${esc(x.comment||'')}" style="font-size:15px;font-family:inherit" maxlength="200"></label>
     <button class="btn${x.checked?' ghost':''}" data-rm="subcheck" data-arg="${x.id}">${x.checked?'한마디 수정':'확인 완료로 표시'}</button></div>`; }).join(''):`<div class="card"><p class="t">${f==='미확인'?'확인할 사진이 없어요':'사진이 없어요'}</p></div>`}
@@ -1259,13 +1296,14 @@ const PVBAR=()=>`<div class="card"><h2>학생 화면 미리보기</h2><p class="
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]'); if(b){ const a=b.dataset.rm, g=b.dataset.arg;
     if(a==='lmode'){ S.lmode=g; return render(true); }
     if(a==='retry'){ b.disabled=true; b.textContent='불러오는 중…'; if(S.auth==='off') return start();
+      if(S.lerr.old){ PRE.clear(); const g=++GEN; await freshen(tok().then(()=>settle(WLIST().map(x=>{ const [p,o]=[].concat(x), r=rest0(p,o); r.catch(()=>{}); return [PK(p,o),r]; }))),{d:{}},g); if(S.lerr.old) render(true); return toast(S.lerr.old?'아직 불러오지 못했어요':'다시 불러왔어요'); }
       PRE.clear(); try{ await tok(); warm(S.role==='teacher'?WARMT():WARMS(S.me.wkey).slice(1)); }catch(_){}
       try{ if(S.role==='teacher') await loadTeacher(); else await loadStudent(); } finally{ PRE.clear(); } render(true); return toast(Object.keys(S.lerr).length?'아직 불러오지 못했어요':'다시 불러왔어요'); }
     if(a==='airead'){ toast('AI가 읽는 중…'); const ok=await aiRead(g); await loadTeacherSubs(); render(true); return toast(ok?'읽었어요':'읽지 못했어요'); }
     if(a==='apply') return applyRate(g);
     if(a==='pvc'){ S.pvc=g; return render(true); } if(a==='pvs'){ S.pvs=g; return render(true); }
     if(a==='logout'){ try{ const t=SESS&&SESS.access_token; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}); }catch(_){}
-      setSess(null); S.auth='out'; S.role='student'; S.lmode='in'; S.me=DEMO_ME; S.surl={}; S.mysubs=[]; S.tsubs=[]; S.stuList=[]; WIN.ex=[]; WIN.qm={}; S.avg=null; S.lerr={}; S.spcn=null; return render(); }
+      setSess(null); S.auth='out'; S.role='student'; S.lmode='in'; S.me=DEMO_ME; GEN++; S.surl={}; S.surla=0; S.sgp.clear(); S.mysubs=[]; S.tsubs=[]; S.stuList=[]; WIN.ex=[]; WIN.qm={}; S.avg=null; S.lerr={}; S.spcn=null; return render(); }
     try{
       if(a==='subdel'){ if(!confirm('이 사진을 지울까요?')) return; const x=S.mysubs.find(y=>String(y.id)===g); if(!x||x.checked) return;
         await fetch(SB_URL+'/storage/v1/object/submissions',{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({prefixes:[x.file_path]})});
@@ -1284,6 +1322,8 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]
   const t=e.target.closest('.tnav [data-go]'); if(t){ setTimeout(async()=>{ try{ if(S.tab==='t-sub'){ await loadTeacherSubs(); render(true); } else if(S.tab==='hw'&&S.role==='student'){ await loadMySubs(); render(true); } }catch(_){} },0); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='sub-file'&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; uploadSubs(f); } if(e.target.id==='sub-hw') S.subhw=e.target.value; });
+let WOKE=''; document.addEventListener('focusin',e=>{ if(!e.target.closest||!e.target.closest('#login-form')) return; const m=S.lmode==='teacher'?'t':'s'; if(WOKE.includes(m)) return; WOKE+=m;
+  (m==='t'?fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY}}):fetch(SB_URL+'/functions/v1/auth?forceFunctionRegion=eu-west-1',{method:'OPTIONS'})).catch(()=>{}); });
 document.addEventListener('submit',async e=>{ if(e.target.id!=='login-form') return; e.preventDefault();
   const fail=m=>{ const x=$('#login-err'); x.textContent=m; x.hidden=false; }, m=S.lmode||'in', sb=e.target.querySelector('button[type=submit]');
   const busy=v=>{ if(sb){ sb.disabled=v; if(v){ sb.dataset.t=sb.textContent; sb.textContent='확인 중…'; } else sb.textContent=sb.dataset.t||sb.textContent; } };
@@ -1302,7 +1342,7 @@ document.addEventListener('submit',async e=>{ if(e.target.id!=='login-form') ret
     render(); toast(S.me.name+(S.role==='teacher'?'':' 학생')+' 로그인했어요');
   }catch(err){ busy(false); if(S.auth!=='in'){ setSess(null); } fail(err.message||'로그인하지 못했어요.'); } });
 
-async function start(){ loadSess(); S.auth='out';
+async function start(){ loadSess(); S.auth='out'; if(!SESS) snapDel(); else if(await snapIn()) return;
   if(SESS){ try{ await tok(); await enter(); }catch(e){ S.role='student'; if(e&&e.net&&SESS) S.auth='off'; else { setSess(null); S.auth='out'; } } }
   render(); }
 (async()=>{ try{ localStorage.removeItem('rm_login'); }catch(_){} try{ await start(); } finally{ const m=document.createElement('script'); m.src='https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js'; m.async=true; document.head.appendChild(m); /* 수식 도구는 첫 화면 뒤에 */ } })();
@@ -2432,7 +2472,7 @@ document.addEventListener('click',async e=>{ if(e.target.closest('[data-rm="logo
    글은 서버 표 exam_solutions 에만 있고, 이 파일에는 없다. 학생은 점수가 적힌 자기 시험의 틀린 문항만 서버가 내준다.
    여는 곳: 학생 오답 탭 / 선생님 시험 관리, 학생 한 명 화면, 영상 시청 */
 S.xq={has:null,d:{}};
-async function xqLoad(){ S.xq={has:null,d:{}}; try{ S.xq.has=new Set((await rest('exam_solutions?select=test_name,item_no&limit=5000')).map(x=>x.test_name+'|'+x.item_no)); }catch(_){ S.xq.has=null; } }
+async function xqLoad(){ S.xq={has:null,d:FRESH?S.xq.d:{}}; try{ S.xq.has=new Set((await rest('exam_solutions?select=test_name,item_no&limit=5000')).map(x=>x.test_name+'|'+x.item_no)); }catch(_){ S.xq.has=null; } }
 const xqNos=w=>String(w||'').split(/[^0-9]+/).filter(Boolean), xqHas=(t,n)=>!!(S.xq.has&&S.xq.has.has(t+'|'+n));
 const xqNums=(t,w)=>xqNos(w).map(n=>xqHas(t,n)?`<button type="button" class="num oly wx" data-xq="${esc(t+'|'+n)}" aria-expanded="false" aria-label="${n}번 문제와 풀이">${n}</button>`:`<span class="num xqx" aria-label="${n}번, 풀이 준비 전">${n}</span>`).join('');
 const xqBtn=(t,n)=>xqHas(t,n)?`<button type="button" class="chip b xqt" data-xq="${esc(t+'|'+n)}" aria-expanded="false">문제·정답·풀이</button>`:'';
@@ -2500,9 +2540,9 @@ const pnReg=async()=>{ const g=await navigator.serviceWorker.getRegistration('./
 const pnSub=async()=>{ if(!pnCan()) return null; const g=await pnReg(); return g?g.pushManager.getSubscription():null; };
 const pnPut=s=>{ const j=s.toJSON(); return pnRpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh.replace(/=+$/,''),p_auth:j.keys.auth.replace(/=+$/,''),p_device:pnDev()}); };
 /* 로그인할 때마다: 이 기기의 알림을 지금 계정 것으로 맞춘다. 앞 사람의 일정이 오지 않게 한다 */
-async function pnSync(){ const K=S.pn; try{ const i=await pnRpc('push_info'); K.live=!!i.live; K.key=i.key||''; }catch(_){ K.live=null; }
-  try{ const s=await pnSub(); if(s&&Notification.permission==='granted'){ await pnPut(s); K.on=true; } else K.on=false; }catch(_){ K.on=false; }
-  if(S.auth==='in') render(true); }
+async function pnSync(){ const K=S.pn, c=SNAPON, was=[K.live,K.key,K.on].join(); try{ const i=await pnRpc('push_info'); K.live=!!i.live; K.key=i.key||''; }catch(_){ K.live=null; }
+  try{ const s=await pnSub(); if(s&&Notification.permission==='granted'){ if(!c) await pnPut(s); K.on=true; } else K.on=false; }catch(_){ K.on=false; }
+  if(S.auth==='in'&&was!==[K.live,K.key,K.on].join()) softR(); }
 async function pnOn(){ const K=S.pn; if(K.busy) return; K.err=''; const ask=Notification.requestPermission(); K.busy='on'; render(true);
   try{ if(await ask!=='granted') throw new Error(Notification.permission==='denied'?'':'알림 허용을 눌러야 켜져요.'); if(!K.key) K.key=(await pnFn({action:'key'})).key;
     await navigator.serviceWorker.register('sw.js'); const g=await navigator.serviceWorker.ready, k=Uint8Array.from(atob(K.key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -2537,7 +2577,7 @@ V['t-push']=function(){ const K=S.pn, s=K.st; return `<div><p class="eyebrow">�
   <div class="card"><h2>날짜별 미리보기</h2><div class="pnd"><button class="btn ghost" data-pn="prev" aria-label="전날">‹</button><label><span class="pnh">날짜</span><input type="date" id="pn-d" value="${K.d}"></label><button class="btn ghost" data-pn="next" aria-label="다음 날">›</button></div><p class="sub" style="text-align:center">${K.d?pnD(K.d):''}</p>${pnList()}</div>
   <div class="card"><div class="row"><h2>내 기기로 먼저 받아 보기</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">선생님 기기로만 와요. 학생에게는 가지 않아요.</p>${pnBox()}</div>
   <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충, 재시험, 따로 잡은 코어는 3시간 전이에요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요. 학생별 날짜는 "시험" 탭의 "코어 일정"에서 넣어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
-{ const s0=loadStudent; loadStudent=async function(){ await s0(); S.pn=PN0(); pnSync(); }; const t0=loadTeacher; loadTeacher=async function(){ await t0(); S.pn=PN0(); pnSync(); if(S.tab==='t-push'){ pnTeacher(); pnView(ymd(new Date())); } }; if(S.auth==='in') pnSync(); }
+{ const s0=loadStudent; loadStudent=async function(){ await s0(); if(!FRESH) S.pn=PN0(); pnSync(); }; const t0=loadTeacher; loadTeacher=async function(){ await t0(); if(!FRESH) S.pn=PN0(); pnSync(); if(S.tab==='t-push'){ pnTeacher(); pnView(ymd(new Date())); } }; if(S.auth==='in') pnSync(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ const t=SESS&&SESS.access_token; S.pn=PN0(); if(t&&pnCan()) pnSub().then(s=>{ if(!s) return; fetch(SB_URL+'/rest/v1/rpc/push_unsubscribe',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_endpoint:s.endpoint})}).catch(()=>{}); s.unsubscribe().catch(()=>{}); }).catch(()=>{}); return; }
   if(e.target.closest('.tnav [data-go="t-push"]')){ setTimeout(()=>{ pnTeacher(); if(!S.pn.pv) pnView(S.pn.d||ymd(new Date())); },0); return; }
@@ -2607,7 +2647,7 @@ document.addEventListener('change',e=>{ if(e.target.id==='pn-d'&&e.target.value)
 const CR0=()=>({R:null,D:null,r:0,c:'',ed:{},err:'',busy:false,wait:false}); S.cr=CR0();
 const crT=t=>String(t).slice(0,5), crEnd=t=>{ const [h,m]=crT(t).split(':').map(Number); return h>22?'23:59:00':String(h+1).padStart(2,'0')+':'+String(m).padStart(2,'0')+':00'; };
 /* 학생: 내 보충 목록에 함께 넣어 이번 주, 내 일정, 월 달력에 같이 보이게 한다 */
-{ const s0=loadStudent; loadStudent=async function(){ await s0(); try{ const L=await rest('rpc/core_mine',{method:'POST',body:'{}'}); if(!S.me) return; S.me.core=L; const M=L.filter(x=>x.start_t); if(M.length) S.me.mk=[...(S.me.mk||[]),...M.map(x=>({on_date:x.on_date,start_t:x.start_t,end_t:crEnd(x.start_t),label:`코어 ${x.round}회`,done:false,abs_on:null}))].sort((a,b)=>(a.on_date+a.start_t).localeCompare(b.on_date+b.start_t)); if(S.auth==='in') render(true); }catch(_){} }; }
+{ const s0=loadStudent; loadStudent=async function(){ await s0(); try{ const L=await rest('rpc/core_mine',{method:'POST',body:'{}'}); if(!S.me) return; S.me.core=L; const M=L.filter(x=>x.start_t); if(M.length) S.me.mk=[...(S.me.mk||[]),...M.map(x=>({on_date:x.on_date,start_t:x.start_t,end_t:crEnd(x.start_t),label:`코어 ${x.round}회`,done:false,abs_on:null}))].sort((a,b)=>(a.on_date+a.start_t).localeCompare(b.on_date+b.start_t)); if(S.auth==='in'&&!FRESH&&!SNAPON) render(true); }catch(_){} }; }
 async function crLoad(){ const K=S.cr; if(K.wait) return; K.wait=true; try{ const [R,D]=await Promise.all([rest('core_rounds?select=*&order=round'),rest('core_dates?select=student_id,round,on_date,start_t&limit=5000')]); K.R=R; K.D={}; D.forEach(x=>K.D[x.round+'|'+x.student_id]=x); K.err='';
     if(!K.r){ const t=ymd(new Date()); K.r=((R.find(x=>x.round>1&&x.to_on>=t)||R[R.length-1])||{}).round||0; } }
   catch(_){ K.R=K.R||[]; K.D=K.D||{}; K.err='코어 일정을 불러오지 못했어요.'; } K.wait=false; if(S.tab==='t-exam') render(true); }

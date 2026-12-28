@@ -62,7 +62,7 @@ let SESS=null, ROLE='', STUDENTS=[], PICK='';
 /* 로그인 상태는 수학RM 본 화면과 같은 저장 칸(rm_sess)을 쓴다 */
 function loadSess(){ try{ SESS=JSON.parse(localStorage.getItem('rm_sess')||'null'); }catch(_){ SESS=null; } }
 function setSess(s){ SESS=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+3000}:null;
-  try{ if(SESS) localStorage.setItem('rm_sess',JSON.stringify(SESS)); else localStorage.removeItem('rm_sess'); }catch(_){} }
+  try{ if(SESS) localStorage.setItem('rm_sess',JSON.stringify(SESS)); else { localStorage.removeItem('rm_sess'); localStorage.removeItem('rm_snap'); } }catch(_){} }
 async function tok(){
   if(!SESS) throw new Error('login');
   if(SESS.expires_at*1000<Date.now()+60000){
