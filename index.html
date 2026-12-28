@@ -2256,7 +2256,9 @@ function XQCARD(){ const E=winEx(S.me.wkey).slice().reverse(), W=E.filter(e=>xqN
   return `<div class="card" id="xqc"><div class="row"><h2>시험에서 틀린 문제</h2><span class="chip${n?' w':''}">${n}문항</span></div>
     ${n?`<p class="sub">번호를 누르면 문제가 나와요. 다시 풀어 본 뒤에 정답과 풀이를 열어 보세요.</p>${W.map(e=>`<div class="xqh"><p class="t">${esc(e.nm)}</p><p class="sub">${md(e.d)} · ${e.sc} / ${e.mx}점</p><div class="hwn">${xqNums(e.nm,e.wr)}</div></div>`).join('')}${miss?`<p class="note">${S.xq.has?'회색 번호는 문제와 풀이를 준비하고 있어요.':'문제와 풀이를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'}</p>`:''}`:'<p class="sub">지금까지 본 시험에서 틀린 문제가 없어요.</p>'}</div>`; }
 /* 수식은 한 번에 하나씩 차례로 그린다. 겹치면 뒤의 것이 글자 그대로 남는다 */
-let xqP=Promise.resolve(); const xqTex=el=>{ xqP=xqP.then(()=>el&&el.isConnected&&window.MathJax&&MathJax.typesetPromise?MathJax.typesetPromise([el]):0).catch(()=>{}); };
+let xqP=Promise.resolve(); const xqTex=el=>{ xqP=xqP.then(()=>el&&el.isConnected&&window.MathJax&&MathJax.typesetPromise?MathJax.typesetPromise([el]).then(()=>xqFit(el)):0).catch(()=>{}); [200,600,1200].forEach(t=>setTimeout(()=>el&&el.isConnected&&xqFit(el),t)); };
+/* 좁은 화면에서 칸보다 넓은 식은 칸에 맞게 조금 줄인다 */
+const xqFit=el=>el.querySelectorAll('mjx-container').forEach(e=>{ const P=e.closest('.box')||e.closest('.ptxt'); if(!P) return; const R=P.getBoundingClientRect().right-parseFloat(getComputedStyle(P).paddingRight), w=()=>[...e.querySelectorAll('*')].reduce((m,z)=>Math.max(m,z.getBoundingClientRect().right),0); for(let f=1,i=0;i<6&&w()>R+1;i++){ f*=.94; e.style.fontSize=f*100+'%'; } });
 /* 짧은 수식은 중간에서 줄이 바뀌지 않게 하고, 뒤에 붙는 조사와 떨어지지 않게 묶는다 */
 const xqTie=h=>h.replace(/\\\((.+?)\\\)([가-힣.,)?]*)/g,(m,t,j)=>{ const w=t.replace(/\\(displaystyle|left|right|mathrm)/g,'').replace(/\\d?frac/g,'').replace(/\\log/g,'log').replace(/\\[a-zA-Z]+/g,'#').replace(/[{}^_\\ ]/g,'').length; return w>16?m:`<span style="white-space:nowrap">\\({${t}}\\)${j}</span>`; });
 /* y=x^짝수, y=x^홀수와 두 직선 y=±h 그림. data-fig="h,짝수,홀수,색,교점 표시" */
