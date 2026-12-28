@@ -2309,13 +2309,13 @@ async function pnOn(){ const K=S.pn; if(K.busy) return; K.err=''; const ask=Noti
   catch(e){ K.err=/[가-힣]/.test(e.message)?e.message:e.message?'이 기기에서 알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요.':''; } K.busy=''; render(true); if(S.role==='teacher') pnTeacher(); }
 async function pnOff(){ const K=S.pn; if(K.busy) return; K.busy='off'; render(true); try{ const s=await pnSub(); if(s){ await pnRpc('push_unsubscribe',{p_endpoint:s.endpoint}); await s.unsubscribe(); } K.on=false; K.err=''; toast('이 기기의 알림을 껐어요'); }catch(e){ K.err=e.net?NETMSG:'끄지 못했어요. 다시 눌러 주세요.'; } K.busy=''; render(true); if(S.role==='teacher') pnTeacher(); }
 async function pnTest(b){ const K=S.pn; if(K.busy) return; K.busy='test'; K.err=''; render(true); try{ const r=await pnFn({action:'test',...b}); toast(r.ok?'보냈어요. 곧 알림이 와요':'보내지 못했어요. 알림을 껐다가 다시 켜 주세요'); }catch(e){ K.err=e.message; } K.busy=''; render(true); }
-const PNIPH=`<ol class="pnl"><li>Safari로 이 홈페이지를 열어요.</li><li>공유 버튼(네모에 위쪽 화살표)을 누르고 <b>홈 화면에 추가</b>를 눌러요.</li><li>홈 화면에 생긴 <b>수학RM</b>을 열고 로그인해요.</li><li>여기에서 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요.</li></ol>`;
+const PNIPH=`<ol class="pnl"><li>Safari로 이 홈페이지를 열어요.</li><li>공유 버튼(네모에 위쪽 화살표)을 누르고 <b>홈 화면에 추가</b>를 눌러요. <b>웹 앱으로 열기</b>가 보이면 켜 둔 채로 추가해요.</li><li>홈 화면에 생긴 <b>수학RM</b>을 열고 로그인해요.</li><li>여기에서 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요.</li></ol>`;
 /* 이 기기에서 켜고 끄기 (학생, 선생님 공통) */
 function pnBox(){ const K=S.pn, e=K.err?`<p class="pne" role="alert">${esc(K.err)}</p>`:'', B=(a,t,g)=>`<button class="btn${g?' ghost':''}" data-pn="${a}"${K.busy?' disabled':''}>${K.busy===a?'잠시만요…':t}</button>`;
   if(PNAPP&&!pnHome()) return `<p class="sub">카카오톡이나 다른 앱 안에서는 알림을 켤 수 없어요. ${PNIOS?'Safari':'Chrome'}로 suhakrm.com을 열어 주세요.</p>`;
   if(PNIOS&&!pnHome()) return `<p class="sub">아이폰은 홈 화면에 추가해야 알림을 받을 수 있어요. iOS 16.4 이상이면 돼요.</p>${PNIPH}`;
   if(!pnCan()) return `<p class="sub">이 브라우저에서는 알림을 받을 수 없어요. ${PNIOS?'아이폰 설정에서 iOS를 16.4 이상으로 올려 주세요.':'Chrome이나 삼성 인터넷으로 열어 주세요.'}</p>`;
-  if(Notification.permission==='denied') return `<p class="sub">이 기기에서 알림이 막혀 있어요. ${PNIOS?'아이폰 설정 → 알림 → 수학RM에서 <b>알림 허용</b>을 켜 주세요.':'주소 옆의 자물쇠나 설정 표시를 누르고 알림을 <b>허용</b>으로 바꾼 뒤 새로 고쳐 주세요.'}</p>`;
+  if(Notification.permission==='denied') return `<p class="sub">이 기기에서 알림이 막혀 있어요. ${PNIOS?'아이폰 설정 → 알림 → 수학RM에서 <b>알림 허용</b>을 켜 주세요.':'Chrome이면 오른쪽 위 ⋮ → 사이트 관리 → 권한에서 알림을 <b>허용</b>으로 바꾼 뒤 새로 고쳐 주세요.'}</p>`;
   return K.on?`<div class="pnb">${B('test','한 번 받아 보기',1)}${B('off','이 기기에서 끄기',1)}</div>${e}`:B('on','알림 켜기')+e; }
 function PNCARD(){ const K=S.pn; if(S.role!=='student'||!S.me||!S.me.wkey||!(K.live||(/^TEST/.test(S.me.wkey)&&K.live!==null))||K.on===null) return '';
   return `<div class="card" id="pnc"><div class="row"><h2>수업·보충 알림</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">${K.on?'수업이나 보충이 있는 날에 시간과 숙제 쪽수를 알려 드려요.':'수업 4시간 전, 보충 3시간 전에 시간과 숙제 쪽수를 휴대폰으로 알려 드려요.'}</p>${pnBox()}</div>`; }
