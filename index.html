@@ -371,7 +371,7 @@ const HWCARD=()=>{ const c=S.me&&S.me.wcls; if(!c) return ''; const A=((WIN.hw||
 const CSUBJ={Z:'대수',GA2:'대수',GC3:'대수'}, CSUBJOF=x=>({"D": "대수", "K": "미적분Ⅰ", "G": "기하", "H": "확률과 통계", "M": "중등", "N": "공통수학1"})[x[0][0]]||'공통수학2', CSUBNOW=()=>S.csub||(S.me&&S.me.wcls?(CSUBJ[S.me.wcls]||'대수'):'공통수학2'), CUKEY=x=>'DKGHMN'.includes(x[0])?x.slice(0,3):x[0];
 /* 학생 홈: 본인 보충 일정. 서버 student_makeups 에서 자기 것만 읽는다(날짜, 시간, 이름). 왜 하는지는 이 화면에 오지 않는다 */
 const MKT=x=>x.start_t.slice(0,5)+'~'+x.end_t.slice(0,5), MKL=()=>(S.me&&S.me.mk)||[], MKA=d=>MKL().some(x=>x.abs_on===d), /* 결석한 날 */ MKD=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`;
-const MKN=x=>x.label==='재시험'?'재시험':'보충', MKH=x=>x.label==='재시험'?x.start_t.slice(0,5)+'까지 와 주세요':MKT(x);
+const MKN=x=>x.label==='재시험'?'재시험':/^코어 \d+회$/.test(x.label)?'코어':'보충', MKH=x=>x.label==='재시험'?x.start_t.slice(0,5)+'까지 와 주세요':MKT(x);
 const MKROW=(x,t)=>`<div class="wkrow mk${x.on_date===t?' today':''}${x.on_date<t?' past':''}"><div class="wkd"><b>${md(x.on_date)}</b><span>${WD[new Date(x.on_date+'T00:00').getDay()]}</span></div><div style="flex:1;min-width:0"><p class="t">${esc(x.label)}</p><p class="sub num">${MKH(x)}${x.abs_on?` · ${MKD(x.abs_on)} 수업`:''}</p></div><span class="chip ${x.done?'r':'a'}">${x.done?'✓ 마침':x.on_date===t?'오늘 '+MKN(x):MKN(x)}</span></div>`;
 /* 이번 주 수업 줄 사이에 날짜와 시간 순서로 끼운다 */
 const MKWEEK=(L,row,t)=>{ const n=new Date(), a=new Date(n); a.setDate(n.getDate()-((n.getDay()+6)%7)); const b=new Date(a); b.setDate(a.getDate()+6); const M=MKL().filter(x=>x.on_date>=ymd(a)&&x.on_date<=ymd(b));
@@ -392,8 +392,6 @@ const MONSCH=(c,row)=>{ const L=WIN.sch[c]||[]; if(!L.length) return ''; const t
 /* 겨울방학 특강 일정 (2026-12-26). 인원과 이름은 넣지 않는다 (인원은 시트에만). 시트 '특강 일정' 탭과 같은 내용 */
 /* 숙제 쪽수(알림 줄에 쓴다): 반 → 회차 → 교재와 처음 쪽~끝 쪽. 숙제를 고치면 같이 고친다 */
 /*HWP*/const HWP={"Z":{"2":"유형편 34~52쪽","3":"유형편 43~52쪽","4":"전국연합 8~33쪽","5":"전국연합 37~67쪽","8":"유형편 60~74쪽","9":"유형편 66~74쪽","10":"유형편 78~88쪽, 전국연합 74~105쪽","12":"유형편 96~108쪽","13":"유형편 114~128쪽","14":"전국연합 108~122쪽","15":"전국연합 126~151쪽"},"GA2":{"2":"유형편 34~52쪽","3":"유형편 43~52쪽","4":"전국연합 8~33쪽","5":"전국연합 37~53쪽","6":"전국연합 58~67쪽","7":"유형편 60~74쪽","8":"유형편 66~75쪽","9":"유형편 78~88쪽","10":"전국연합 70~77쪽","11":"전국연합 80~91쪽","12":"전국연합 94~105쪽","13":"유형편 96~109쪽","14":"유형편 114~127쪽, 평가원 프린트","15":"유형편 121~128쪽, 평가원 프린트","16":"전국연합 108~123쪽","17":"전국연합 126~139쪽","18":"전국연합 142~151쪽, 보충 프린트"},"GC3":{"2":"블루3 37~48쪽","3":"유형편 12~27쪽, 블루3 53~63쪽","4":"블루3 72~92쪽","5":"블루3 96~121쪽","6":"블루3 124쪽부터","7":"유형편 34~52쪽","8":"전국연합 36~66쪽","9":"블루3 170~193쪽","10":"블루3 196~225쪽","11":"유형편 60~75쪽","12":"블루3 232~246쪽, 유형편 78~87쪽","13":"전국연합 70~101쪽","14":"블루3 252~290쪽","15":"블루3 268쪽부터, 유형편 99~107쪽","16":"블루3 299~318쪽","17":"블루3 329~342쪽","18":"유형편 114~127쪽"}};/*/HWP*/
-/* CORE 모의고사 보는 날: 회차 → 반 → 날짜. 알림의 "코어: 1회" 줄과 시험란 카드가 같이 쓴다. 새 회차는 여기에 더한다 */
-/*CORE*/const CORE={"1":{"Z":"2026-12-28","GA2":"2026-12-31","GC3":"2027-01-02"}};/*/CORE*/
 const SPC=[{"id":"geo","nm":"기하","who":"예비고2","tm":"화·금 12:00~16:00","book":"구주이배 BLUE 기하","off":"2/2, 2/5 휴강","s":[{"d":"2027-01-05","w":"화","n":1,"t":"포물선","tm":"12:00~16:00"},{"d":"2027-01-08","w":"금","n":2,"t":"타원","tm":"12:00~16:00"},{"d":"2027-01-12","w":"화","n":3,"t":"쌍곡선(1)","tm":"12:00~16:00"},{"d":"2027-01-15","w":"금","n":4,"t":"쌍곡선(2)","tm":"12:00~16:00"},{"d":"2027-01-19","w":"화","n":5,"t":"공간도형(1)","tm":"12:00~16:00"},{"d":"2027-01-22","w":"금","n":6,"t":"공간도형(2)","tm":"12:00~16:00"},{"d":"2027-01-26","w":"화","n":7,"t":"공간좌표(1)","tm":"12:00~16:00"},{"d":"2027-01-29","w":"금","n":8,"t":"공간좌표(2)","tm":"12:00~16:00"},{"d":"2027-02-09","w":"화","n":9,"t":"벡터의 연산","tm":"12:00~16:00"},{"d":"2027-02-12","w":"금","n":10,"t":"벡터의 성분과 내적(1)","tm":"12:00~16:00"},{"d":"2027-02-16","w":"화","n":11,"t":"벡터의 성분과 내적(2)","tm":"12:00~16:00"},{"d":"2027-02-19","w":"금","n":12,"t":"도형의 방정식(1)","tm":"12:00~16:00"},{"d":"2027-02-23","w":"화","n":13,"t":"도형의 방정식(2)","tm":"12:00~16:00"},{"d":"2027-02-26","w":"금","n":14,"t":"총정리","tm":"12:00~16:00"}]},{"id":"calc-zga2","nm":"미적분Ⅰ · Z·GA2","who":"예비고2 Z·GA2","tm":"월·목 12:00~16:00","book":"EBS 올림포스 유형편 미적분Ⅰ","off":"2/1, 2/4 휴강, 2/8 설 연휴","s":[{"d":"2027-01-04","w":"월","n":1,"t":"함수의 극한","tm":"12:00~16:00"},{"d":"2027-01-07","w":"목","n":2,"t":"함수의 연속(1)","tm":"12:00~16:00"},{"d":"2027-01-11","w":"월","n":3,"t":"함수의 연속(2)","tm":"12:00~16:00"},{"d":"2027-01-14","w":"목","n":4,"t":"미분계수와 도함수(1)","tm":"12:00~16:00"},{"d":"2027-01-18","w":"월","n":5,"t":"미분계수와 도함수(2)","tm":"12:00~16:00"},{"d":"2027-01-21","w":"목","n":6,"t":"도함수의 활용(1)","tm":"12:00~16:00"},{"d":"2027-01-25","w":"월","n":7,"t":"도함수의 활용(2)","tm":"12:00~16:00"},{"d":"2027-01-28","w":"목","n":8,"t":"도함수의 활용(3)","tm":"12:00~16:00"},{"d":"2027-02-11","w":"목","n":9,"t":"부정적분","tm":"12:00~16:00"},{"d":"2027-02-15","w":"월","n":10,"t":"정적분(1)","tm":"12:00~16:00"},{"d":"2027-02-18","w":"목","n":11,"t":"정적분(2)","tm":"12:00~16:00"},{"d":"2027-02-22","w":"월","n":12,"t":"정적분의 활용","tm":"12:00~16:00"},{"d":"2027-02-25","w":"목","n":13,"t":"총정리·모의고사","tm":"12:00~16:00"}]},{"id":"calc-gc3","nm":"미적분Ⅰ · GC3","who":"예비고2 GC3","tm":"수 12:00~16:00, 토 13:55~17:55","book":"구주이배 BLUE3 미적분Ⅰ","off":"2/3, 2/6 수업 없음","s":[{"d":"2027-01-06","w":"수","n":1,"t":"함수의 극한","tm":"12:00~16:00"},{"d":"2027-01-09","w":"토","n":2,"t":"함수의 연속(1)","tm":"13:55~17:55"},{"d":"2027-01-13","w":"수","n":3,"t":"함수의 연속(2)","tm":"12:00~16:00"},{"d":"2027-01-16","w":"토","n":4,"t":"미분계수와 도함수(1)","tm":"13:55~17:55"},{"d":"2027-01-20","w":"수","n":5,"t":"미분계수와 도함수(2)","tm":"12:00~16:00"},{"d":"2027-01-23","w":"토","n":6,"t":"접선의 방정식·평균값 정리","tm":"13:55~17:55"},{"d":"2027-01-27","w":"수","n":7,"t":"함수의 증가와 감소·극대와 극소","tm":"12:00~16:00"},{"d":"2027-01-30","w":"토","n":8,"t":"함수의 그래프와 최대·최소","tm":"13:55~17:55"},{"d":"2027-02-10","w":"수","n":9,"t":"함수의 그래프와 최대·최소(2)","tm":"12:00~16:00"},{"d":"2027-02-13","w":"토","n":10,"t":"방정식·부등식에의 활용","tm":"13:55~17:55"},{"d":"2027-02-17","w":"수","n":11,"t":"부정적분","tm":"12:00~16:00"},{"d":"2027-02-20","w":"토","n":12,"t":"정적분(1)","tm":"13:55~17:55"},{"d":"2027-02-24","w":"수","n":13,"t":"정적분(2)","tm":"12:00~16:00"},{"d":"2027-02-27","w":"토","n":14,"t":"정적분의 활용","tm":"13:55~17:55"}]}];
 /* 특강은 신청한 학생에게만, 자기 특강만. 신청 정보는 서버 special_enrollments (본인 것만 읽힘) */
 const SPCARD=()=>{ const t=ymd(new Date()), mine=S.role==='teacher'?SPC:S.me.spc===null?null:SPC.filter(p=>(S.me.spc||[]).includes(p.id));
@@ -2478,7 +2476,7 @@ V['t-push']=function(){ const K=S.pn, s=K.st; return `<div><p class="eyebrow">�
     ${s?`<button class="btn${s.live?' ghost':''}" data-pn="live"${K.busy?' disabled':''}>${s.live?'보내기 끄기':'학생에게 보내기 켜기'}</button>`:''}${K.err&&K.eb==='live'?`<p class="pne" role="alert">${esc(K.err)}</p>`:''}</div>
   <div class="card"><h2>날짜별 미리보기</h2><div class="pnd"><button class="btn ghost" data-pn="prev" aria-label="전날">‹</button><label><span class="pnh">날짜</span><input type="date" id="pn-d" value="${K.d}"></label><button class="btn ghost" data-pn="next" aria-label="다음 날">›</button></div><p class="sub" style="text-align:center">${K.d?pnD(K.d):''}</p>${pnList()}</div>
   <div class="card"><div class="row"><h2>내 기기로 먼저 받아 보기</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">선생님 기기로만 와요. 학생에게는 가지 않아요.</p>${pnBox()}</div>
-  <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충과 재시험은 3시간 전이에요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
+  <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충, 재시험, 따로 잡은 코어는 3시간 전이에요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요. 학생별 날짜는 "시험" 탭의 "코어 일정"에서 넣어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
 { const s0=loadStudent; loadStudent=async function(){ await s0(); S.pn=PN0(); pnSync(); }; const t0=loadTeacher; loadTeacher=async function(){ await t0(); S.pn=PN0(); pnSync(); if(S.tab==='t-push'){ pnTeacher(); pnView(ymd(new Date())); } }; if(S.auth==='in') pnSync(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ const t=SESS&&SESS.access_token; S.pn=PN0(); if(t&&pnCan()) pnSub().then(s=>{ if(!s) return; fetch(SB_URL+'/rest/v1/rpc/push_unsubscribe',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_endpoint:s.endpoint})}).catch(()=>{}); s.unsubscribe().catch(()=>{}); }).catch(()=>{}); return; }
@@ -2495,15 +2493,18 @@ document.addEventListener('change',e=>{ if(e.target.id==='pn-d'&&e.target.value)
 <script>
 /* ----- CORE 모의고사 1회 (대수): 시험란 카드, 문항별 손풀이(비공개 저장소)와 풀이 영상 ----- */
 (()=>{
-  const VID=/*core1-vid*/{"1":"PObcvMwt8P8","2":"YyUbpX691jY","3":"dbvliRdwFDM","4":"n1HnHneg0Sc","5":"MgYIJNDtG2E","6":"7nt7tL9RmGE","10":"QEuA84dIsuM","14":"8fYzEa-cBdk","19":"Md_1Kt5l0yg"}/*end*/;
-  const DAY=CORE[1], N=22, NAME='CORE 모의고사 1회 (대수)';
-  const C={no:0,cls:'Z',url:{}};
+  /* 영상 주소는 서버 표 core_videos 에만 둔다(시험 본 뒤에만 열림). 여기에 적으면 시험 전에 새어 나간다 */
+  const N=22, NAME='CORE 모의고사 1회 (대수)';
+  const C={no:0,cls:'Z',url:{},vid:null,day:null,wait:false};
+  /* 학생: 서버가 알려 준 내 1회(S.me.core). 열리는 때가 지나야 번호가 나온다. 선생님은 늘 본다 */
+  const mine=()=>((S.me&&S.me.core)||[]).find(x=>x.round===1), open=()=>S.role==='teacher'||!!(mine()&&mine().open_at&&Date.now()>=Date.parse(mine().open_at));
+  async function get(){ if(C.wait||C.vid||!open()||S.auth!=='in') return; C.wait=true; try{ const [v,d]=await Promise.all([rest('core_videos?select=item_no,yt&round=eq.1'),S.role==='teacher'?rest('core_class_dates?select=class_id,on_date&round=eq.1&order=on_date'):[]]); C.vid=v.length?Object.fromEntries(v.map(x=>[x.item_no,x.yt])):null; C.day=Object.fromEntries(d.map(x=>[x.class_id,x.on_date])); }catch(_){} C.wait=false; draw(); }
   const day=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`;
   const cls=()=>S.role==='teacher'?C.cls:(S.me&&S.me.wcls);
   const key=()=>cls()+'/core1/'+String(C.no).padStart(2,'0')+'.webp';
   function panel(){
     if(!C.no) return '';
-    const u=C.url[key()], v=VID[C.no];
+    const u=C.url[key()], v=(C.vid||{})[C.no];
     return `<div class="xqh"><p class="t">${C.no}번</p>
       <h2 style="margin-top:8px">풀이 영상</h2>${v?VPLAY({yt:v,src:''}):'<p class="sub">이 문항 영상은 아직 올리는 중이에요. 손풀이를 먼저 보세요.</p>'}
       <h2 style="margin-top:12px">손풀이</h2>${u&&u.src?`<img src="${u.src}" alt="${C.no}번 손풀이" style="max-width:100%;height:auto;display:block;margin:0 auto;background:#fff;border-radius:8px">`:u&&u.err?`<p class="sub">손풀이를 불러오지 못했어요. 번호를 다시 눌러 주세요.</p>`:'<p class="sub">손풀이를 불러오는 중…</p>'}</div>`;
@@ -2511,13 +2512,13 @@ document.addEventListener('change',e=>{ if(e.target.id==='pn-d'&&e.target.value)
   function inner(){
     const t=S.role==='teacher';
     return `<div class="row"><h2>${NAME}</h2><span class="chip">${N}문항</span></div>
-      <p class="sub">${t?Object.entries(DAY).map(([c,d])=>c+' '+day(d)).join(' · '):day(DAY[cls()])+' 수업 시험이에요. 먼저 스스로 푼 다음에 풀이를 보세요.'}</p>
-      ${t?`<div class="chips">${Object.keys(DAY).map(c=>`<button type="button" class="chip" data-c1c="${c}" aria-pressed="${C.cls===c}">${c} 화면</button>`).join('')}</div>`:''}
+      <p class="sub">${t?Object.entries(C.day||{}).map(([c,d])=>c+' '+day(d)).join(' · ')+' · 학생에게는 시험을 본 뒤에 열려요.':open()?day(mine().on_date)+'에 본 시험이에요. 틀린 문제는 다시 풀어 본 다음에 풀이를 보세요.':mine().open_at?day(mine().on_date)+'에 보는 시험이에요. 풀이는 시험을 본 뒤에 열려요.':'풀이는 시험을 본 뒤에 열려요. 시험 날짜는 선생님과 정해요.'}</p>
+      ${!open()?'':(t?`<div class="chips">${['Z','GA2','GC3'].map(c=>`<button type="button" class="chip" data-c1c="${c}" aria-pressed="${C.cls===c}">${c} 화면</button>`).join('')}</div>`:'')+`
       <p class="sub">번호를 누르면 풀이 영상과 손풀이가 나와요. 한 번 더 누르면 접혀요.</p>
-      <div class="hwn">${Array.from({length:N},(_,i)=>`<button type="button" class="num oly" data-c1="${i+1}" aria-pressed="${C.no===i+1}" aria-expanded="${C.no===i+1}" aria-label="${i+1}번 풀이">${i+1}</button>`).join('')}</div>${panel()}`;
+      <div class="hwn">${Array.from({length:N},(_,i)=>`<button type="button" class="num oly" data-c1="${i+1}" aria-pressed="${C.no===i+1}" aria-expanded="${C.no===i+1}" aria-label="${i+1}번 풀이">${i+1}</button>`).join('')}</div>${panel()}`}`;
   }
   { const st=document.createElement('style'); st.textContent='#core1 .num[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}'; document.head.appendChild(st); }
-  const card=()=>`<div class="card" id="core1">${inner()}</div>`;
+  const card=()=>{ get(); return `<div class="card" id="core1">${inner()}</div>`; };
   const draw=()=>{ const el=document.getElementById('core1'); if(el) el.innerHTML=inner(); };
   async function load(k){
     if(C.url[k]&&C.url[k].src&&Date.now()-C.url[k].at<3000000) return;
@@ -2529,12 +2530,47 @@ document.addEventListener('change',e=>{ if(e.target.id==='pn-d'&&e.target.value)
   }
   document.addEventListener('click',e=>{
     const c=e.target.closest('[data-c1c]'); if(c){ C.cls=c.dataset.c1c; draw(); if(C.no) load(key()); return; }
+    if(e.target.closest('[data-rm="logout"]')){ C.vid=C.day=null; C.url={}; C.no=0; return; }
     const b=e.target.closest('[data-c1]'); if(!b) return;
     C.no=C.no===+b.dataset.c1?0:+b.dataset.c1; draw(); if(C.no) load(key());
   });
-  const g=V.grade; V.grade=function(){ const h=g.call(V); if(!(S.me&&DAY[S.me.wcls])) return h;
+  const g=V.grade; V.grade=function(){ const h=g.call(V); if(!mine()) return h;
     const i=h.indexOf('<div class="stats">'); return i<0?card()+h:h.slice(0,i)+card()+h.slice(i); };
   const x=V['t-exam']; V['t-exam']=function(){ const h=x.call(V), i=h.indexOf('<div class="card">'); return i<0?h+card():h.slice(0,i)+card()+h.slice(i); };
 })();
+</script>
+
+<script>
+/* ===== 코어 모의고사: 2회부터 학생마다 날짜를 잡는다 =====
+   서버 표 core_rounds(회차별 기간, 선생님만), core_dates(학생별 날짜, 학생은 자기 것만 읽음). 학생 홈 달력과 휴대폰 알림에 나온다.
+   풀이는 본인이 시험을 본 뒤에만 서버가 내준다: 손풀이 그림(저장소 core1, core2 … 폴더)과 영상 주소(표 core_videos). 이 파일에는 영상 주소를 적지 않는다 */
+const CR0=()=>({R:null,D:null,r:0,c:'',ed:{},err:'',busy:false,wait:false}); S.cr=CR0();
+const crT=t=>String(t).slice(0,5), crEnd=t=>{ const [h,m]=crT(t).split(':').map(Number); return h>22?'23:59:00':String(h+1).padStart(2,'0')+':'+String(m).padStart(2,'0')+':00'; };
+/* 학생: 내 보충 목록에 함께 넣어 이번 주, 내 일정, 월 달력에 같이 보이게 한다 */
+{ const s0=loadStudent; loadStudent=async function(){ await s0(); try{ const L=await rest('rpc/core_mine',{method:'POST',body:'{}'}); if(!S.me) return; S.me.core=L; const M=L.filter(x=>x.start_t); if(M.length) S.me.mk=[...(S.me.mk||[]),...M.map(x=>({on_date:x.on_date,start_t:x.start_t,end_t:crEnd(x.start_t),label:`코어 ${x.round}회`,done:false,abs_on:null}))].sort((a,b)=>(a.on_date+a.start_t).localeCompare(b.on_date+b.start_t)); if(S.auth==='in') render(true); }catch(_){} }; }
+async function crLoad(){ const K=S.cr; if(K.wait) return; K.wait=true; try{ const [R,D]=await Promise.all([rest('core_rounds?select=*&order=round'),rest('core_dates?select=student_id,round,on_date,start_t&limit=5000')]); K.R=R; K.D={}; D.forEach(x=>K.D[x.round+'|'+x.student_id]=x); K.err='';
+    if(!K.r){ const t=ymd(new Date()); K.r=((R.find(x=>x.round>1&&x.to_on>=t)||R[R.length-1])||{}).round||0; } }
+  catch(_){ K.R=K.R||[]; K.D=K.D||{}; K.err='코어 일정을 불러오지 못했어요.'; } K.wait=false; if(S.tab==='t-exam') render(true); }
+const crOut=(x,d)=>!!d&&(d<x.from_on||d>x.to_on), crWhen=t=>{ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).reduce((a,x)=>(a[x.type]=x.value,a),{}); return `${csD(`${p.year}-${p.month}-${p.day}`)} ${p.hour}:${p.minute}`; };
+function crCard(){ const K=S.cr, top='<div class="row"><h2>코어 일정 (학생별)</h2></div>'; if(!K.R){ crLoad(); return `<div class="card" id="cr">${top}<p class="sub">불러오는 중…</p></div>`; }
+  const x=K.R.find(x=>x.round===K.r), C=acCls(); if(!C.includes(K.c)) K.c=C[0]||''; if(!x) return `<div class="card" id="cr">${top}<p class="err">${esc(K.err||'회차 표가 비어 있어요.')}</p><button type="button" class="chip b" data-cr="reload">다시 불러오기</button></div>`;
+  const L=acStu(K.c), all=C.flatMap(acStu), set=id=>K.D[K.r+'|'+id], n=all.filter(s=>set(s.student_id)).length, ch=Object.keys(K.ed).length;
+  return `<div class="card" id="cr">${top}<p class="sub">학생마다 날짜와 시간을 넣으면 그 학생의 홈 달력과 휴대폰 알림에 나와요. 풀이는 넣은 시각에서 1시간이 지나야 그 학생에게 열려요.</p>${K.err?`<p class="err">${esc(K.err)}</p>`:''}
+    <label class="fld">회차<select id="cr-r">${K.R.map(r=>`<option value="${r.round}"${r.round===K.r?' selected':''}>${r.round}회 · ${md(r.from_on)}~${md(r.to_on)}</option>`).join('')}</select></label>
+    <p class="note"><b>${csD(x.from_on)} ~ ${csD(x.to_on)}</b> · ${esc(x.scope)}<br>${x.order_at?`시험지 주문 ${crWhen(x.order_at)}까지`:''}${x.omr_at?` · OMR ${crWhen(x.omr_at)}까지`:''}</p>
+    <div class="chips">${C.map(c=>`<button type="button" class="chip" data-cr="cls" data-c="${esc(c)}" aria-pressed="${c===K.c}">${esc(c)}</button>`).join('')}<span class="sub">전체 ${all.length}명 중 ${n}명 정함</span></div>
+    <div>${L.map(s=>{ const id=s.student_id, v=K.ed[id]||{}, o=set(id), d=v.d??(o?o.on_date:''), a=v.a??(o?crT(o.start_t):''), bad=crOut(x,d), off=d?csOff(d):''; return `<div class="crr"><div class="row"><p class="t">${esc(s.name)}${K.ed[id]?' <span class="chip a">저장 전</span>':o?' <span class="chip r">✓</span>':''}</p>${o?`<button type="button" class="chip" data-cr="del" data-id="${esc(id)}" aria-label="${esc(s.name)} 코어 ${x.round}회 날짜 지우기">지우기</button>`:''}</div><div class="crg"><input type="date" data-cr-i="d" data-id="${esc(id)}" value="${esc(d)}" aria-label="${esc(s.name)} 날짜"><input type="time" data-cr-i="a" data-id="${esc(id)}" value="${esc(a)}" aria-label="${esc(s.name)} 시작 시간"></div>${bad?`<p class="csw">${x.round}회 기간(${md(x.from_on)}~${md(x.to_on)}) 밖이에요.</p>`:''}${off?`<p class="csw">쉬는 날이에요: ${esc(off)}</p>`:''}</div>`; }).join('')}</div>
+    <button type="button" class="btn" data-cr="save"${K.busy||!ch?' disabled':''}>${K.busy?'저장하는 중…':ch?`${ch}명 저장`:'날짜를 넣으면 저장할 수 있어요'}</button></div>`; }
+const crW=(p,m,b,h)=>rest(p,{method:m,headers:{Prefer:h||'return=minimal'},...(b?{body:JSON.stringify(b)}:{})});
+{ const t0=V['t-exam']; V['t-exam']=function(){ const h=t0.call(V), i=h.indexOf('<div class="card" id="core1">'); return i<0?h+crCard():h.slice(0,i)+crCard()+h.slice(i); }; }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.cr=CR0(); return; } if(e.target.closest('#tabs [data-go="t-exam"]')&&S.cr.R) setTimeout(crLoad,0); },true);
+document.addEventListener('change',e=>{ const t=e.target, K=S.cr; if(t.id==='cr-r'){ if(Object.keys(K.ed).length&&!confirm('저장하지 않은 날짜가 있어요. 버리고 옮길까요?')){ t.value=K.r; return; } K.ed={}; K.r=+t.value; return render(true); }
+  if(t.dataset&&t.dataset.crI){ const id=t.dataset.id, o=K.D[K.r+'|'+id], v={d:o?o.on_date:'',a:o?crT(o.start_t):'',...K.ed[id],[t.dataset.crI]:t.value}; if(v.d===(o?o.on_date:'')&&v.a===(o?crT(o.start_t):'')) delete K.ed[id]; else K.ed[id]=v; render(true); } });
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cr]'); if(!b||b.disabled) return; const K=S.cr, a=b.dataset.cr; if(a==='reload') return crLoad(); if(a==='cls'){ K.c=b.dataset.c; return render(true); }
+  const go=async(fn,ok)=>{ if(K.busy) return; K.busy=true; render(true); try{ await fn(); toast(ok); await crLoad(); }catch(_){ toast('저장하지 못했어요. 다시 눌러 주세요'); } K.busy=false; render(true); };
+  if(a==='save'){ const E=Object.entries(K.ed), no=E.filter(([,v])=>!v.d||!v.a); if(no.length) return toast(`${(S.stuMap[no[0][0]]||{}).name}: 날짜와 시간을 모두 넣어 주세요`);
+    return go(async()=>{ await crW('core_dates?on_conflict=student_id,round','POST',E.map(([id,v])=>({student_id:id,round:K.r,on_date:v.d,start_t:v.a,updated_at:new Date().toISOString()})),'resolution=merge-duplicates,return=minimal'); K.ed={}; },`${E.length}명의 코어 날짜를 저장했어요`); }
+  if(a==='del'){ const id=b.dataset.id; if(!confirm(`${(S.stuMap[id]||{}).name} 학생의 코어 ${K.r}회 날짜를 지울까요?`)) return; return go(async()=>{ await crW(`core_dates?student_id=eq.${encodeURIComponent(id)}&round=eq.${K.r}`,'DELETE'); delete K.ed[id]; },'지웠어요'); } });
+{ const st=document.createElement('style'); st.textContent='.crr{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.crg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;align-items:center}#cr :is(input,select){font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:46px;background:var(--surface);color:var(--ink);width:100%;min-width:0;box-sizing:border-box}.crr .row .chip[data-cr]{min-height:44px}#cr .chips{align-items:center}'; document.head.appendChild(st); }
 </script>
 </body></html>
