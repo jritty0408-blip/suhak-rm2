@@ -1340,8 +1340,9 @@ function solNote(n){ if(!n) return '<p class="note">선생님 메모가 없어�
 S.au={test:'',date:'',per:2,key:null,busy:false,log:[]};
 const AU_CLS=t=>String(t||'').split(' ')[0];
 /* 문항표 이름 "Z 테스트 1 · 지수와 로그" → 분석 이름 "대수 테스트 1 (지수와 로그)" (지금까지 저장한 이름과 같게) */
-const AU_NAME=t=>{ const m=/^\S+ 테스트 (\d+) · (.+)$/.exec(t); return m?`대수 테스트 ${m[1]} (${m[2]})`:t; };
-function auCard(){ const A=S.au, T=Object.keys(WIN.qm||{}).filter(t=>/^(Z|GA2) /.test(t)).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+const AU_NAME=t=>{ const m=/^\S+ 테스트 (\d+) · (.+)$/.exec(t); if(m) return `대수 테스트 ${m[1]} (${m[2]})`;
+  const c=/^GC3 (\d+)회 (복습 시험|재시험) · (.+)$/.exec(t); return c?`대수 ${c[2]} ${c[1]}회 (${c[3]})`:t; };
+function auCard(){ const A=S.au, T=Object.keys(WIN.qm||{}).filter(t=>/^(Z|GA2|GC3) /.test(t)).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
   const box='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)', off=A.busy?'disabled':'';
   const ready=A.test&&A.date&&A.key;
   return `<div class="card"><h2>시험지 올려서 자동 분석</h2>
