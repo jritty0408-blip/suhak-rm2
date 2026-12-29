@@ -1980,7 +1980,7 @@ document.addEventListener('click',e=>{
 </script>
 <script>
 /* ----- 재시험: 시험 60점 미만 → 저절로 다음 수업에 잡는다. 결과 입력 -----
-   평일은 수업 시작 30분 전, 토요일 아침반은 수업이 끝나고 30분(특강이 바로 이어지는 학생은 특강이 끝난 뒤).
+   평일은 수업 시작 30분 전, 토요일 아침반은 수업이 끝나고 30분. 토요일 특강이 바로 이어지는 학생은 그 토요일을 건너뛰고 다음 수요일 수업 30분 전(그 뒤 수업이 없으면 특강이 끝난 뒤).
    빠지는 날은 건너뛰고, 선생님이 "사정과 보충"에 재시험 날을 적으면 그 날짜가 먼저다. 휴대폰 알림(서버 함수 push 의 plan.mjs)도 같은 규칙을 쓴다. 고치면 둘 다 고친다
    solution_view.js 뒤의 <script> 로 붙는다. 수업 날짜·시각은 WIN.sch 를 쓴다.
    재시험 결과는 solution_reports 에 저장한다(시트 동기화에 지워지지 않음). 시트에 적은 재시험 줄도 함께 본다. */
@@ -1999,10 +1999,11 @@ function rtOff(O,d,k){ const w=x=>new Date(x+'T00:00').getDay();
 const rtOffs=id=>S.role==='teacher'?[...(S.rto||[]).filter(x=>x.student_id===id),...(S.rtm||[]).filter(x=>x.student_id===id&&x.abs_on).map(x=>({from_on:x.abs_on,to_on:x.abs_on,wday:null,scope:'all'}))]:((S.me&&S.me.off)||[]);
 const rtSp=id=>S.role==='teacher'?(S.spm||{})[id]||[]:(S.me&&S.me.spc)||[];
 /* 시험 날(date) 뒤 첫 수업에 잡는다 */
-function rtWhen(cls,date,id){ const O=rtOffs(id), x=(WIN.sch[cls]||[]).find(y=>y.n&&y.d>date&&!rtOff(O,y.d,'reg')); if(!x) return null;
-  const [a,b]=x.tm.split('~').map(rtMin);
-  if(new Date(x.d+'T00:00').getDay()===6&&a<720){ let t=b, sp=false;
-    SPC.filter(p=>rtSp(id).includes(p.id)).forEach(p=>p.s.forEach(y=>{ if(y.d!==x.d||rtOff(O,y.d,'sp')) return; const [c,e]=y.tm.split('~').map(rtMin); if(c<b+30&&e>b){ t=Math.max(t,e); sp=true; } }));
+function rtWhen(cls,date,id){ const O=rtOffs(id), L=(WIN.sch[cls]||[]).filter(y=>y.n&&y.d>date&&!rtOff(O,y.d,'reg')), sat=y=>new Date(y.d+'T00:00').getDay()===6&&rtMin(y.tm.split('~')[0])<720;
+  /* 그날 수업 뒤 30분 안에 시작하는 특강이 끝나는 때 (없으면 0) */
+  const spEnd=y=>{ const b=rtMin(y.tm.split('~')[1]); return Math.max(0,...SPC.filter(p=>rtSp(id).includes(p.id)).flatMap(p=>p.s).filter(z=>z.d===y.d&&!rtOff(O,z.d,'sp')).map(z=>z.tm.split('~').map(rtMin)).filter(([c,e])=>c<b+30&&e>b).map(z=>z[1])); };
+  const x=L.find(y=>!(sat(y)&&spEnd(y)))||L[0]; if(!x) return null; const [a,b]=x.tm.split('~').map(rtMin);
+  if(sat(x)){ const sp=spEnd(x), t=sp||b;
     const w=(sp?'특강':'수업')+' 끝나고 '; return {d:x.d,tm:rtHM(t),end:rtHM(t+30),after:true,auto:true,label:MKD(x.d)+' '+w+rtHM(t),say:MKD(x.d)+' '+w+rtHM(t)+'부터 30분쯤 봐요',why:(sp?'특강이':'수업이')+' 끝난 뒤 30분'}; }
   return {d:x.d,tm:rtHM(a-30),end:rtHM(a),after:false,auto:true,label:MKD(x.d)+' '+rtHM(a-30),say:MKD(x.d)+' '+rtHM(a-30)+'까지 와 주세요',why:'수업 시작 30분 전'}; }
 const rtNext=(cls,name,date)=>{ const id=S.role==='teacher'?rtId(cls,name):name; return rtSet(id,date)||rtWhen(cls,date,id); };
@@ -2066,7 +2067,7 @@ function rtTeacherCard(){
   if(!L.length&&!D.length) return '';
   return `<div class="card"><div class="row"><h2>재시험 대상</h2><span class="chip w">${L.length}명</span></div>${L.map(rtRow).join('')||'<p class="sub">남은 재시험이 없어요.</p>'}
     ${D.length?`<p class="t">통과 ${D.length}명</p>${D.map(r=>`<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><div style="flex:1;min-width:0"><p class="t">${esc(r.name)} <span class="chip">${esc(r.cls)}</span></p><p class="sub">${esc(r.test)} · ${r.score}점 → 재시험 ${r.last.score}점 (${md(r.last.date)})</p></div>${rtPubBtn(r.last)||'<span class="chip r">통과</span>'}</div>`).join('')}`:''}
-    <p class="sub">${RT_MIN}점 미만이면 날짜가 저절로 잡혀 학생 달력과 휴대폰 알림에 나와요. 평일은 다음 수업 시작 30분 전, 토요일 아침반은 수업이 끝나고 30분이에요. 토요일 특강이 바로 이어지는 학생은 특강이 끝난 뒤로 잡아요.</p><p class="sub">날을 바꾸려면 학생 탭 "사정과 보충"의 보충 약속에 이름을 "재시험"으로 넣어 주세요. 결과를 넣고 ${RT_MIN}점 이상이면 목록에서 빠져요.</p></div>`; }
+    <p class="sub">${RT_MIN}점 미만이면 날짜가 저절로 잡혀 학생 달력과 휴대폰 알림에 나와요. 평일은 다음 수업 시작 30분 전, 토요일 아침반은 수업이 끝나고 30분이에요. 토요일 특강이 바로 이어지는 학생은 다음 수요일 수업 30분 전으로 잡아요.</p><p class="sub">날을 바꾸려면 학생 탭 "사정과 보충"의 보충 약속에 이름을 "재시험"으로 넣어 주세요. 결과를 넣고 ${RT_MIN}점 이상이면 목록에서 빠져요.</p></div>`; }
 const rtReset=id=>Object.assign(S.rt,{open:id,date:ymd(new Date()),score:'',files:[],busy:false,msg:'',err:false});
 const rtStu=r=>(S.stuList||[]).find(s=>s.class_id===r.cls&&s.name===r.name);
 const rtSay=(msg,err)=>{ S.rt.msg=msg; S.rt.err=!!err; render(true); };
@@ -2608,7 +2609,7 @@ V['t-push']=function(){ const K=S.pn, s=K.st; return `<div><p class="eyebrow">�
     ${s?`<button class="btn${s.live?' ghost':''}" data-pn="live"${K.busy?' disabled':''}>${s.live?'보내기 끄기':'학생에게 보내기 켜기'}</button>`:''}${K.err&&K.eb==='live'?`<p class="pne" role="alert">${esc(K.err)}</p>`:''}</div>
   <div class="card"><h2>날짜별 미리보기</h2><div class="pnd"><button class="btn ghost" data-pn="prev" aria-label="전날">‹</button><label><span class="pnh">날짜</span><input type="date" id="pn-d" value="${K.d}"></label><button class="btn ghost" data-pn="next" aria-label="다음 날">›</button></div><p class="sub" style="text-align:center">${K.d?pnD(K.d):''}</p>${pnList()}</div>
   <div class="card"><div class="row"><h2>내 기기로 먼저 받아 보기</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">선생님 기기로만 와요. 학생에게는 가지 않아요.</p>${pnBox()}</div>
-  <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충, 재시험, 따로 잡은 코어는 3시간 전이에요.</li><li>시험이 60점 미만이면 재시험은 저절로 들어가요. 평일은 수업 시작 30분 전, 토요일 아침반은 수업이 끝난 뒤예요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요. 학생별 날짜는 "시험" 탭의 "코어 일정"에서 넣어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
+  <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충, 재시험, 따로 잡은 코어는 3시간 전이에요.</li><li>시험이 60점 미만이면 재시험은 저절로 들어가요. 평일은 수업 시작 30분 전, 토요일 아침반은 수업이 끝난 뒤, 토요일 특강이 이어지는 학생은 다음 수요일이에요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요. 학생별 날짜는 "시험" 탭의 "코어 일정"에서 넣어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
 { const s0=loadStudent; loadStudent=async function(){ await s0(); if(!FRESH) S.pn=PN0(); pnSync(); }; const t0=loadTeacher; loadTeacher=async function(){ await t0(); if(!FRESH) S.pn=PN0(); pnSync(); if(S.tab==='t-push'){ pnTeacher(); pnView(ymd(new Date())); } }; if(S.auth==='in') pnSync(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ const t=SESS&&SESS.access_token; S.pn=PN0(); if(t&&pnCan()) pnSub().then(s=>{ if(!s) return; fetch(SB_URL+'/rest/v1/rpc/push_unsubscribe',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_endpoint:s.endpoint})}).catch(()=>{}); s.unsubscribe().catch(()=>{}); }).catch(()=>{}); return; }
