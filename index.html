@@ -1251,12 +1251,12 @@ V['t-stu']=function(){ const C=['전체',...new Set(S.stuList.map(s=>s.class_id)
 /* 정규 수업 녹화 영상 (유튜브 일부 공개). 새 영상은 아래 목록에 한 줄씩 더한다.
    학생에게는 자기 반 영상만 보이지만, 이 파일은 공개라 링크 자체는 비밀이 아니다. */
 const LEC=[
-  {c:'GA2',d:'2026-12-22',t:'지수와 로그 (1)',yt:'7hEkP5Kafbg'},
-  {c:'GA2',d:'2026-12-22',t:'지수와 로그 (2)',yt:'7zhr9RtAmIk'},
-  {c:'GA2',d:'2026-12-22',t:'지수와 로그 (3)',yt:'rQLE3g80_BE'},
-  {c:'GC3',d:'2026-12-23',t:'지수 (1)',yt:'n5O9tgOch90'},
-  {c:'GC3',d:'2026-12-23',t:'지수 (2)',yt:'D1h8z0XyAes'},
-  {c:'GC3',d:'2026-12-23',t:'지수 (3)',yt:'PsnNwMkS3xw'},
+  {c:'GA2',d:'2026-12-22',t:'유형편 지수와로그 (1)',yt:'7hEkP5Kafbg'},
+  {c:'GA2',d:'2026-12-22',t:'유형편 지수와로그 (2)',yt:'7zhr9RtAmIk'},
+  {c:'GA2',d:'2026-12-22',t:'유형편 지수와로그 (3)',yt:'rQLE3g80_BE'},
+  {c:'GC3',d:'2026-12-23',t:'블루3 지수 (1)',yt:'n5O9tgOch90'},
+  {c:'GC3',d:'2026-12-23',t:'블루3 지수 (2)',yt:'D1h8z0XyAes'},
+  {c:'GC3',d:'2026-12-23',t:'블루3 지수 (3)',yt:'PsnNwMkS3xw'},
 ];
 /* 유튜브 재생목록에서 하루 2번 만드는 videos.json(.github/workflows/sync-videos.yml)을 합친다. */
 fetch('https://raw.githubusercontent.com/jritty0408-blip/suhak-rm2/main/videos.json',{cache:'no-cache'})
