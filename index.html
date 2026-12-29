@@ -387,8 +387,8 @@ const HWCARD=()=>{ const c=S.me&&S.me.wcls; if(!c) return ''; const A=((WIN.hw||
   return `<div class="card olyc"><div class="row"><h2>겨울방학 숙제 문항 다시 보기</h2><span class="chip b">${L.length}회</span></div><p class="sub">틀리거나 막힌 문제 번호를 누르면 문제와 해설이 바로 아래에 나와요. ▶ 표시된 번호는 풀이 영상도 있어요.</p>${L.map(h=>`<details class="olyu"><summary><b>${h.n}회</b> <span class="sub">${esc(h.book)}</span></summary>${HWGRID(c,h)}</details>`).join('')}</div>`; };
 const CSUBJ={Z:'대수',GA2:'대수',GC3:'대수'}, CSUBJOF=x=>({"D": "대수", "K": "미적분Ⅰ", "G": "기하", "H": "확률과 통계", "M": "중등", "N": "공통수학1"})[x[0][0]]||'공통수학2', CSUBNOW=()=>S.csub||(S.me&&S.me.wcls?(CSUBJ[S.me.wcls]||'대수'):'공통수학2'), CUKEY=x=>'DKGHMN'.includes(x[0])?x.slice(0,3):x[0];
 /* 학생 홈: 본인 보충 일정. 서버 student_makeups 에서 자기 것만 읽는다(날짜, 시간, 이름). 왜 하는지는 이 화면에 오지 않는다 */
-const MKT=x=>x.start_t.slice(0,5)+'~'+x.end_t.slice(0,5), MKL=()=>(S.me&&S.me.mk)||[], MKA=d=>MKL().some(x=>x.abs_on===d), /* 결석한 날 */ MKD=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`;
-const MKN=x=>x.label==='재시험'?'재시험':/^코어 \d+회$/.test(x.label)?'코어':'보충', MKH=x=>x.label==='재시험'?x.start_t.slice(0,5)+'까지 와 주세요':MKT(x);
+const MKT=x=>x.start_t.slice(0,5)+'~'+x.end_t.slice(0,5), MKL=()=>{ const L=(S.me&&S.me.mk)||[], A=S.rt&&S.rt.on?rtAuto():[]; return A.length?[...L,...A].sort((p,q)=>(p.on_date+p.start_t).localeCompare(q.on_date+q.start_t)):L; }, MKA=d=>MKL().some(x=>x.abs_on===d), /* 결석한 날 */ MKD=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`;
+const MKN=x=>x.label==='재시험'?'재시험':/^코어 \d+회$/.test(x.label)?'코어':'보충', MKH=x=>x.label!=='재시험'?MKT(x):x.after?'수업 끝나고 '+MKT(x):x.start_t.slice(0,5)+'까지 와 주세요';
 const MKROW=(x,t)=>`<div class="wkrow mk${x.on_date===t?' today':''}${x.on_date<t?' past':''}"><div class="wkd"><b>${md(x.on_date)}</b><span>${WD[new Date(x.on_date+'T00:00').getDay()]}</span></div><div style="flex:1;min-width:0"><p class="t">${esc(x.label)}</p><p class="sub num">${MKH(x)}${x.abs_on?` · ${MKD(x.abs_on)} 수업`:''}</p></div><span class="chip ${x.done?'r':'a'}">${x.done?'✓ 마침':x.on_date===t?'오늘 '+MKN(x):MKN(x)}</span></div>`;
 /* 이번 주 수업 줄 사이에 날짜와 시간 순서로 끼운다 */
 const MKWEEK=(L,row,t)=>{ const n=new Date(), a=new Date(n); a.setDate(n.getDate()-((n.getDay()+6)%7)); const b=new Date(a); b.setDate(a.getDate()+6); const M=MKL().filter(x=>x.on_date>=ymd(a)&&x.on_date<=ymd(b));
@@ -1064,8 +1064,10 @@ async function tok(){ if(!SESS) throw new Error('로그인이 필요해요'); if
    읽는 순서와 결과는 전과 같고 기다리는 시간만 겹친다. 여기 적힌 주소가 아래 함수의 주소와 다르면 그냥 새로 불러온다(느려질 뿐). 주소를 고치면 여기도 같이 고친다 */
 const PRE=new Map(), PK=(p,o)=>((o&&o.method)||'GET')+' '+p+' '+((o&&o.body)||''), PQ={method:'POST',body:'{}'};
 const PSUB='submissions?select=id,hw_date,file_path,created_at,checked,comment,ai_status&order=created_at.desc&limit=30', TSUBQ='submissions?select=id,student_id,hw_date,file_path,created_at,checked,comment,ai_status,ai_result,applied&order=created_at.desc&limit=200';
-const WARMS=id=>['students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(id),'special_enrollments?select=course','student_makeups?select=on_date,start_t,end_t,label,done,abs_on&order=on_date,start_t&limit=500','tests?select=test_date,test_name,score,max_score,wrong_items&order=test_date',['rpc/class_test_avg',PQ],'exam_solutions?select=test_name,item_no&limit=5000',PSUB,'homework_rates?select=hw_date,rate,absent&limit=200','homework_grades?select=hw_date,marks&limit=200','solution_reports?select=*&published=is.true&order=test_date.desc&limit=50','camp_applications?select=picks,guardian,created_at,updated_at',['rpc/push_info',PQ],['rpc/core_mine',PQ]];
-const WARMT=()=>['students?select=student_id,name,class_id,school&order=student_id&limit=500','tests?select=student_id,test_date,test_name,score,max_score,wrong_items&order=test_date&limit=5000','exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000','profiles?select=student_id&role=eq.student&limit=500','special_enrollments?select=student_id,course','student_makeups?select=student_id,on_date,start_t&label=eq.'+encodeURIComponent('재시험')+'&limit=2000','exam_solutions?select=test_name,item_no&limit=5000',TSUBQ,'solution_reports?select=*&order=test_date.desc,student_id&limit=500',['rpc/push_info',PQ]];
+/* 선생님 화면의 재시험 날짜에 쓰는 보충 약속과 빠지는 날 */
+const RTQ='student_makeups?select=student_id,on_date,start_t,label,abs_on&sure=is.true&limit=2000', RTO='student_cases?select=student_id,from_on,to_on,wday,scope&kind=eq.away&closed=is.false&limit=2000';
+const WARMS=id=>['students?select=student_id,name,class_id,school&student_id=eq.'+encodeURIComponent(id),'special_enrollments?select=course','student_makeups?select=on_date,start_t,end_t,label,done,abs_on&order=on_date,start_t&limit=500',['rpc/my_off_days',PQ],'tests?select=test_date,test_name,score,max_score,wrong_items&order=test_date',['rpc/class_test_avg',PQ],'exam_solutions?select=test_name,item_no&limit=5000',PSUB,'homework_rates?select=hw_date,rate,absent&limit=200','homework_grades?select=hw_date,marks&limit=200','solution_reports?select=*&published=is.true&order=test_date.desc&limit=50','camp_applications?select=picks,guardian,created_at,updated_at',['rpc/push_info',PQ],['rpc/core_mine',PQ]];
+const WARMT=()=>['students?select=student_id,name,class_id,school&order=student_id&limit=500','tests?select=student_id,test_date,test_name,score,max_score,wrong_items&order=test_date&limit=5000','exam_items?select=test_name,item_no,unit,kind,level,link&limit=5000','profiles?select=student_id&role=eq.student&limit=500','special_enrollments?select=student_id,course',RTQ,RTO,'exam_solutions?select=test_name,item_no&limit=5000',TSUBQ,'solution_reports?select=*&order=test_date.desc,student_id&limit=500',['rpc/push_info',PQ]];
 function warm(L){ L.forEach(x=>{ const [p,o]=[].concat(x), k=PK(p,o); if(PRE.has(k)) return; const r=rest0(p,o); r.then(p===PSUB||p===TSUBQ?v=>signUrls(v.map(x=>x.file_path)):()=>{}).catch(()=>{}); PRE.set(k,r); }); }
 const rest=(path,opt)=>{ const k=PK(path,opt), h=PRE.get(k); if(!h) return rest0(path,opt); PRE.delete(k); return h; };
 /* 로그인 표에 든 계정(학생은 학생코드@rm.example.com). 미리 부를 목록을 고르는 데만 쓰고, 권한은 서버가 정한다 */
@@ -1141,6 +1143,7 @@ async function enter0(){ const [p]=await rest('profiles?select=role,student_id')
 async function loadStudent(){
   try{ S.me.spc=(await rest('special_enrollments?select=course')).map(x=>x.course); }catch(_){ S.me.spc=null; }
   try{ S.me.mk=await rest('student_makeups?select=on_date,start_t,end_t,label,done,abs_on&order=on_date,start_t&limit=500'); }catch(e){ S.me.mk=e&&e.net?null:[]; }
+  try{ S.me.off=await rest('rpc/my_off_days',PQ); }catch(_){ S.me.off=[]; }
   await LD('tests',async()=>{ const T=await rest('tests?select=test_date,test_name,score,max_score,wrong_items&order=test_date');
     WIN.ex=T.map(t=>[t.test_date,S.me.wcls,t.test_name,S.me.wkey,+t.score,+t.max_score,t.wrong_items||'']); });
   await LD('avg',async()=>{ const A=await rest('rpc/class_test_avg',{method:'POST',body:'{}'}); S.avg={}; A.forEach(a=>{S.avg[a.test_date+'|'+a.test_name]=Math.round(a.avg_pct)}); });
@@ -1163,8 +1166,8 @@ async function loadTeacher(){
   WIN.ex=T.map(t=>{const s=S.stuMap[t.student_id]||{}; return [t.test_date,s.class_id||'',t.test_name,s.name||t.student_id,+t.score,+t.max_score,t.wrong_items||''];});
   WIN.qm={}; items.forEach(i=>{(WIN.qm[i.test_name]=WIN.qm[i.test_name]||[]).push([i.item_no,i.unit||'',i.kind||'',i.level||'',i.link||''])});
   /* 특강 인원: 선생님 권한으로만 읽히는 신청 정보에서 센다. 시험용 계정(TEST)은 뺀다 */
-  try{ S.spcn={}; (await rest('special_enrollments?select=student_id,course')).forEach(x=>{ if(!/^TEST/.test(x.student_id)) S.spcn[x.course]=(S.spcn[x.course]||0)+1; }); }catch(_){ S.spcn=null; }
-  try{ S.rtm=await rest('student_makeups?select=student_id,on_date,start_t&label=eq.'+encodeURIComponent('재시험')+'&limit=2000'); }catch(_){ S.rtm=[]; }
+  try{ S.spcn={}; S.spm={}; (await rest('special_enrollments?select=student_id,course')).forEach(x=>{ (S.spm[x.student_id]=S.spm[x.student_id]||[]).push(x.course); if(!/^TEST/.test(x.student_id)) S.spcn[x.course]=(S.spcn[x.course]||0)+1; }); }catch(_){ S.spcn=null; }
+  try{ S.rtm=await rest(RTQ); }catch(_){ S.rtm=[]; } try{ S.rto=await rest(RTO); }catch(_){ S.rto=[]; }
   await xqLoad(); await loadTeacherSubs(); }
 async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest(TSUBQ);
     signLater('tsubs',S.tsubs); }); }
@@ -1976,23 +1979,38 @@ document.addEventListener('click',e=>{
 
 </script>
 <script>
-/* ----- 재시험: 시험 60점 미만 → 다음 수업 시작 30분 전, 결과 입력 -----
+/* ----- 재시험: 시험 60점 미만 → 저절로 다음 수업에 잡는다. 결과 입력 -----
+   평일은 수업 시작 30분 전, 토요일 아침반은 수업이 끝나고 30분(특강이 바로 이어지는 학생은 특강이 끝난 뒤).
+   빠지는 날은 건너뛰고, 선생님이 "사정과 보충"에 재시험 날을 적으면 그 날짜가 먼저다. 휴대폰 알림(서버 함수 push 의 plan.mjs)도 같은 규칙을 쓴다. 고치면 둘 다 고친다
    solution_view.js 뒤의 <script> 로 붙는다. 수업 날짜·시각은 WIN.sch 를 쓴다.
    재시험 결과는 solution_reports 에 저장한다(시트 동기화에 지워지지 않음). 시트에 적은 재시험 줄도 함께 본다. */
 const RT_MIN=60, RT_KEEP=14;
 S.rt={open:'',date:'',score:'',files:[],keys:{},busy:false,msg:'',err:false};
 /* 선생님이 정한 재시험 날(시험 뒤, 가장 이른 것). 학생은 자기 것(S.me.mk), 선생님은 S.rtm 에서 찾는다 */
-function rtSet(id,date){ const x=(S.role==='teacher'?(S.rtm||[]).filter(x=>x.student_id===id):MKL().filter(x=>x.label==='재시험')).filter(x=>x.on_date>date).sort((a,b)=>a.on_date.localeCompare(b.on_date))[0];
-  return x?{d:x.on_date,tm:x.start_t.slice(0,5),label:MKD(x.on_date)+' '+x.start_t.slice(0,5)}:null; }
+function rtSet(id,date){ const x=(S.role==='teacher'?(S.rtm||[]).filter(x=>x.student_id===id):(S.me.mk||[])).filter(x=>/재시험/.test(x.label)&&x.on_date>date).sort((a,b)=>(a.on_date+a.start_t).localeCompare(b.on_date+b.start_t))[0];
+  if(!x) return null; const tm=x.start_t.slice(0,5), c=(WIN.sch[(S.role==='teacher'?(S.stuMap||{})[id]||{class_id:''}:{class_id:S.me.wcls}).class_id]||[]).find(y=>y.n&&y.d===x.on_date);
+  return {d:x.on_date,tm,label:MKD(x.on_date)+' '+tm,say:MKD(x.on_date)+' '+tm+(c&&tm>=c.tm.slice(0,5)?'에 봐요':'까지 와 주세요'),why:''}; }
 const rtId=(cls,name)=>((S.stuList||[]).find(s=>s.class_id===cls&&s.name===name)||{}).student_id;
-function rtWhen(cls,date){
-  const x=(WIN.sch[cls]||[]).find(y=>y.n&&y.d>date); if(!x) return null;
-  const [h,m]=String(x.tm||'18:00').split('~')[0].split(':').map(Number), t=h*60+m-30;
-  const tm=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
-  return {d:x.d,tm,label:md(x.d)+'('+WD[new Date(x.d+'T00:00').getDay()]+') '+tm};
-}
+const rtMin=t=>{ const [h,m]=t.split(':'); return +h*60+ +m; }, rtHM=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+/* 그 학생이 빠지는 날인지 (알림의 away 와 같은 규칙: 끝 날짜가 없는 결석은 그 주 일요일까지) */
+function rtOff(O,d,k){ const w=x=>new Date(x+'T00:00').getDay();
+  return O.some(c=>{ if(!c.from_on||d<c.from_on) return false; let to=c.to_on; if(!to){ if(c.wday==null){ const t=new Date(c.from_on+'T00:00'); t.setDate(t.getDate()+(7-t.getDay())%7); to=ymd(t); } else to='9999'; }
+    return d<=to&&(c.wday==null||w(d)===c.wday)&&(c.scope==='all'||c.scope===k); }); }
+const rtOffs=id=>S.role==='teacher'?[...(S.rto||[]).filter(x=>x.student_id===id),...(S.rtm||[]).filter(x=>x.student_id===id&&x.abs_on).map(x=>({from_on:x.abs_on,to_on:x.abs_on,wday:null,scope:'all'}))]:((S.me&&S.me.off)||[]);
+const rtSp=id=>S.role==='teacher'?(S.spm||{})[id]||[]:(S.me&&S.me.spc)||[];
+/* 시험 날(date) 뒤 첫 수업에 잡는다 */
+function rtWhen(cls,date,id){ const O=rtOffs(id), x=(WIN.sch[cls]||[]).find(y=>y.n&&y.d>date&&!rtOff(O,y.d,'reg')); if(!x) return null;
+  const [a,b]=x.tm.split('~').map(rtMin);
+  if(new Date(x.d+'T00:00').getDay()===6&&a<720){ let t=b, sp=false;
+    SPC.filter(p=>rtSp(id).includes(p.id)).forEach(p=>p.s.forEach(y=>{ if(y.d!==x.d||rtOff(O,y.d,'sp')) return; const [c,e]=y.tm.split('~').map(rtMin); if(c<b+30&&e>b){ t=Math.max(t,e); sp=true; } }));
+    const w=(sp?'특강':'수업')+' 끝나고 '; return {d:x.d,tm:rtHM(t),end:rtHM(t+30),after:true,auto:true,label:MKD(x.d)+' '+w+rtHM(t),say:MKD(x.d)+' '+w+rtHM(t)+'부터 30분쯤 봐요',why:(sp?'특강이':'수업이')+' 끝난 뒤 30분'}; }
+  return {d:x.d,tm:rtHM(a-30),end:rtHM(a),after:false,auto:true,label:MKD(x.d)+' '+rtHM(a-30),say:MKD(x.d)+' '+rtHM(a-30)+'까지 와 주세요',why:'수업 시작 30분 전'}; }
+const rtNext=(cls,name,date)=>{ const id=S.role==='teacher'?rtId(cls,name):name; return rtSet(id,date)||rtWhen(cls,date,id); };
+/* 학생 홈 달력에 넣을, 저절로 잡힌 재시험. 선생님이 날을 적은 것은 이미 달력에 있으니 빼고, 기록을 다 읽지 못했으면 넣지 않는다 */
+function rtAuto(){ if(S.role!=='student'||!S.me||S.me.mk===null||S.lerr.sol||S.lerr.tests) return []; const D={};
+  rtList().forEach(r=>{ if(r.w.auto) D[r.w.d+r.w.tm]={on_date:r.w.d,start_t:r.w.tm+':00',end_t:r.w.end+':00',label:'재시험',done:false,abs_on:null,after:r.w.after}; }); return Object.values(D); }
 const rtLow=(s,max)=>s!=null&&+max>0&&+s/+max*100<RT_MIN;
-const rtIsRe=t=>/재시험/.test(t);
+const rtIsRe=t=>/재시험/.test(t), RT_SKIP=/코어|core|모의고사/i;   /* 수업 테스트만. 코어와 모의고사는 재시험이 없다 */
 /* 몇 회 시험인지 (시트 이름과 손풀이 이름이 달라서 회차로 맞춘다) */
 const rtKey=t=>{ const z=/^(?:Z|GA2) (\d+)회 재시험/.exec(t); if(z) return String(z[1]-1); const m=/(\d+)회/.exec(t)||/테스트 (\d+)/.exec(t); return m?m[1]:AU_NAME(t).replace(/ ?재시험/,''); };
 const rtSolName=t=>{ const n=AU_NAME(t); return /복습 시험/.test(n)?n.replace('복습 시험','재시험'):n+' 재시험'; };
@@ -2006,19 +2024,24 @@ function rtTries(){
     T.push({date:r.test_date,cls:tc?s.class_id:S.me.wcls,k:rtKey(r.test_name),name:tc?s.name:S.me.wkey,score:+r.score,max:+r.max_score,rep:r}); });
   return T.sort((a,b)=>a.date.localeCompare(b.date)); }
 /* 60점 미만 시험마다: 통과했는지(done), 마지막 재시험(last), 다음 재시험 시각(w) */
+/* 시험 점수: 시트에서 온 것(WIN.ex)과, 시트에는 아직 없고 홈페이지에서 채점해 공개한 것 */
+function rtSrc(){ const K=e=>[e[1],e[3],rtKey(e[2])].join('|'), E=WIN.ex.filter(e=>!rtIsRe(e[2])&&!RT_SKIP.test(e[2])), H=new Set(E.map(K)), tc=S.role==='teacher';
+  (tc?S.solT:S.sol).forEach(r=>{ if(r.score==null||!r.published||rtIsRe(r.test_name)||RT_SKIP.test(r.test_name)) return; const s=tc?(S.stuMap||{})[r.student_id]:null; if(tc&&!s) return;
+    const cls=tc?s.class_id:S.me.wcls, k=rtKey(r.test_name), n=Object.keys(WIN.qm||{}).find(t=>t.startsWith(cls+' ')&&!rtIsRe(t)&&!RT_SKIP.test(t)&&rtKey(t)===k), e=[r.test_date,cls,n||r.test_name,tc?s.name:S.me.wkey,+r.score,+r.max_score,'']; if(!H.has(K(e))) E.push(e); });
+  return E; }
 function rtAll(){ const T=rtTries();
-  return WIN.ex.filter(e=>!rtIsRe(e[2])&&rtLow(e[4],e[5])).map(e=>{ const k=rtKey(e[2]);
+  return rtSrc().filter(e=>rtLow(e[4],e[5])).map(e=>{ const k=rtKey(e[2]);
     const tries=T.filter(x=>x.cls===e[1]&&x.name===e[3]&&x.k===k&&x.date>=e[0]);
     const pass=tries.filter(x=>!rtLow(x.score,x.max)).pop(), last=pass||tries[tries.length-1]||null, base=last?last.date:e[0];
-    return {id:[e[1],e[3],k,e[0]].join('|'),date:e[0],cls:e[1],test:e[2],name:e[3],score:e[4],max:e[5],last,done:!!pass,w:rtSet(rtId(e[1],e[3]),base)||rtWhen(e[1],base)}; }); }
+    return {id:[e[1],e[3],k,e[0]].join('|'),date:e[0],cls:e[1],test:e[2],name:e[3],score:e[4],max:e[5],last,done:!!pass,w:rtNext(e[1],e[3],base)}; }); }
 const rtAgo=n=>{ const d=new Date(); d.setDate(d.getDate()-n); return ymd(d); };
 /* 남은 재시험. 학생 화면은 오늘 이후만, 선생님 화면은 늦게 넣을 수 있게 지난 2주도 */
 function rtList(since){ const from=since||ymd(new Date());
   return rtAll().filter(r=>!r.done&&r.w&&r.w.d>=from)
     .sort((a,b)=>(a.w.d+a.w.tm+a.cls+a.name).localeCompare(b.w.d+b.w.tm+b.cls+b.name)); }
 function rtStudentCard(){
-  if(S.role!=='student') return '';
-  return rtList().map(r=>`<div class="card"><div class="row"><h2>재시험 안내</h2><span class="chip w">재시험</span></div><p class="t">${r.w.label}까지 와 주세요</p><p class="sub">${esc(r.test)} ${r.score}/${r.max}점 · ${RT_MIN}점 미만이라 수업 시작 30분 전에 다시 봐요.</p></div>`).join(''); }
+  if(S.role!=='student'||S.me.mk===null||S.lerr.sol) return '';
+  return rtList().map(r=>`<div class="card"><div class="row"><h2>재시험 안내</h2><span class="chip w">재시험</span></div><p class="t">${r.w.say}</p><p class="sub">${esc(r.test)} ${r.score}/${r.max}점 · ${RT_MIN}점 미만이라 ${r.w.why?r.w.why+(r.w.after?' 동안 ':'에 '):''}다시 봐요.</p></div>`).join(''); }
 /* ----- 선생님: 재시험 결과 넣기 ----- */
 const RT_BOX='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)';
 const rtPubBtn=x=>x&&x.rep&&!x.rep.published?`<button class="chip b" data-rt="pub" data-k="${SE(SOL_KEY(x.rep))}">학생에게 공개</button>`:'';
@@ -2043,7 +2066,7 @@ function rtTeacherCard(){
   if(!L.length&&!D.length) return '';
   return `<div class="card"><div class="row"><h2>재시험 대상</h2><span class="chip w">${L.length}명</span></div>${L.map(rtRow).join('')||'<p class="sub">남은 재시험이 없어요.</p>'}
     ${D.length?`<p class="t">통과 ${D.length}명</p>${D.map(r=>`<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><div style="flex:1;min-width:0"><p class="t">${esc(r.name)} <span class="chip">${esc(r.cls)}</span></p><p class="sub">${esc(r.test)} · ${r.score}점 → 재시험 ${r.last.score}점 (${md(r.last.date)})</p></div>${rtPubBtn(r.last)||'<span class="chip r">통과</span>'}</div>`).join('')}`:''}
-    <p class="sub">${RT_MIN}점 미만 · 다음 수업 시작 30분 전. 결과를 넣고 ${RT_MIN}점 이상이면 목록에서 빠져요.</p></div>`; }
+    <p class="sub">${RT_MIN}점 미만이면 날짜가 저절로 잡혀 학생 달력과 휴대폰 알림에 나와요. 평일은 다음 수업 시작 30분 전, 토요일 아침반은 수업이 끝나고 30분이에요. 토요일 특강이 바로 이어지는 학생은 특강이 끝난 뒤로 잡아요.</p><p class="sub">날을 바꾸려면 학생 탭 "사정과 보충"의 보충 약속에 이름을 "재시험"으로 넣어 주세요. 결과를 넣고 ${RT_MIN}점 이상이면 목록에서 빠져요.</p></div>`; }
 const rtReset=id=>Object.assign(S.rt,{open:id,date:ymd(new Date()),score:'',files:[],busy:false,msg:'',err:false});
 const rtStu=r=>(S.stuList||[]).find(s=>s.class_id===r.cls&&s.name===r.name);
 const rtSay=(msg,err)=>{ S.rt.msg=msg; S.rt.err=!!err; render(true); };
@@ -2089,6 +2112,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rt-score') S.rt.score=e.target.value; else if(e.target.id==='rt-date') S.rt.date=e.target.value; });
 document.addEventListener('change',e=>{ if(e.target.id!=='rt-file'||!e.target.files.length) return;
   S.rt.files.push(...e.target.files); e.target.value=''; render(true); });
+S.rt.on=true;
 { const h0=V.home; V.home=function(){ return rtStudentCard()+h0.call(V); };
   const g0=V.grade; V.grade=function(){ return rtStudentCard()+g0.call(V); };
   const e0=V['t-exam']; V['t-exam']=function(){ return rtTeacherCard()+e0.call(V); }; }
@@ -2102,8 +2126,8 @@ document.addEventListener('click',e=>{ if(e.target.closest('.tnav [data-go="t-ex
     let note='';
     if(rtLow(r.score,r.max_score)){
       const k=rtKey(r.test_name), ok=!rtIsRe(r.test_name)&&rtTries().some(x=>x.cls===cls&&x.name===name&&x.k===k&&x.date>=r.test_date&&!rtLow(x.score,x.max));
-      const w=ok?null:rtSet(r.student_id,r.test_date)||rtWhen(cls,r.test_date);
-      note=ok?'<p class="note"><span class="chip r">재시험 통과</span></p>':w?`<p class="note"><span class="chip w">재시험</span> <b>${w.label}</b> · 다음 수업 시작 30분 전</p>`:'';
+      const m=rtAll().find(x=>x.cls===cls&&x.name===name&&rtKey(x.test)===k), w=ok||RT_SKIP.test(r.test_name)?null:m?m.w:rtNext(cls,name,r.test_date);
+      note=ok?'<p class="note"><span class="chip r">재시험 통과</span></p>':w?`<p class="note"><span class="chip w">재시험</span> <b>${w.label}</b>${w.why?' · '+w.why:''}</p>`:'';
     }
     return note+b0(r); }; }
 </script>
@@ -2302,7 +2326,7 @@ const CS0=()=>({L:null,sp:null,err:'',busy:false,wait:false,open:'',form:null,mk
 S.cs=CS0();
 const csQ=t=>esc(t).replace(/"/g,'&quot;'), csD=d=>`${md(d)}(${WD[new Date(d+'T00:00').getDay()]})`, csHM=t=>String(t).slice(0,5), csT=x=>{ const a=csHM(x.start_t), b=csHM(x.end_t); return `${csD(x.on_date)} ${a.endsWith(':00')&&b.endsWith(':00')?`${+a.slice(0,2)}~${+b.slice(0,2)}시`:a+'~'+b}`; }, csAdd=(d,n)=>{ const t=new Date(d+'T00:00'); t.setDate(t.getDate()+n); return ymd(t); };
 async function csLoad(){ const K=S.cs; if(K.wait) return; K.wait=true; try{ const [L,sp]=await Promise.all([rest('student_cases?select=*,student_makeups(id,on_date,start_t,end_t,done,label,sure,abs_on)&order=id&limit=2000'),rest('special_enrollments?select=student_id,course')]);
-    L.forEach(c=>c.M=(c.student_makeups||[]).sort((a,b)=>(a.on_date+a.start_t).localeCompare(b.on_date+b.start_t))); K.L=L; K.sp={}; sp.forEach(x=>(K.sp[x.student_id]=K.sp[x.student_id]||[]).push(x.course)); K.err=''; }
+    L.forEach(c=>c.M=(c.student_makeups||[]).sort((a,b)=>(a.on_date+a.start_t).localeCompare(b.on_date+b.start_t))); K.L=L; S.rtm=L.flatMap(c=>c.M.filter(m=>m.sure).map(m=>({...m,student_id:c.student_id}))); S.rto=L.filter(c=>c.kind==='away'&&!c.closed); K.sp={}; sp.forEach(x=>(K.sp[x.student_id]=K.sp[x.student_id]||[]).push(x.course)); K.err=''; }
   catch(_){ K.L=K.L||[]; K.err='사정과 보충 기록을 불러오지 못했어요.'; } K.wait=false; if(S.tab==='t-stu') render(true); }
 /* 한 학생의 모든 수업(정규, 신청한 특강). 특강 일정 자체에 휴강 날은 없다 */
 function csCls(sid){ const s=S.stuMap[sid]||{}; return [...((WIN.sch||{})[s.class_id]||[]).filter(x=>!x.off).map(x=>({d:x.d,tm:x.tm,k:'reg',sj:x.subj||CSUBJ[s.class_id]||'',t:`정규 ${x.n}회`})),...SPC.filter(p=>((S.cs.sp||{})[sid]||[]).includes(p.id)).flatMap(p=>p.s.map(x=>({d:x.d,tm:x.tm,k:'sp',sj:p.nm.split(' · ')[0],t:`${p.nm} 특강 ${x.n}회`})))].sort((a,b)=>(a.d+a.tm).localeCompare(b.d+b.tm)); }
@@ -2584,7 +2608,7 @@ V['t-push']=function(){ const K=S.pn, s=K.st; return `<div><p class="eyebrow">�
     ${s?`<button class="btn${s.live?' ghost':''}" data-pn="live"${K.busy?' disabled':''}>${s.live?'보내기 끄기':'학생에게 보내기 켜기'}</button>`:''}${K.err&&K.eb==='live'?`<p class="pne" role="alert">${esc(K.err)}</p>`:''}</div>
   <div class="card"><h2>날짜별 미리보기</h2><div class="pnd"><button class="btn ghost" data-pn="prev" aria-label="전날">‹</button><label><span class="pnh">날짜</span><input type="date" id="pn-d" value="${K.d}"></label><button class="btn ghost" data-pn="next" aria-label="다음 날">›</button></div><p class="sub" style="text-align:center">${K.d?pnD(K.d):''}</p>${pnList()}</div>
   <div class="card"><div class="row"><h2>내 기기로 먼저 받아 보기</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">선생님 기기로만 와요. 학생에게는 가지 않아요.</p>${pnBox()}</div>
-  <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충, 재시험, 따로 잡은 코어는 3시간 전이에요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요. 학생별 날짜는 "시험" 탭의 "코어 일정"에서 넣어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
+  <div class="card"><h2>보내는 규칙</h2><ul class="pnl"><li>수업과 특강은 시작 4시간 전, 보충, 재시험, 따로 잡은 코어는 3시간 전이에요.</li><li>시험이 60점 미만이면 재시험은 저절로 들어가요. 평일은 수업 시작 30분 전, 토요일 아침반은 수업이 끝난 뒤예요.</li><li>같은 날 여러 개면 가장 이른 시각에 한 번만 보내고 줄을 나눠요.</li><li>아침 8시보다 이르면 8시에 보내요.</li><li>"사정과 보충"에 빠진다고 적힌 수업은 보내지 않아요.</li><li>재시험은 "재시험", CORE 모의고사는 "코어: 1회"처럼 회차로 적어요. 학생별 날짜는 "시험" 탭의 "코어 일정"에서 넣어요.</li><li>잠금 화면에 보이므로 이름과 점수는 넣지 않아요.</li></ul></div>`; };
 { const s0=loadStudent; loadStudent=async function(){ await s0(); if(!FRESH) S.pn=PN0(); pnSync(); }; const t0=loadTeacher; loadTeacher=async function(){ await t0(); if(!FRESH) S.pn=PN0(); pnSync(); if(S.tab==='t-push'){ pnTeacher(); pnView(ymd(new Date())); } }; if(S.auth==='in') pnSync(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ const t=SESS&&SESS.access_token; S.pn=PN0(); if(t&&pnCan()) pnSub().then(s=>{ if(!s) return; fetch(SB_URL+'/rest/v1/rpc/push_unsubscribe',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_endpoint:s.endpoint})}).catch(()=>{}); s.unsubscribe().catch(()=>{}); }).catch(()=>{}); return; }
