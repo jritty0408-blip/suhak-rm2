@@ -1081,6 +1081,7 @@ async function callAuth(body,t){ try{
   }catch(_){ return {status:0,message:'서버에 연결하지 못했어요. 인터넷을 확인해 주세요.'}; } }
 
 /* ----- 로그인 화면 ----- */
+const GUIDE='<a class="btn ghost" href="guide.pdf" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">이용 안내서 보기 (PDF)</a>';
 function LOGINFORM(){ const m=S.lmode||'in';
   const tabs=m==='teacher'?'':`<div class="chips" style="justify-content:center"><button type="button" class="chip" data-rm="lmode" data-arg="in" aria-pressed="${m==='in'}">로그인</button><button type="button" class="chip" data-rm="lmode" data-arg="reg" aria-pressed="${m==='reg'}">처음이에요</button></div>`;
   const body=m==='teacher'
@@ -1092,7 +1093,7 @@ function LOGINFORM(){ const m=S.lmode||'in';
        <p class="sub">학원에 등록된 번호로 처음 한 번만 만들어요. 전화번호 뒷자리는 쓸 수 없어요.</p>`:`<p class="sub">처음이면 위의 "처음이에요"를 눌러 비밀번호를 만들어요. 학생과 학부모는 같은 계정을 써요.</p>`}`;
   return `<form class="card" id="login-form" novalidate>${tabs}${body}<p class="err" id="login-err" hidden></p>
     <button class="btn" type="submit">${m==='reg'?'만들고 시작하기':'로그인'}</button>
-    <div class="row" style="justify-content:center"><button type="button" class="back" data-rm="lmode" data-arg="${m==='teacher'?'in':'teacher'}">${m==='teacher'?'‹ 학생 로그인':'선생님 로그인'}</button></div></form>
+    ${m==='teacher'?'':GUIDE}<div class="row" style="justify-content:center"><button type="button" class="back" data-rm="lmode" data-arg="${m==='teacher'?'in':'teacher'}">${m==='teacher'?'‹ 학생 로그인':'선생님 로그인'}</button></div></form>
     <p class="note">비밀번호를 5번 틀리면 30분 동안 잠겨요. 잊어버렸으면 선생님께 말씀해 주세요.</p>${A2HS()}`; }
 /* 홈 화면에 추가하는 법 (이미 홈 화면에서 열었으면 숨김) */
 function A2HS(){ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone) return '';
@@ -2567,6 +2568,7 @@ function pnBox(){ const K=S.pn, e=K.err?`<p class="pne" role="alert">${esc(K.err
 function PNCARD(){ const K=S.pn; if(S.role!=='student'||!S.me||!S.me.wkey||!(K.live||(/^TEST/.test(S.me.wkey)&&K.live!==null))||K.on===null) return '';
   return `<div class="card" id="pnc"><div class="row"><h2>수업·보충 알림</h2>${K.on?'<span class="chip r">✓ 켜져 있어요</span>':''}</div><p class="sub">${K.on?'수업이나 보충이 있는 날에 시간과 숙제 쪽수를 알려 드려요.':'수업 4시간 전, 보충 3시간 전에 시간과 숙제 쪽수를 휴대폰으로 알려 드려요.'}</p>${pnBox()}</div>`; }
 { const h0=V.homeW; V.homeW=function(){ const h=h0.call(V), c=PNCARD(); if(!c) return h; const k='<button class="btn ghost" data-rm="logout">', i=h.lastIndexOf(k); return S.pn.on&&i>0?h.slice(0,i)+c+h.slice(i):h.replace('</h1></div>',m=>m+c); }; }
+{ const h1=V.homeW; V.homeW=function(){ const h=h1.call(V); if(S.role!=='student') return h; const k='<button class="btn ghost" data-rm="logout">', i=h.lastIndexOf(k); return i>0?h.slice(0,i)+GUIDE+h.slice(i):h+GUIDE; }; }
 /* 선생님 화면 */
 const pnD=d=>{ const t=ymd(new Date()); return `${md(d)}(${WD[new Date(d+'T00:00').getDay()]})${d===t?' 오늘':''}`; }, pnT=t=>{ const [h,m]=t.split(':').map(Number); return `${h<12?'오전':'오후'} ${h%12||12}시${m?` ${m}분`:''}`; }, pnMove=(d,n)=>{ const t=new Date(d+'T00:00'); t.setDate(t.getDate()+n); return ymd(t); };
 async function pnTeacher(){ const K=S.pn; try{ const [[s],L]=await Promise.all([rest('push_settings?select=live,live_at,last_run,last_note'),rest('push_subs?select=student_id&student_id=not.is.null&limit=5000')]); K.st=s||null; K.live=!!(s&&s.live); K.subs=new Set(L.map(x=>x.student_id).filter(x=>!/^TEST/.test(x))).size; }catch(_){ K.st=null; } if(S.tab==='t-push') render(true); }
