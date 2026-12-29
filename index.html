@@ -1432,9 +1432,9 @@ function solNote(n){ if(!n) return '<p class="note">선생님 메모가 없어�
 S.au={test:'',date:'',per:2,key:null,busy:false,log:[]};
 const AU_CLS=t=>String(t||'').split(' ')[0];
 /* 문항표 이름 "Z 테스트 1 · 지수와 로그" → 분석 이름 "대수 테스트 1 (지수와 로그)" (지금까지 저장한 이름과 같게) */
-const AU_NAME=t=>{ const m=/^\S+ 테스트 (\d+) · (.+)$/.exec(t); if(m) return `대수 테스트 ${m[1]} (${m[2]})`;
+const AU_NAME=t=>{ const z=/^(?:Z|GA2) (\d+)회 재시험 · (.+)$/.exec(t); if(z) return `대수 테스트 ${z[1]-1} (${z[2]}) 재시험`; const m=/^\S+ 테스트 (\d+) · (.+)$/.exec(t); if(m) return `대수 테스트 ${m[1]} (${m[2]})`;
   const c=/^GC3 (\d+)회 (복습 시험|재시험) · (.+)$/.exec(t); return c?`대수 ${c[2]} ${c[1]}회 (${c[3]})`:t; };
-function auCard(){ const A=S.au, T0=Object.keys(WIN.qm||{}).filter(t=>/^(Z|GA2|GC3) /.test(t)), T=[...new Set([...T0,...T0.filter(t=>/^GC3 \d+회 복습 시험/.test(t)).map(t=>t.replace('복습 시험','재시험'))])].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+function auCard(){ const A=S.au, T0=Object.keys(WIN.qm||{}).filter(t=>/^(Z|GA2|GC3) /.test(t)), T=[...new Set([...T0,...T0.filter(t=>/^GC3 \d+회 복습 시험/.test(t)).map(t=>t.replace('복습 시험','재시험')),...T0.filter(t=>/^(Z|GA2) 테스트 \d+ · /.test(t)).map(t=>t.replace(/테스트 (\d+)/,(_,n)=>(+n+1)+'회 재시험'))])].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
   const box='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)', off=A.busy?'disabled':'';
   const ready=A.test&&A.date&&A.key;
   return `<div class="card"><h2>시험지 올려서 자동 분석</h2>
@@ -1984,9 +1984,9 @@ function rtWhen(cls,date){
 const rtLow=(s,max)=>s!=null&&+max>0&&+s/+max*100<RT_MIN;
 const rtIsRe=t=>/재시험/.test(t);
 /* 몇 회 시험인지 (시트 이름과 손풀이 이름이 달라서 회차로 맞춘다) */
-const rtKey=t=>{ const m=/(\d+)회/.exec(t)||/테스트 (\d+)/.exec(t); return m?m[1]:AU_NAME(t).replace(/ ?재시험/,''); };
+const rtKey=t=>{ const z=/^(?:Z|GA2) (\d+)회 재시험/.exec(t); if(z) return String(z[1]-1); const m=/(\d+)회/.exec(t)||/테스트 (\d+)/.exec(t); return m?m[1]:AU_NAME(t).replace(/ ?재시험/,''); };
 const rtSolName=t=>{ const n=AU_NAME(t); return /복습 시험/.test(n)?n.replace('복습 시험','재시험'):n+' 재시험'; };
-const rtPaper=t=>/복습 시험/.test(t)?t.replace('복습 시험','재시험'):t+' 재시험';
+const rtPaper=t=>/복습 시험/.test(t)?t.replace('복습 시험','재시험'):/^(Z|GA2) 테스트 \d+ · /.test(t)?t.replace(/테스트 (\d+)/,(_,n)=>(+n+1)+'회 재시험'):t+' 재시험';
 /* 본 재시험들: 시트의 재시험 줄 + 홈페이지에서 넣은 것 (학생은 공개된 것만) */
 function rtTries(){
   const T=WIN.ex.filter(e=>rtIsRe(e[2])&&e[4]!=null&&!isNaN(e[4])).map(e=>({date:e[0],cls:e[1],k:rtKey(e[2]),name:e[3],score:e[4],max:e[5],rep:null}));
