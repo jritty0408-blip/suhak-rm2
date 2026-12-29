@@ -1429,36 +1429,39 @@ function solNote(n){ if(!n) return '<p class="note">선생님 메모가 없어�
     ${n.memo?`<br>메모: ${SE(n.memo)}`:''}</div>`; }
 
 /* ----- 선생님: 시험지 올려서 자동 분석 (Edge Function ai-solution) ----- */
-S.au={test:'',date:'',per:2,key:null,busy:false,log:[]};
+S.au={test:'',date:'',per:2,files:[],busy:false,log:[]};
+S.aiKeys={};
 const AU_CLS=t=>String(t||'').split(' ')[0];
 /* 문항표 이름 "Z 테스트 1 · 지수와 로그" → 분석 이름 "대수 테스트 1 (지수와 로그)" (지금까지 저장한 이름과 같게) */
 const AU_NAME=t=>{ const z=/^(?:Z|GA2) (\d+)회 재시험 · (.+)$/.exec(t); if(z) return `대수 테스트 ${z[1]-1} (${z[2]}) 재시험`; const m=/^\S+ 테스트 (\d+) · (.+)$/.exec(t); if(m) return `대수 테스트 ${m[1]} (${m[2]})`;
   const c=/^GC3 (\d+)회 (복습 시험|재시험) · (.+)$/.exec(t); return c?`대수 ${c[2]} ${c[1]}회 (${c[3]})`:t; };
 function auCard(){ const A=S.au, T0=Object.keys(WIN.qm||{}).filter(t=>/^(Z|GA2|GC3) /.test(t)), T=[...new Set([...T0,...T0.filter(t=>/^GC3 \d+회 복습 시험/.test(t)).map(t=>t.replace('복습 시험','재시험')),...T0.filter(t=>/^(Z|GA2) 테스트 \d+ · /.test(t)).map(t=>t.replace(/테스트 (\d+)/,(_,n)=>(+n+1)+'회 재시험'))])].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
   const box='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)', off=A.busy?'disabled':'';
-  const ready=A.test&&A.date&&A.key;
+  const ready=A.test&&A.date, per=Math.max(1,Math.min(8,A.per|0||2)), pics=A.files.filter(f=>f.type!=='application/pdf').length;
   return `<div class="card"><h2>시험지 올려서 자동 분석</h2>
-    <p class="sub">스캔(PDF)이나 사진을 올리면 AI가 채점·분석 초안을 만들어 비공개로 저장해요. 확인한 뒤 공개해 주세요.</p>
+    <p class="sub">시험지를 다 담고 분석 시작을 누르면 AI가 문제를 직접 풀어 채점하고 비공개로 저장해요. 확인한 뒤 공개해 주세요.</p>
     <label class="fld" for="au-test">어느 시험인가요?<select id="au-test" ${off} style="${box}"><option value="">시험 고르기</option>${T.map(t=>`<option value="${SE(t)}"${t===A.test?' selected':''}>${SE(t)}</option>`).join('')}</select></label>
     <label class="fld" for="au-date">시험 본 날<input id="au-date" type="date" value="${SE(A.date)}" ${off} style="${box}"></label>
     <label class="fld" for="au-per">학생 한 명당 쪽수(사진 장수)<input id="au-per" type="number" min="1" max="8" value="${A.per}" ${off} style="${box}"></label>
-    <label class="file" for="au-key"><b>${A.key?'정답지: '+SE(A.key.label):'① 정답·해설 파일 고르기'}</b><span class="sub">HTML, PDF, 사진 모두 돼요.</span><input id="au-key" type="file" accept=".html,.htm,application/pdf,image/*" multiple ${off}></label>
-    ${ready?`<label class="file" for="au-file"><b>${A.busy?'분석하는 중… 창을 닫지 마세요':'② 학생 시험지 올리기'}</b><span class="sub">여러 학생을 한 PDF로 스캔해도 되고, 사진은 학생 순서대로 골라 주세요.</span><input id="au-file" type="file" accept="application/pdf,image/*" multiple ${off}></label>`:'<p class="sub">시험, 날짜, 정답지를 고르면 시험지를 올릴 수 있어요.</p>'}
+    ${ready?`<label class="file" for="au-file"><b>${A.files.length?`${A.files.length}개 담음 · 더 담기`:'① 시험지 사진 찍기 / 스캔 고르기'}</b><span class="sub">사진은 다 찍을 때까지 계속 담아 주세요. 학생 순서대로, 한 PDF에 여러 명이어도 돼요.</span><input id="au-file" type="file" accept="application/pdf,image/*" multiple ${off}></label>
+    ${A.files.length?`<p class="${pics%per?'err':'sub'}">${pics?`사진 ${pics}장 · 한 명당 ${per}장이라 ${Math.ceil(pics/per)}명분${pics%per?' (장수가 딱 나누어지지 않아요. 확인해 주세요)':''}`:`PDF ${A.files.length}개 · 한 명당 ${per}쪽씩 나눠요`}</p><div class="chips"><button class="chip" data-au="undo" ${off}>마지막 것 빼기</button><button class="chip" data-au="clear" ${off}>모두 비우기</button></div>`:''}
+    <button class="btn" data-au="run" ${A.files.length&&!A.busy?'':'disabled style="opacity:.45"'}>${A.busy?'분석하는 중… 창을 닫지 마세요':'② 분석 시작'}</button>`:'<p class="sub">시험과 날짜를 고르면 시험지를 담을 수 있어요.</p>'}
     ${A.log.map(l=>`<div class="item" style="gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="t">${SE(l.who)}</p><p class="${l.st==='w'?'err':'sub'}">${SE(l.msg)}</p></div><span class="chip ${l.st}">${l.st==='r'?'저장됨':l.st==='w'?'실패':'분석 중'}</span></div>`).join('')}</div>`; }
 const auB64=b=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('파일을 읽지 못했어요')); r.readAsDataURL(b); });
 const auImg=async f=>({type:'image/jpeg',data:await auB64(await shrink(f))});
-async function auReadKey(files){ let text=''; const F=[], isHtml=f=>/\.html?$/i.test(f.name);
-  for(const f of files){
-    if(isHtml(f)){ const d=new DOMParser().parseFromString(await f.text(),'text/html'); d.querySelectorAll('script,style,svg').forEach(x=>x.remove()); text+=d.body.textContent.replace(/\s*\n\s*/g,'\n').trim()+'\n'; }
-    else if(f.type==='application/pdf') F.push({type:f.type,data:await auB64(f)});
-    else F.push(await auImg(f)); }
-  return {text,files:F,label:files.map(f=>f.name).join(', ')}; }
-async function auKey(files){ try{ S.au.key=await auReadKey(files); }catch(e){ toast(e.message||'정답지를 읽지 못했어요'); } render(true); }
 /* 한 학생분 채점 요청과 비공개 저장 (시험지 분석과 재시험 입력이 같이 쓴다) */
-async function auAnalyze(test,roster,files,key){
-  const r=await fetch(SB_URL+'/functions/v1/ai-solution',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify({test,roster,files,keyText:key.text,keyFiles:key.files})});
+async function auCall(body){
+  const r=await fetch(SB_URL+'/functions/v1/ai-solution',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(body)});
   let j={}; try{ j=await r.json(); }catch(_){}
   if(!r.ok||!j.ok) throw new Error(j.message||'분석하지 못했어요 ('+r.status+')');
+  return j; }
+/* 시험마다 한 번만 AI 가 문제를 풀고, 같은 시험의 다른 학생은 그 정답으로 채점한다 */
+async function auSolve(test,files){
+  if(!S.aiKeys[test]) S.aiKeys[test]=await auCall({mode:'solve',test,files});
+  return S.aiKeys[test]; }
+async function auAnalyze(test,roster,files){
+  const key=await auSolve(test,files), j=await auCall({test,roster,files,keyText:key.keyText});
+  j.teacher.memo+=' · AI가 푼 정답: '+key.brief;
   return j; }
 async function auSave(rec){
   if(S.solT.some(x=>x.published&&SOL_KEY(x)===SOL_KEY(rec))) throw new Error('이미 공개한 분석이 있어서 덮어쓰지 않았어요. 지운 뒤 다시 올려 주세요.');
@@ -1479,13 +1482,13 @@ async function auGroups(files,per){ const out=[], imgs=[];
     else imgs.push(f); }
   for(let i=0;i<imgs.length;i+=per){ const g=imgs.slice(i,i+per), F=[]; for(const f of g) F.push(await auImg(f)); out.push({label:g.map(f=>f.name).join(', '),files:F}); }
   return out; }
-async function auRun(files){ const A=S.au; if(A.busy||!A.key) return;
+async function auRun(){ const A=S.au, files=A.files.slice(); if(A.busy||!files.length||!A.test||!A.date) return;
   const cls=AU_CLS(A.test), name=AU_NAME(A.test), date=A.date, per=Math.max(1,Math.min(8,A.per|0||2));
   const roster=S.stuList.filter(s=>s.class_id===cls).map(s=>({id:s.student_id,name:s.name}));
   A.busy=true; A.log=[]; render(true);
   try{ const G=await auGroups(files,per); await loadSolT();
-    for(const g of G){ const l={who:g.label,msg:'AI가 읽는 중이에요 (1~2분)',st:''}; A.log.push(l); render(true);
-      try{ const j=await auAnalyze(A.test,roster,g.files,A.key);
+    for(const g of G){ const l={who:g.label,msg:'AI가 풀고 채점하는 중이에요 (2~4분)',st:''}; A.log.push(l); render(true);
+      try{ const j=await auAnalyze(A.test,roster,g.files);
         if(!j.student_id) throw new Error(`이름을 명단에서 찾지 못했어요 (읽은 이름: ${j.name_read||'없음'}). 반을 확인해 주세요.`);
         const rec={student_id:j.student_id,test_date:date,test_name:name,subject:'대수',student:j.student,teacher:j.teacher};
         l.who=(S.stuMap[j.student_id]||{}).name||j.student_id;
@@ -1494,12 +1497,18 @@ async function auRun(files){ const A=S.au; if(A.busy||!A.key) return;
         l.st='r'; l.msg=`${j.student.score} / ${j.student.max_score}점 · ${miss.length?'틀린 문항 '+miss.join(', '):'모두 정답'} · 아래에서 확인 후 공개해 주세요`;
       }catch(e){ l.st='w'; l.msg=e.message||'분석하지 못했어요'; }
       await loadSolT(); render(true); }
+    if(A.log.every(l=>l.st==='r')) A.files=[];
   }catch(e){ toast(e.message||'파일을 읽지 못했어요'); }
   finally{ A.busy=false; render(true); } }
 document.addEventListener('change',e=>{ const id=e.target.id, v=e.target.value;
-  if(id==='au-test'){ Object.assign(S.au,{test:v,key:null,log:[]}); render(true); }
+  if(id==='au-test'){ Object.assign(S.au,{test:v,files:[],log:[]}); render(true); }
   else if(id==='au-date'||id==='au-per'){ S.au[id.slice(3)]=id==='au-per'?+v:v; render(true); }
-  else if((id==='au-key'||id==='au-file')&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; (id==='au-key'?auKey:auRun)(f); } });
+  else if(id==='au-file'&&e.target.files.length){ S.au.files.push(...e.target.files); e.target.value=''; S.au.log=[]; render(true); } });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-au]'); if(!b||S.role!=='teacher'||S.au.busy) return;
+  const a=b.dataset.au;
+  if(a==='run') return auRun();
+  if(a==='undo') S.au.files.pop(); else S.au.files=[];
+  render(true); });
 
 /* ----- 선생님: 시험지 분석 (시험 탭) ----- */
 /* 좁은 화면에서 탭 글자가 겹치지 않게 옆으로 넘긴다 */
@@ -2012,13 +2021,12 @@ function rtStudentCard(){
 /* ----- 선생님: 재시험 결과 넣기 ----- */
 const RT_BOX='font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)';
 const rtPubBtn=x=>x&&x.rep&&!x.rep.published?`<button class="chip b" data-rt="pub" data-k="${SE(SOL_KEY(x.rep))}">학생에게 공개</button>`:'';
-function rtForm(r){ const R=S.rt, paper=rtPaper(r.test), key=R.keys[paper], off=R.busy?'disabled':'';
+function rtForm(r){ const R=S.rt, off=R.busy?'disabled':'';
   return `<label class="fld" for="rt-date">재시험 본 날<input id="rt-date" type="date" value="${SE(R.date)}" ${off} style="${RT_BOX}"></label>
     <p class="t">시험지로 자동 채점</p>
-    <label class="file" for="rt-key"><b>${key?'정답지: '+SE(key.label):'① 정답·해설 파일 고르기'}</b><span class="sub">${SE(paper)} 정답·해설</span><input id="rt-key" type="file" accept=".html,.htm,application/pdf,image/*" multiple ${off}></label>
-    <label class="file" for="rt-file"><b>${R.files.length?`시험지 ${R.files.length}개 담음 · 더 담기`:'② 시험지 사진 찍기 / 스캔 고르기'}</b><span class="sub">휴대폰에서는 한 쪽씩 찍어 담아도 돼요.</span><input id="rt-file" type="file" accept="application/pdf,image/*" multiple ${off}></label>
+    <label class="file" for="rt-file"><b>${R.files.length?`시험지 ${R.files.length}개 담음 · 더 담기`:'① 시험지 사진 찍기 / 스캔 고르기'}</b><span class="sub">한 쪽씩 다 찍어 담은 뒤 분석 시작을 눌러 주세요.</span><input id="rt-file" type="file" accept="application/pdf,image/*" multiple ${off}></label>
     ${R.files.length?`<div class="chips"><button class="chip" data-rt="clear" ${off}>담은 시험지 비우기</button></div>`:''}
-    <button class="btn" data-rt="run" data-id="${SE(r.id)}" ${key&&R.files.length&&!R.busy?'':'disabled style="opacity:.45"'}>${R.busy?'채점 중이에요 (1~2분)':'자동 채점하기'}</button>
+    <button class="btn" data-rt="run" data-id="${SE(r.id)}" ${R.files.length&&!R.busy?'':'disabled style="opacity:.45"'}>${R.busy?'풀고 채점하는 중이에요 (2~4분)':'② 분석 시작'}</button>
     <p class="t">점수만 넣기</p>
     <label class="fld" for="rt-score">점수 (${SE(r.max)}점 만점)<input id="rt-score" type="number" inputmode="numeric" min="0" max="${SE(r.max)}" value="${SE(R.score)}" ${off} style="${RT_BOX}"></label>
     <button class="btn" data-rt="score" data-id="${SE(r.id)}" ${off}>점수 저장하고 공개</button>
@@ -2042,11 +2050,11 @@ function rtCheck(r){ const st=rtStu(r);
   if(!st) return rtSay('학생 명단에서 찾지 못했어요',true);
   if(!S.rt.date||S.rt.date<r.date) return rtSay('재시험 본 날은 원래 시험 날 이후여야 해요',true);
   return st; }
-async function rtRun(r){ const R=S.rt, paper=rtPaper(r.test), st=rtCheck(r); if(!st||R.busy||!R.keys[paper]||!R.files.length) return;
+async function rtRun(r){ const R=S.rt, paper=rtPaper(r.test), st=rtCheck(r); if(!st||R.busy||!R.files.length) return;
   R.busy=true; rtSay('창을 닫지 말고 기다려 주세요');
   try{ const F=(await auGroups(R.files,8)).flatMap(g=>g.files);
     if(F.length>8) throw new Error('한 번에 8개까지만 담아 주세요');
-    const j=await auAnalyze(paper,[{id:st.student_id,name:st.name}],F,R.keys[paper]);
+    const j=await auAnalyze(paper,[{id:st.student_id,name:st.name}],F);
     await loadSolT();
     await auSave({student_id:st.student_id,test_date:R.date,test_name:rtSolName(r.test),subject:'대수',student:j.student,teacher:j.teacher});
     const other=j.name_read&&j.name_read!==st.name?` · 시험지 이름이 「${j.name_read}」로 읽혔으니 확인해 주세요`:'';
@@ -2063,7 +2071,7 @@ async function rtScore(r){ const R=S.rt, st=rtCheck(r); if(!st) return;
   else await rest('solution_reports',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({...rec,subject:'대수',score:v,max_score:r.max,items:[],good:[],fix:[],next_steps:[],published:true})});
   toast(`${st.name} 재시험 ${v}점을 저장했어요`); rtReset(''); await loadSolT(); render(true); }
 document.addEventListener('click',async e=>{
-  if(e.target.closest('[data-rm="logout"]')){ rtReset(''); S.rt.keys={}; return; }
+  if(e.target.closest('[data-rm="logout"]')){ rtReset(''); S.aiKeys={}; S.au.files=[]; return; }
   const b=e.target.closest('[data-rt]'); if(!b||S.role!=='teacher') return;
   const a=b.dataset.rt, id=b.dataset.id;
   try{
@@ -2078,12 +2086,8 @@ document.addEventListener('click',async e=>{
     if(a==='score') return await rtScore(r);
   }catch(err){ toast(SOL_MSG(err)); } });
 document.addEventListener('input',e=>{ if(e.target.id==='rt-score') S.rt.score=e.target.value; else if(e.target.id==='rt-date') S.rt.date=e.target.value; });
-document.addEventListener('change',async e=>{ const id=e.target.id; if((id!=='rt-key'&&id!=='rt-file')||!e.target.files.length) return;
-  const f=[...e.target.files]; e.target.value='';
-  if(id==='rt-file'){ S.rt.files.push(...f); return render(true); }
-  const r=rtAll().find(r=>r.id===S.rt.open); if(!r) return;
-  try{ S.rt.keys[rtPaper(r.test)]=await auReadKey(f); }catch(err){ toast(err.message||'정답지를 읽지 못했어요'); }
-  render(true); });
+document.addEventListener('change',e=>{ if(e.target.id!=='rt-file'||!e.target.files.length) return;
+  S.rt.files.push(...e.target.files); e.target.value=''; render(true); });
 { const h0=V.home; V.home=function(){ return rtStudentCard()+h0.call(V); };
   const g0=V.grade; V.grade=function(){ return rtStudentCard()+g0.call(V); };
   const e0=V['t-exam']; V['t-exam']=function(){ return rtTeacherCard()+e0.call(V); }; }
