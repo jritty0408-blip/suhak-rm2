@@ -1258,6 +1258,8 @@ const LEC=[
   {c:'GC3',d:'2026-12-23',t:'블루3 지수 (2)',yt:'D1h8z0XyAes'},
   {c:'GC3',d:'2026-12-23',t:'블루3 지수 (3)',yt:'PsnNwMkS3xw'},
 ];
+/* 같은 날 영상 가운데 맨 뒤에 보여 줄 것 (유튜브 영상 ID) */
+const LEC_LAST=new Set(['31_pI43mvvU']);
 /* 유튜브 재생목록에서 하루 2번 만드는 videos.json(.github/workflows/sync-videos.yml)을 합친다. */
 fetch('https://raw.githubusercontent.com/jritty0408-blip/suhak-rm2/main/videos.json',{cache:'no-cache'})
   .then(r=>r.ok?r.json():[]).then(list=>{
@@ -1267,7 +1269,7 @@ fetch('https://raw.githubusercontent.com/jritty0408-blip/suhak-rm2/main/videos.j
       LEC.push({c:v.c,d:v.d,t:String(v.t).replace(/[<>&"'`]/g,''),yt:v.yt}); have.add(v.yt); added++;
     }
     if(!added) return;
-    LEC.sort((a,b)=>a.d.localeCompare(b.d)||a.t.localeCompare(b.t,'ko',{numeric:true}));
+    LEC.sort((a,b)=>a.d.localeCompare(b.d)||LEC_LAST.has(a.yt)-LEC_LAST.has(b.yt)||a.t.localeCompare(b.t,'ko',{numeric:true}));
     if(S.tab==='video'&&!document.querySelector('#view iframe')) render(true);
   }).catch(()=>{});
 const myLec=()=>S.role==='teacher'?LEC:LEC.filter(v=>S.me&&v.c===S.me.wcls);
