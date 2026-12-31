@@ -74,6 +74,12 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;width:100%}
 .sec[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
 .sec>summary+h3{border-top:0;padding-top:0;margin-top:8px}
 .sec>.item:last-child{border-bottom:0;padding-bottom:0}
+.retest{margin-top:8px}.retest h3,.sec>summary+h3{margin-top:8px}.retest>h3{border-top:0;padding-top:0}
+.retest .item>.row{align-items:center}.retest .tag{margin:0}
+.rt{display:grid;grid-template-columns:52px 1fr 48px;gap:10px;align-items:center;margin-top:10px;font-size:14px}
+.rt span{font-weight:700;line-height:1.3}.rt small{display:block;font-weight:400;font-size:11px;color:var(--sub);white-space:nowrap}
+.rt .bar{margin:0}.rt>b{text-align:right;font-variant-numeric:tabular-nums}
+.rt .bar.first i{background:#d08a1e!important}
 .allbar{text-align:right;margin-top:12px}
 .allbar button{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);cursor:pointer}
 .allbar+.sec{margin-top:8px}
@@ -210,6 +216,12 @@ function report(st,d){
   const tRow=t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), g=a?p-a.v:null, w=nums(t.wrong_items);
     return `<div class="item"><div class="row"><b>${esc(t.test_name)}</b><span class="val">${p}점</span></div>
       <p class="sub">${g!=null?`<span class="tag ${g>=0?'up':'dn'}">${g===0?'반 평균과 같음':`반 평균 ${g>0?'+':''}${g}점`}</span>`:''}${esc(day(t.test_date))}${a?` · 반 평균 ${a.v}점 (${a.n}명)`:''}</p>${bar(p,'')}${a?bar(a.v,' avg'):''}${w.length?`<p class="sub">틀린 문항 ${esc(w.join(', '))}번</p>`:''}</div>`; };
+  /* 재시험은 이름에서 "재시험", "복습 시험"을 뺀 것이 같은 처음 시험과 짝짓는다. T는 최신순 */
+  const baseName=n=>String(n).replace(/\s*(복습 시험|재시험)/,'');
+  const RT=T.filter(t=>/재시험/.test(t.test_name)).map(r=>({r,o:T.find(o=>!/재시험/.test(o.test_name)&&baseName(o.test_name)===baseName(r.test_name)&&o.test_date<=r.test_date)})).filter(x=>x.o);
+  const rtLine=(label,t,cls)=>{ const p=Math.round(pctOf(t)); return `<div class="rt"><span>${label}<small>${esc(day(t.test_date))}</small></span>${bar(p,cls)}<b>${p}점</b></div>`; };
+  const rtRow=({o,r})=>{ const g=Math.round(pctOf(r))-Math.round(pctOf(o));
+    return `<div class="item"><div class="row"><b>${esc(o.test_name)}</b><span class="tag ${g>=0?'up':'dn'}">${g===0?'점수 같음':(g>0?'+':'')+g+'점'}</span></div>${rtLine('처음',o,' first')}${rtLine('재시험',r,'')}</div>`; };
   const chart=L=>`<div class="chart">${L.map(t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), x=new Date(t.test_date+'T00:00:00');
       return `<div class="col"><div class="bars" title="${esc(t.test_name)}"><i style="height:${Math.max(2,Math.min(100,p))}%"></i>${a?`<i class="a" style="height:${Math.max(2,Math.min(100,a.v))}%"></i>`:''}</div>${x.getMonth()+1}/${x.getDate()}<br><b>${p}점</b></div>`; }).join('')}</div>
     <table><thead><tr><th>날짜</th><th>시험</th><th>점수</th><th>반 평균</th><th>차이</th></tr></thead><tbody>${L.map(t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), g=a?p-a.v:null;
@@ -251,7 +263,8 @@ function report(st,d){
       ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}
       <p class="note">숙제가 미흡한 학생은 보충 계획을 잡겠습니다.</p>`,true)}
     ${C.length?fold('방학 클리닉',C.length+'회',`<p class="sub">수업 시간 밖에 숙제와 배운 내용을 한 번 더 챙기는 시간입니다.</p>${list(C,cRow,3)}`):''}
-    ${fold('시험 성적',T.length?'최근 '+Math.round(pctOf(T[0]))+'점':'기록 전',`<p class="sub">점수는 100점 만점 기준입니다.</p>${T.length?'<p class="sub legend"><i class="key"></i><span>학생 점수</span><i class="key a"></i><span>반 평균</span></p>':''}
+    ${fold('시험 성적',T.length?'최근 '+Math.round(pctOf(T[0]))+'점':'기록 전',`<p class="sub">점수는 100점 만점 기준입니다.</p>${RT.length?`<div class="retest"><h3>재시험 비교</h3>${RT.map(rtRow).join('')}</div><h3>시험별 점수</h3>`:''}
+      ${T.length?'<p class="sub legend"><i class="key"></i><span>학생 점수</span><i class="key a"></i><span>반 평균</span></p>':''}
       ${T.length?T.slice(0,2).map(tRow).join(''):'<div class="empty">아직 기록된 시험이 없습니다.</div>'}
       ${T.length>2?`<h3>지난 시험 비교</h3>${chart(T.slice(2).reverse())}`:''}`,true)}
     ${fold('틀린 문제',wrongN?wrongN+'문제':'없음',`
