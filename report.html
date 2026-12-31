@@ -147,14 +147,16 @@ const CLN=(k,u)=>{ u=String(u||'').trim(); const q=u?`'${u}' `:'', d=u?`'${u}' �
 
 /* ----- 리포트 화면 ----- */
 function report(st,d){
-  const plan={}; d.plan.forEach(p=>plan[p.hw_date]=p);
-  const acc={}; d.grades.forEach(g=>{ const v=Object.values(g.marks||{}).flatMap(x=>Object.values(x)), n=k=>v.filter(s=>s===k).length, done=n('o')+n('t')+n('x'); if(done) acc[g.hw_date]=Math.round(n('o')/done*100); });
+    const acc={}; d.grades.forEach(g=>{ const v=Object.values(g.marks||{}).flatMap(x=>Object.values(x)), n=k=>v.filter(s=>s===k).length, done=n('o')+n('t')+n('x'); if(done) acc[g.hw_date]=Math.round(n('o')/done*100); });
   const H=d.rates.filter(r=>r.rate!=null||r.absent).slice().reverse();
   const hAvg=mean(H.filter(r=>!r.absent&&r.rate!=null).map(r=>+r.rate)), hN=H.filter(r=>!r.absent&&r.rate!=null).length;
   const T=d.tests.filter(t=>pctOf(t)!=null).slice().reverse();
   const tAvg=mean(T.map(pctOf));
 
-  const hRow=r=>{ const p=plan[r.hw_date]||{};
+  /* 완료율·채점은 숙제를 낸 날로, 숙제 계획은 검사하는 날로 저장된다. 낸 날 다음의 첫 검사일 계획을 붙인다 */
+  const PL=d.plan.slice().sort((a,b)=>a.hw_date<b.hw_date?-1:a.hw_date>b.hw_date?1:0);
+  const planOf=dt=>PL.find(p=>p.hw_date>dt)||{};
+  const hRow=r=>{ const p=planOf(r.hw_date);
     return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(day(r.hw_date))}${p.round?' · '+esc(p.round)+'회 숙제':''}</b><p class="sub">${esc(p.content||'')}</p>${r.absent?'':bar(+r.rate,tone(+r.rate))}</div>
     <div class="val">${r.absent?'결석':Math.round(+r.rate)+'%'}${acc[r.hw_date]!=null?`<p class="sub">정답률 ${acc[r.hw_date]}%</p>`:''}</div></div>`; };
   const next=d.plan.filter(p=>p.content&&p.hw_date>=today()).slice(0,1);
