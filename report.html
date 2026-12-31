@@ -65,7 +65,20 @@ button.ghost{background:var(--soft);color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;width:100%}
+.sec>summary{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer;list-style:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary h2{margin:0;flex:1}
+.sec>summary .hint{font-size:14px;color:var(--sub);white-space:nowrap}
+.sec>summary::after{content:"";width:8px;height:8px;margin:0 2px 4px 0;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sec[open]>summary{margin-bottom:8px}
+.sec[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.sec>summary+h3{border-top:0;padding-top:0;margin-top:8px}
+.sec>.item:last-child{border-bottom:0;padding-bottom:0}
+.allbar{text-align:right;margin-top:12px}
+.allbar button{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);cursor:pointer}
+.allbar+.sec{margin-top:8px}
 @media print{
+.allbar,.sec>summary::after{display:none}
   .pane[hidden]{display:block!important}.rb{display:none}
   body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .tools,.pick{display:none}
@@ -223,28 +236,32 @@ function report(st,d){
 
   const list=(L,row,first)=>L.slice(0,first).map(row).join('')+(L.length>first?`<details><summary>이전 기록 ${L.length-first}개 더 보기</summary>${L.slice(first).map(row).join('')}</details>`:'');
 
+  const fold=(title,hint,body,open)=>`<details class="card sec"${open?' open':''}><summary><h2>${title}</h2><span class="hint">${esc(hint)}</span></summary>${body}</details>`;
+  const last=H.find(r=>!r.absent&&r.rate!=null), wrongN=HW.reduce((a,v)=>a+v.count,0)+W.length;
+
   return `<header><div class="in"><p>수학RM 학습 리포트 · 구주이배 잠실본원 김철영T</p><h1>${esc(st.name)}</h1>
     <p>${[st.school,st.class_id&&'예비고2 '+st.class_id+'반',day(today())+' 기준'].filter(Boolean).map(esc).join(' · ')}</p>
     <div class="stats"><div><b>${hAvg==null?'-':hAvg+'%'}</b><span>숙제 완성률</span><small>${hN}회 평균</small></div><div><b>${tAvg==null?'-':tAvg+'점'}</b><span>학원 시험</span><small>${T.length}회 평균</small></div><div><b>${d.qs.length}건</b><span>숙제 질문</span><small>지금까지</small></div></div></div></header>
   <div class="wrap">
-    <section class="card"><h2>숙제</h2><p class="sub">완성률은 전체 문항 중 푼 문항, 정답률은 푼 문항 중 처음에 맞힌 문항의 비율입니다.</p>
+    <p class="allbar"><button type="button" data-a="fold">모두 펼치기</button></p>
+    ${fold('숙제',last?'최근 완성률 '+Math.round(+last.rate)+'%':'기록 전',`<p class="sub">완성률은 전체 문항 중 푼 문항, 정답률은 푼 문항 중 처음에 맞힌 문항의 비율입니다.</p>
       ${added.length?`<div class="more"><b>추가로 해 온 숙제</b>${added.map(r=>`<p>${esc(rname(r.hw_date))} 숙제(${esc(day(r.hw_date))}) 완성률 ${Math.round(+r.first)}% → <b>${Math.round(+r.rate)}%</b></p>`).join('')}</div>`:''}
       ${H.length?H.slice(0,2).map(hRow).join(''):'<div class="empty">아직 기록된 숙제가 없습니다.</div>'}
       ${H.length>2?`<h3>지난 숙제</h3><p class="sub">회차를 누르면 자세한 내용이 보입니다.</p>${pickList('h',H.slice(2),r=>`<b>${esc(rname(r.hw_date))}</b>${r.absent?'결석':'완성률 '+Math.round(+r.rate)+'%'}`,hRow)}`:''}
       ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}
-      <p class="note">숙제가 미흡한 학생은 보충 계획을 잡겠습니다.</p></section>
-    ${C.length?`<section class="card"><h2>방학 클리닉</h2><p class="sub">수업 시간 밖에 숙제와 배운 내용을 한 번 더 챙기는 시간입니다.</p>${list(C,cRow,3)}</section>`:''}
-    <section class="card"><h2>시험 성적</h2><p class="sub">점수는 100점 만점 기준입니다.</p>${T.length?'<p class="sub legend"><i class="key"></i><span>학생 점수</span><i class="key a"></i><span>반 평균</span></p>':''}
+      <p class="note">숙제가 미흡한 학생은 보충 계획을 잡겠습니다.</p>`,true)}
+    ${C.length?fold('방학 클리닉',C.length+'회',`<p class="sub">수업 시간 밖에 숙제와 배운 내용을 한 번 더 챙기는 시간입니다.</p>${list(C,cRow,3)}`):''}
+    ${fold('시험 성적',T.length?'최근 '+Math.round(pctOf(T[0]))+'점':'기록 전',`<p class="sub">점수는 100점 만점 기준입니다.</p>${T.length?'<p class="sub legend"><i class="key"></i><span>학생 점수</span><i class="key a"></i><span>반 평균</span></p>':''}
       ${T.length?T.slice(0,2).map(tRow).join(''):'<div class="empty">아직 기록된 시험이 없습니다.</div>'}
-      ${T.length>2?`<h3>지난 시험 비교</h3>${chart(T.slice(2).reverse())}`:''}</section>
-    <section class="card"><h2>틀린 문제</h2>
+      ${T.length>2?`<h3>지난 시험 비교</h3>${chart(T.slice(2).reverse())}`:''}`,true)}
+    ${fold('틀린 문제',wrongN?wrongN+'문제':'없음',`
       <h3>숙제</h3>
       ${HW.length?HW.slice(0,2).map(hwRow).join('')+(HW.length>2?pickList('w',HW.slice(2),v=>`<b>${esc(v.name)}</b>${v.count}개`,hwRow):''):'<div class="empty">채점 기록에 틀린 문제가 없습니다.</div>'}
       <h3>시험</h3>
       ${W.length?`<p class="sub">지금까지 ${W.length}문제${hard?`, 이 중 난이도 상 ${hard}문제`:''}</p>${list(W,wRow,8)}`:'<div class="empty">틀린 문제가 아직 없습니다.</div>'}
-      <p class="note">홈페이지에서 확인해서 다시 공부할 수 있습니다. <a href="./">suhakrm.com</a></p></section>
-    <section class="card"><h2>숙제 질문</h2>
-      ${d.qs.length?list(d.qs,qRow,5):'<div class="empty">아직 적어 낸 질문이 없습니다.</div>'}</section>
+      <p class="note">홈페이지에서 확인해서 다시 공부할 수 있습니다. <a href="./">suhakrm.com</a></p>`)}
+    ${fold('숙제 질문',d.qs.length+'건',`
+      ${d.qs.length?list(d.qs,qRow,5):'<div class="empty">아직 적어 낸 질문이 없습니다.</div>'}`)}
     <p class="sub" style="text-align:center;margin-top:18px">궁금한 점은 김철영 선생님께 문의해 주시기 바랍니다.</p>
     <div class="tools"><button type="button" data-a="print">인쇄 · PDF 저장</button>${ROLE==='parent'?'':`<button type="button" class="ghost" data-a="${ROLE==='teacher'?'home':'logout'}">${ROLE==='teacher'?'사이트로 돌아가기':'로그아웃'}</button>`}</div>
   </div>`;
@@ -345,6 +362,7 @@ document.addEventListener('change',async e=>{ if(e.target.id!=='pick') return; P
   try{ await show(st); }catch(err){ if(err.message==='login') showLogin(); else app.innerHTML=picker()+'<p class="wrap err">불러오지 못했습니다. 다시 골라 주세요.</p>'; } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
   if(a==='print'){ document.querySelectorAll('details').forEach(d=>d.open=true); window.print(); }
+  if(a==='fold'){ const L=[...document.querySelectorAll('details.sec')], open=L.some(x=>!x.open); L.forEach(x=>x.open=open); b.textContent=open?'모두 접기':'모두 펼치기'; }
   if(a==='pane'){ const t=document.getElementById(b.dataset.p), open=t.hidden;
     document.querySelectorAll(`.pane[data-g="${t.dataset.g}"]`).forEach(x=>{ x.hidden=true; document.querySelector(`[data-p="${x.id}"]`).setAttribute('aria-expanded','false'); });
     t.hidden=!open; b.setAttribute('aria-expanded',String(open)); }
@@ -353,6 +371,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(
   if(['make','copy','renew','cut','all'].includes(a)) linkAction(a);
   if(a==='logout'){ const t=SESS&&SESS.access_token; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{}); setSess(null); showLogin(); } });
 window.addEventListener('hashchange',()=>location.reload());
+window.addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));
 if(linkKey()) showParent(linkKey());
 else if(location.hash.startsWith('#k=')) app.innerHTML='<div class="wrap" style="padding-top:30px"><div class="card"><p>링크가 잘린 것 같습니다. 받은 링크 전체를 눌러 주세요.</p></div></div>';
 else { loadSess(); if(SESS) start(); else showLogin(); }
