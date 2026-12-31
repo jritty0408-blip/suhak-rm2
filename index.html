@@ -397,6 +397,8 @@ const MKCARD=()=>{ if(S.me.mk===null) return '<p class="sub">보충 일정을 �
   return `<details class="monsch" id="mk"${S.mkOpen?' open':''}><summary><b>내 ${[...new Set(A.map(MKN))].sort().join('·')} 일정 ${A.length}번</b><span class="sub num">다음 ${MKD(f.on_date)} ${f.start_t.slice(0,5)}</span></summary><div class="wk">${A.map(x=>MKROW(x,t)).join('')}</div></details>`; };
 document.addEventListener('toggle',e=>{ if(e.target.id==='mk') S.mkOpen=e.target.open; },true);
 { const s=document.createElement('style'); s.textContent='.wkrow.mk,.cal-c.mk:not(.past){border-color:var(--ask);background:var(--ask-soft)}.wkrow.mk.past{background:none;border-color:var(--line)}.cal-c .mkx{font-style:normal;font-weight:700;color:var(--ask);font-size:11px}.cal-c.cal-c em.mka{font-weight:400;color:var(--mute)!important}.cal-c.on.mk:not(.past){background:var(--accent-soft)}'; document.head.appendChild(s); }
+const CBOOK=(c,d)=>{ const h=((WIN.hw||{})[c]||[]).find(h=>h.d===d&&h.due); return h?h.book:''; }, CBK=(c,d,tag)=>{ const b=CBOOK(c,d); return b?`<${tag||'p'} class="sub cbk">교재: ${esc(b)}</${tag||'p'}>`:''; };
+{ const s=document.createElement('style'); s.textContent='.cbk{display:block;color:var(--ink);font-weight:700;margin-top:2px}'; document.head.appendChild(s); }
 const MONSCH=(c,row)=>{ const L=WIN.sch[c]||[]; if(!L.length) return ''; const t=ymd(new Date()); let m=t.slice(0,7); if(!L.some(x=>x.d.slice(0,7)===m)) m=(L.find(x=>x.d>=t)||L[L.length-1]).d.slice(0,7);
   const M=L.filter(x=>x.d.slice(0,7)===m), n=M.filter(x=>!x.off).length;
   const y=+m.slice(0,4), mo=+m.slice(5), first=new Date(y,mo-1,1), nd=new Date(y,mo,0).getDate(), off=(first.getDay()+6)%7, B={}; M.forEach(x=>B[x.d]=x);
@@ -405,7 +407,7 @@ const MONSCH=(c,row)=>{ const L=WIN.sch[c]||[]; if(!L.length) return ''; const t
     cells.push(`<div class="cal-c${k===t?' today':''}${k<t?' past':''}${x&&!x.off?' on':''}${x&&x.off?' off':''}${Q.length?' mk':''}${wd===6?' sun':wd===5?' sat':''}"${x&&!x.off?` title="${x.n}회 · ${esc(x.t)} · ${x.tm}"`:''}><b>${d}</b>${x?(x.off?`<i>휴강</i>`:`<em><i>${x.k||'정규'} </i>${x.n}회</em><small>${esc(x.subj||CSUBJ[c]||'')}</small><span class="tm">${a}</span>`):''}${MKA(k)?'<em class="mka">결석</em>':''}${Q.map(z=>`<em class="mkx">${MKN(z)}</em><span class="tm">${z.start_t.slice(0,5)}</span>`).join('')}</div>`); }
   return `<details class="monsch"${S.mono?' open':''} data-mono><summary><b>${mo}월 수업 일정 전체 보기</b><span class="sub">${n}회${M.length>n?' · 휴강 '+(M.length-n):''}</span></summary>
     <div class="cal">${['월','화','수','목','금','토','일'].map((w,i)=>`<div class="cal-h${i===6?' sun':i===5?' sat':''}">${w}</div>`).join('')}${cells.join('')}</div>
-    <div class="cal-l">${[...M.filter(x=>!x.off).map(x=>[x.d+x.tm,`<p class="sub${x.d<t?' past':''}"><b>${md(x.d)}(${x.w})</b> ${x.k||'정규'} ${x.n}회 · ${esc(x.subj||CSUBJ[c]||'')} · ${esc(x.t)} <span class="num">${x.tm}</span>${MKA(x.d)?' · 결석':''}</p>`]),...MKL().filter(z=>z.on_date.slice(0,7)===m).map(z=>[z.on_date+MKT(z),`<p class="sub${z.on_date<t?' past':''}"><b>${MKD(z.on_date)}</b> ${esc(z.label)} <span class="num">${MKH(z)}</span></p>`])].sort((p,q)=>p[0].localeCompare(q[0])).map(z=>z[1]).join('')}</div></details>`; };
+    <div class="cal-l">${[...M.filter(x=>!x.off).map(x=>[x.d+x.tm,`<p class="sub${x.d<t?' past':''}"><b>${md(x.d)}(${x.w})</b> ${x.k||'정규'} ${x.n}회 · ${esc(x.subj||CSUBJ[c]||'')} · ${esc(x.t)} <span class="num">${x.tm}</span>${MKA(x.d)?' · 결석':''}${CBK(c,x.d,'span')}</p>`]),...MKL().filter(z=>z.on_date.slice(0,7)===m).map(z=>[z.on_date+MKT(z),`<p class="sub${z.on_date<t?' past':''}"><b>${MKD(z.on_date)}</b> ${esc(z.label)} <span class="num">${MKH(z)}</span></p>`])].sort((p,q)=>p[0].localeCompare(q[0])).map(z=>z[1]).join('')}</div></details>`; };
 /* 겨울방학 특강 일정 (2026-12-26). 인원과 이름은 넣지 않는다 (인원은 시트에만). 시트 '특강 일정' 탭과 같은 내용 */
 /* 숙제 쪽수(알림 줄에 쓴다): 반 → 회차 → 교재와 처음 쪽~끝 쪽. 숙제를 고치면 같이 고친다 */
 /*HWP*/const HWP={"Z":{"2":"유형편 34~52쪽","3":"유형편 43~52쪽","4":"전국연합 8~33쪽","5":"전국연합 37~67쪽","8":"유형편 60~74쪽","9":"유형편 66~74쪽","10":"유형편 78~88쪽, 전국연합 74~105쪽","12":"유형편 96~108쪽","13":"유형편 114~128쪽","14":"전국연합 108~122쪽","15":"전국연합 126~151쪽"},"GA2":{"2":"유형편 34~52쪽","3":"유형편 43~52쪽","4":"전국연합 8~33쪽","5":"전국연합 37~53쪽","6":"전국연합 58~67쪽","7":"유형편 60~74쪽","8":"유형편 66~75쪽","9":"유형편 78~88쪽","10":"전국연합 70~77쪽","11":"전국연합 80~91쪽","12":"전국연합 94~105쪽","13":"유형편 96~109쪽","14":"유형편 114~127쪽, 평가원 프린트","15":"유형편 121~128쪽, 평가원 프린트","16":"전국연합 108~123쪽","17":"전국연합 126~139쪽","18":"전국연합 142~151쪽, 보충 프린트"},"GC3":{"2":"블루3 37~48쪽","3":"유형편 12~27쪽, 블루3 53~63쪽","4":"블루3 72~92쪽","5":"블루3 96~121쪽","6":"블루3 124쪽부터","7":"유형편 34~52쪽","8":"전국연합 36~66쪽","9":"블루3 170~193쪽","10":"블루3 196~225쪽","11":"유형편 60~75쪽","12":"블루3 232~246쪽, 유형편 78~87쪽","13":"전국연합 70~101쪽","14":"블루3 252~290쪽","15":"블루3 268쪽부터, 유형편 99~107쪽","16":"블루3 299~318쪽","17":"블루3 329~342쪽","18":"유형편 114~127쪽"}};/*/HWP*/
@@ -496,7 +498,7 @@ function winEx(k){ const mine=WIN.ex.filter(e=>e[3]===k);
 /* 다음 수업: 오늘 수업이 끝났으면 그다음 수업 */
 const NEXTCLS=c=>{ const now=new Date(), t=ymd(now), hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   const x=(WIN.sch[c]||[]).find(x=>!x.off&&(x.d>t||(x.d===t&&hm<(x.tm||'').split('~')[1]))); if(!x) return '';
-  return `<div class="nxt"><span class="chip">${x.d===t?'오늘 수업':'다음 수업'}</span><div><p class="t">${md(x.d)}(${x.w}) <span class="num">${esc((x.tm||'').split('~')[0])}</span></p><p class="sub">${x.n}회 · ${esc(x.t)}</p></div></div>`; };
+  return `<div class="nxt"><span class="chip">${x.d===t?'오늘 수업':'다음 수업'}</span><div><p class="t">${md(x.d)}(${x.w}) <span class="num">${esc((x.tm||'').split('~')[0])}</span></p><p class="sub">${x.n}회 · ${esc(x.t)}</p>${CBK(c,x.d)}</div></div>`; };
 const winFirstTest=c=>(WIN.sch[c]||[]).find(x=>x.n===2&&x.d>=ymd(new Date()));
 const OLDNOTE=()=>S.me.wcls?'<p class="note">2학기 기말·내신실전 때 만든 자료예요. 겨울방학 동안은 복습용으로 남겨 두었어요. 겨울방학 수업은 홈·숙제·성적에서 확인하세요.</p>':'';
 let YDST='';
@@ -626,7 +628,7 @@ homeW(){
   const left=S.wrong.filter(w=>!w.sol).length+(S.me.data?(FOCUS.stu[S.me.data]||[]).length+(NS.stu[S.me.data]||[]).length:0);
   const row=x=>{ const today=x.d===wk.t, past=x.d<wk.t;
     return `<div class="wkrow${today?' today':''}${past?' past':''}${x.off?' off':''}"><div class="wkd"><b>${md(x.d)}</b><span>${x.w}</span></div>
-      <div style="flex:1;min-width:0">${x.off?`<p class="t">휴강</p><p class="sub">${esc(x.off)}</p>`:`<p class="t">${x.n}회 · ${esc(x.t)}</p><p class="sub num">${x.tm}${MKA(x.d)?' · 결석':''}</p>`}</div>${today?'<span class="chip b">오늘</span>':''}</div>`; };
+      <div style="flex:1;min-width:0">${x.off?`<p class="t">휴강</p><p class="sub">${esc(x.off)}</p>`:`<p class="t">${x.n}회 · ${esc(x.t)}</p><p class="sub num">${x.tm}${MKA(x.d)?' · 결석':''}</p>${CBK(c,x.d)}`}</div>${today?'<span class="chip b">오늘</span>':''}</div>`; };
   return `<div><p class="eyebrow">${S.me.cls}</p><h1>${S.me.name} 학생, ${wk.title.startsWith('개강')?'곧 개강이에요':'이번 주 수업과 숙제예요'}</h1></div>
   <div class="card">${NEXTCLS(c)}<div class="row"><h2>${wk.title}</h2><span class="chip">${c}</span></div>
     ${(q=>q?`<div class="wk">${q}</div>`:`<p class="sub">이번 주에는 수업이 없어요.</p>`)(MKWEEK(wk.L,row,wk.t))}
@@ -798,7 +800,7 @@ ydDetail(q){
     <p class="sub">80점 이상 통과 · 60~79점 같은 유형 보충 · 60점 미만 재시험</p></div>`; };
   return `<div><p class="eyebrow">겨울방학 정규반</p><h1>시험 관리</h1></div>
   <div class="chips">${['전체',...C].map(x=>`<button class="chip" data-tec="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}</div>
-  <div class="card"><h2>다가오는 시험</h2><div class="list">${up.slice(0,f==='전체'?6:4).map(u=>`<div class="item"><div style="flex:1;min-width:0"><p class="t">${esc(PN[u.c+'|'+u.d]||u.c+' '+u.n+'회 수업 시작 20분 테스트')}</p><p class="sub">${W(u.d)} · ${u.n}회 수업 · 범위 ${esc(u.r)}</p></div><span class="chip">${u.c}</span></div>`).join('')||'<p class="sub">남은 시험이 없어요.</p>'}</div></div>
+  <div class="card"><h2>다가오는 시험</h2><div class="list">${up.slice(0,f==='전체'?6:4).map(u=>`<div class="item"><div style="flex:1;min-width:0"><p class="t">${esc(PN[u.c+'|'+u.d]||u.c+' '+u.n+'회 수업 시작 20분 테스트')}</p><p class="sub">${W(u.d)} · ${u.n}회 수업 · 범위 ${esc(u.r)}</p>${CBK(u.c,u.d)}</div><span class="chip">${u.c}</span></div>`).join('')||'<p class="sub">남은 시험이 없어요.</p>'}</div></div>
   ${pend.length?`<div class="card"><h2>점수 입력 대기</h2><div class="list">${pend.map(p=>`<div class="item"><div style="flex:1;min-width:0"><p class="t">${esc(p[2])}</p><p class="sub">${W(p[0])} · ${p[1]}반 · ${p[3]}명 줄이 시트에 준비돼 있어요</p></div><span class="chip a">입력 전</span></div>`).join('')}</div>
     <p class="sub">시트 「시험 성적」 탭에 점수와 틀린 문항을 적은 뒤 "사이트 성적 업데이트해줘"라고 하면 여기에 결과가 나와요.</p></div>`:''}
   ${exams.length?exams.map(card).join(''):`<div class="card"><p class="t">아직 입력된 성적이 없어요</p><p class="sub">점수가 들어오면 시험마다 평균, 학생별 점수(통과·보충·재시험), 문항별 오답이 나와요.</p></div>`}`;
