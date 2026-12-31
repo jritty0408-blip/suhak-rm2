@@ -44,7 +44,22 @@ button.ghost{background:var(--soft);color:var(--ink)}
 .tools{display:flex;gap:8px;justify-content:center;margin-top:18px}
 .back{padding:12px 0 0}.back a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}.back+.card{margin-top:0}
 .err{color:var(--red);margin-top:10px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rb{background:var(--soft);color:var(--ink);min-width:88px;min-height:52px;padding:6px 10px;font-size:12px;font-weight:700;line-height:1.35}
+.rb b{display:block;font-size:15px}
+.rb[aria-expanded=true]{background:var(--green);color:#fff}
+.more{background:#e0f2e9;border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px}
+.note{margin-top:14px;font-weight:700;font-size:14px}
+.chart{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding-bottom:4px}
+.col{flex:1;min-width:48px;text-align:center;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bars{height:120px;display:flex;gap:3px;justify-content:center;align-items:flex-end;border-bottom:1px solid var(--line);margin-bottom:4px}
+.bars i{width:14px;background:var(--green);border-radius:4px 4px 0 0}.bars i.a{background:#9aa19d}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--green);margin:0 4px 0 10px}.key.a{background:#9aa19d}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;width:100%}
 @media print{
+  .pane[hidden]{display:block!important}.rb{display:none}
   body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .tools,.pick{display:none}
   .card{border:1px solid var(--line);break-inside:auto}
@@ -115,6 +130,10 @@ async function login(){
   }catch(_){ fail('서버에 연결하지 못했습니다. 인터넷을 확인해 주세요.'); }
 }
 
+/* 반별 숙제 구성(묶음 이름, 문항 번호)은 index.html 의 WIN 을 그대로 읽는다 */
+let HWS=null;
+const hwBook=()=>HWS||(HWS=fetch('index.html',{cache:'no-cache'}).then(r=>r.text()).then(t=>JSON.parse(t.match(/\/\*WIN\*\/const WIN=(.*);\/\*\/WIN\*\//)[1]).hw).catch(()=>({})));
+
 /* ----- 자료 불러오기 ----- */
 async function load(st){
   const id=encodeURIComponent(st.student_id), cls=encodeURIComponent(st.class_id||''), mine='student_id=eq.'+id;
@@ -139,7 +158,10 @@ async function load(st){
     const a=await rest('rpc/class_test_avg',{method:'POST',body:'{}'}).catch(()=>[]);
     a.forEach(x=>{ avg[x.test_date+'|'+x.test_name]={v:Math.round(x.avg_pct),n:x.n}; });
   }
-  return {plan,rates,tests,qs:qs||[],grades:grades||[],items:items||[],clinics:clinics||[],avg};
+  const first=await opt(`homework_rate_first?select=hw_date,first_rate&${mine}`);
+  (first||[]).forEach(f=>{ const r=rates.find(x=>x.hw_date===f.hw_date); if(r) r.first=f.first_rate; });
+  const hw=(await hwBook())[st.class_id]||[];
+  return {plan,rates,tests,qs:qs||[],grades:grades||[],items:items||[],clinics:clinics||[],avg,hw};
 }
 
 /* ----- 방학 클리닉: 선생님이 마친 뒤 적은 것만. 문장은 index.html 의 CLN 과 같게 둔다 ----- */
@@ -158,7 +180,11 @@ function report(st,d){
   const planOf=dt=>PL.find(p=>p.hw_date>dt)||{};
   const hRow=r=>{ const p=planOf(r.hw_date);
     return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(day(r.hw_date))}${p.round?' · '+esc(p.round)+'회 숙제':''}</b><p class="sub">${esc(p.content||'')}</p>${r.absent?'':bar(+r.rate,tone(+r.rate))}</div>
-    <div class="val">${r.absent?'결석':Math.round(+r.rate)+'%'}${acc[r.hw_date]!=null?`<p class="sub">정답률 ${acc[r.hw_date]}%</p>`:''}</div></div>`; };
+    <div class="val">${r.absent?'결석':'완성률 '+Math.round(+r.rate)+'%'}${acc[r.hw_date]!=null?`<p class="sub">정답률 ${acc[r.hw_date]}%</p>`:''}</div></div>`; };
+  const rname=dt=>{ const n=planOf(dt).round; return n?n+'회':day(dt); };
+  /* 버튼을 누르면 그 회차만 펼친다 */
+  const pickList=(id,L,label,row)=>`<div class="chips">${L.map((x,i)=>`<button type="button" class="rb" data-a="pane" data-p="${id}${i}" aria-expanded="false">${label(x)}</button>`).join('')}</div>${L.map((x,i)=>`<div class="pane" data-g="${id}" id="${id}${i}" hidden>${row(x)}</div>`).join('')}`;
+  const added=H.filter(r=>!r.absent&&r.first!=null&&Math.round(+r.rate)>Math.round(+r.first));
   const next=d.plan.filter(p=>p.content&&p.hw_date>=today()).slice(0,1);
 
   const tRow=t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), g=a?p-a.v:null, w=nums(t.wrong_items);
@@ -166,10 +192,23 @@ function report(st,d){
       <p class="sub">${esc(day(t.test_date))}${a?` · 반 평균 ${a.v}점 (${a.n}명)`:''}${w.length?` · 틀린 문항 ${esc(w.join(', '))}`:''}</p>${bar(p,'')}${a?bar(a.v,' avg'):''}</div>
       <div class="val">${p}점</div></div>`; };
 
+  const chart=L=>`<div class="chart">${L.map(t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), x=new Date(t.test_date+'T00:00:00');
+      return `<div class="col"><div class="bars" title="${esc(t.test_name)}"><i style="height:${Math.max(2,Math.min(100,p))}%"></i>${a?`<i class="a" style="height:${Math.max(2,Math.min(100,a.v))}%"></i>`:''}</div>${x.getMonth()+1}/${x.getDate()}<br><b>${p}점</b></div>`; }).join('')}</div>
+    <table><thead><tr><th>날짜</th><th>시험</th><th>점수</th><th>반 평균</th><th>차이</th></tr></thead><tbody>${L.map(t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), g=a?p-a.v:null;
+      return `<tr><td>${esc(day(t.test_date))}</td><td>${esc(t.test_name)}</td><td><b>${p}</b></td><td>${a?a.v:'-'}</td><td>${g==null?'-':(g>0?'+':'')+g}</td></tr>`; }).join('')}</tbody></table>`;
+
   const item={}; d.items.forEach(i=>item[i.test_name+'|'+i.item_no]=i);
   const W=[]; T.forEach(t=>nums(t.wrong_items).forEach(no=>W.push({t,no,...(item[t.test_name+'|'+no]||{})})));
   const hard=W.filter(w=>w.level==='상').length;
   const wRow=w=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(w.kind||w.unit||'유형 미입력')}</b>${w.level?`<span class="tag">난이도 ${esc(w.level)}</span>`:''}<p class="sub">${esc(day(w.t.test_date))} · ${esc(w.t.test_name)} · ${esc(w.no)}번</p></div>${safeUrl(w.link)?`<a href="${esc(w.link)}" target="_blank" rel="noopener">해설</a>`:''}</div>`;
+
+  /* 숙제에서 틀린 문제: x = 고치지 못함, t = 다시 풀어 고침 */
+  const HW=d.grades.slice().sort((a,b)=>b.hw_date.localeCompare(a.hw_date)).map(g=>{ const h=(d.hw||[]).find(x=>x.d===g.hw_date), M=g.marks||{};
+    const by=k=>(h?h.g.map((s,i)=>[s[0],s[2].filter(n=>(M[i]||{})[n]===k)]):Object.values(M).map(o=>['문항',Object.keys(o).filter(n=>o[n]===k).sort()])).filter(x=>x[1].length);
+    const x=by('x'), t=by('t'), count=[...x,...t].reduce((a,v)=>a+v[1].length,0);
+    return {dt:g.hw_date,name:h?h.n+'회':rname(g.hw_date),x,t,count}; }).filter(v=>v.count);
+  const grp=(label,L)=>L.length?`<p class="sub" style="margin-top:6px"><b>${label}</b></p>${L.map(([a,n])=>`<p class="sub">${esc(a)}: ${esc(n.join(', '))}번</p>`).join('')}`:'';
+  const hwRow=v=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(v.name)} 숙제 · ${esc(day(v.dt))}</b>${grp('고치지 못한 문제',v.x)}${grp('다시 풀어 고친 문제',v.t)}</div><div class="val">${v.count}개</div></div>`;
 
   const qRow=q=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc([q.hw_round,q.item_no?q.item_no+'번':''].filter(Boolean).join(' · ')||'질문')}</b><p class="sub">${q.q_date?esc(day(q.q_date))+' · ':''}${esc(q.stuck_at||'')}</p></div><span class="tag${q.answered?' up':''}">${q.answered?'답변 완료':'답변 전'}</span></div>`;
 
@@ -180,16 +219,24 @@ function report(st,d){
 
   return `<header><div class="in"><p>수학RM 학습 리포트 · 구주이배 잠실본원 김철영T</p><h1>${esc(st.name)}</h1>
     <p>${[st.school,st.class_id&&'예비고2 '+st.class_id+'반',day(today())+' 기준'].filter(Boolean).map(esc).join(' · ')}</p>
-    <div class="stats"><div><b>${hAvg==null?'-':hAvg+'%'}</b><span>숙제 평균 (${hN}회)</span></div><div><b>${tAvg==null?'-':tAvg+'점'}</b><span>학원 시험 평균 (${T.length}회)</span></div><div><b>${d.qs.length}</b><span>숙제 질문</span></div></div></div></header>
+    <div class="stats"><div><b>${hAvg==null?'-':hAvg+'%'}</b><span>숙제 평균 완성률 (${hN}회)</span></div><div><b>${tAvg==null?'-':tAvg+'점'}</b><span>학원 시험 평균 (${T.length}회)</span></div><div><b>${d.qs.length}</b><span>숙제 질문</span></div></div></div></header>
   <div class="wrap">
-    <section class="card"><h2>숙제</h2><p class="sub">완료율은 전체 문항 중 푼 문항의 비율입니다.</p>
-      ${H.length?list(H,hRow,5):'<div class="empty">아직 기록된 숙제가 없습니다.</div>'}
-      ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}</section>
+    <section class="card"><h2>숙제</h2><p class="sub">완성률은 전체 문항 중 푼 문항의 비율입니다.</p>
+      ${added.length?`<div class="more"><b>추가로 해 온 숙제</b>${added.map(r=>`<p>${esc(rname(r.hw_date))} 숙제(${esc(day(r.hw_date))}) 완성률 ${Math.round(+r.first)}% → <b>${Math.round(+r.rate)}%</b></p>`).join('')}</div>`:''}
+      ${H.length?H.slice(0,2).map(hRow).join(''):'<div class="empty">아직 기록된 숙제가 없습니다.</div>'}
+      ${H.length>2?`<h3>지난 숙제 (회차를 누르면 자세히 보입니다)</h3>${pickList('h',H.slice(2),r=>`<b>${esc(rname(r.hw_date))}</b>${r.absent?'결석':'완성률 '+Math.round(+r.rate)+'%'}`,hRow)}`:''}
+      ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}
+      <p class="note">숙제가 미흡한 학생은 보충 계획을 잡겠습니다.</p></section>
     ${C.length?`<section class="card"><h2>방학 클리닉</h2><p class="sub">수업 시간 밖에 숙제와 배운 내용을 한 번 더 챙기는 시간입니다.</p>${list(C,cRow,3)}</section>`:''}
     <section class="card"><h2>시험 성적</h2><p class="sub">학원 시험 점수는 100점 만점으로 바꿔 보여 줍니다.</p>
-      ${T.length?list(T,tRow,5):'<div class="empty">아직 기록된 시험이 없습니다.</div>'}</section>
+      ${T.length?T.slice(0,2).map(tRow).join(''):'<div class="empty">아직 기록된 시험이 없습니다.</div>'}
+      ${T.length>2?`<h3>지난 시험 비교<span class="key"></span>학생 점수<span class="key a"></span>반 평균</h3>${chart(T.slice(2).reverse())}`:''}</section>
     <section class="card"><h2>틀린 문제</h2>
-      ${W.length?`<p class="sub">지금까지 ${W.length}개${hard?`이고, 그중 난이도 상은 ${hard}개`:''}입니다.</p>${list(W,wRow,8)}`:'<div class="empty">틀린 문제가 아직 없습니다.</div>'}</section>
+      <h3>숙제에서 틀린 문제</h3>
+      ${HW.length?HW.slice(0,2).map(hwRow).join('')+(HW.length>2?pickList('w',HW.slice(2),v=>`<b>${esc(v.name)}</b>${v.count}개`,hwRow):''):'<div class="empty">채점 기록에 틀린 문제가 없습니다.</div>'}
+      <h3>시험에서 틀린 문제</h3>
+      ${W.length?`<p class="sub">지금까지 ${W.length}개${hard?`이고, 그중 난이도 상은 ${hard}개`:''}입니다.</p>${list(W,wRow,8)}`:'<div class="empty">틀린 문제가 아직 없습니다.</div>'}
+      <p class="note">홈페이지에서 확인해서 다시 공부할 수 있습니다. <a href="./">suhakrm.com</a></p></section>
     <section class="card"><h2>숙제 질문</h2>
       ${d.qs.length?list(d.qs,qRow,5):'<div class="empty">아직 적어 낸 질문이 없습니다.</div>'}</section>
     <p class="sub" style="text-align:center;margin-top:18px">궁금한 점은 김철영 선생님께 문의해 주시기 바랍니다.</p>
@@ -208,7 +255,8 @@ async function showParent(key){
     const d=await r.json();
     if(!d||!d.student) return note('사용할 수 없는 링크입니다. 선생님께 새 링크를 요청해 주세요.');
     const avg={}; d.avg.forEach(x=>{ avg[x.test_date+'|'+x.test_name]={v:Math.round(x.avg_pct),n:x.n}; });
-    app.innerHTML=report(d.student,{...d,avg});
+    const hw=(await hwBook())[d.student.class_id]||[];
+    app.innerHTML=report(d.student,{...d,avg,hw});
     document.title=d.student.name+' 학습 리포트';
   }catch(_){ note('리포트를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'); }
 }
@@ -291,6 +339,9 @@ document.addEventListener('change',async e=>{ if(e.target.id!=='pick') return; P
   try{ await show(st); }catch(err){ if(err.message==='login') showLogin(); else app.innerHTML=picker()+'<p class="wrap err">불러오지 못했습니다. 다시 골라 주세요.</p>'; } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
   if(a==='print'){ document.querySelectorAll('details').forEach(d=>d.open=true); window.print(); }
+  if(a==='pane'){ const t=document.getElementById(b.dataset.p), open=t.hidden;
+    document.querySelectorAll(`.pane[data-g="${t.dataset.g}"]`).forEach(x=>{ x.hidden=true; document.querySelector(`[data-p="${x.id}"]`).setAttribute('aria-expanded','false'); });
+    t.hidden=!open; b.setAttribute('aria-expanded',String(open)); }
   if(a==='home') location.href='./';
   if(a==='retry') start();
   if(['make','copy','renew','cut','all'].includes(a)) linkAction(a);
