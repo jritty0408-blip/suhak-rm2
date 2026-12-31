@@ -2367,13 +2367,69 @@ function csForm(){ const K=S.cs, f=K.form, sel=(k,L,v)=>`<select data-cs-f="${k}
     <label class="fld">확인할 날 (없으면 비움)<input type="date" data-cs-f="check_on" value="${csQ(f.check_on)}"></label>
     <label class="csu"><input type="checkbox" data-cs-f="unsure"${f.unsure?' checked':''}> 아직 확정 전이에요</label>
     ${f.msg?`<p class="err" role="alert">${esc(f.msg)}</p>`:''}<div class="csb"><button type="button" class="btn" data-cs="save"${K.busy?' disabled':''}>${K.busy?'저장하는 중…':'저장'}</button><button type="button" class="btn ghost" data-cs="stop">취소</button></div></div>`; }
-function csCard(sid){ const K=S.cs, top=`<div class="row"><h2>사정과 보충</h2><span class="chip">사정은 선생님만 보임</span></div>`; if(!K.L){ csLoad(); return `<div class="card" id="cs">${top}<p class="sub">불러오는 중…</p></div>`; }
+function csCard(sid){ const K=S.cs, only='<span class="chip">사정은 선생님만 보임</span>', W=(chip,h)=>sid?`<div class="card" id="cs"><div class="row"><h2>사정과 보충</h2>${only}</div>${h}</div>`:stFold('cs','사정과 보충',chip,only.replace('class="chip"','class="chip" style="align-self:flex-start"')+h); if(!K.L){ csLoad(); return W('','<p class="sub">불러오는 중…</p>'); }
   const A=K.L.filter(c=>S.stuMap[c.student_id]&&(!sid||c.student_id===sid)), on=A.filter(c=>!c.closed).map(c=>[csNext(c).d,c]).sort((a,b)=>a[0].localeCompare(b[0])||a[1].id-b[1].id).map(x=>x[1]), off=A.filter(c=>c.closed).reverse(), form=K.form&&(!sid||K.form.student_id===sid);
-  return `<div class="card" id="cs">${top}<p class="sub">가까운 날짜부터 보여요. 확정한 보충은 그 학생의 홈 달력에도 나와요.</p>${K.err?`<p class="err">${esc(K.err)}</p><button type="button" class="chip b" data-cs="reload">다시 불러오기</button>`:''}
+  return W(`<span class="chip${on.length?' a':''}">${on.length}건</span>`,`<p class="sub">가까운 날짜부터 보여요. 확정한 보충은 그 학생의 홈 달력에도 나와요.</p>${K.err?`<p class="err">${esc(K.err)}</p><button type="button" class="chip b" data-cs="reload">다시 불러오기</button>`:''}
     ${form?csForm():K.err&&!K.L.length?'':`<button type="button" class="btn" data-cs="new" data-sid="${csQ(sid||'')}">새로 적기</button>`}
     ${on.length?`<div class="list">${on.map(c=>csItem(c,!!sid)).join('')}</div>`:K.err?'':'<p class="note">지금 챙길 사정이나 보충이 없어요.</p>'}
-    ${off.length?`<details data-cs-off ${K.off?'open':''}><summary class="vws"><b>끝난 일</b> <span class="sub">${off.length}개</span></summary><div class="list">${off.map(c=>csItem(c,!!sid)).join('')}</div></details>`:''}</div>`; }
-{ const s0=V['t-stu']; V['t-stu']=function(){ const h=s0.call(V), sid=S.stuSel&&(S.stuMap||{})[S.stuSel]?S.stuSel:'', k=sid?'<div class="card">':'<div class="stats">', i=h.indexOf(k); return i<0?h+csCard(sid):h.slice(0,i)+csCard(sid)+h.slice(i); }; }
+    ${off.length?`<details data-cs-off ${K.off?'open':''}><summary class="vws"><b>끝난 일</b> <span class="sub">${off.length}개</span></summary><div class="list">${off.map(c=>csItem(c,!!sid)).join('')}</div></details>`:''}`); }
+/* ===== 선생님: 먼저 챙길 학생 (학생 탭 맨 위) =====
+   재시험(rtAll), 사정과 보충(student_cases), 숙제 완료율(homework_rates)을 학생마다 한 줄로 모아 급한 순서로 보인다. 읽기만 하고 고치지 않는다.
+   기록이 비어서 끝났는지 알 수 없는 것(u)은 '결과 없음', '기록 없음', '했나요?'로 적고 회색으로 보여, 확실히 안 된 것과 구분한다. */
+const UA_LOW=50, UA_DAYS=14, UA_G=[['오늘 할 것',''],['지났어요 · 했는지 확인',''],['날짜를 잡아야 해요',''],['숙제가 부족해요',''],['날짜가 잡혀 있어요',1],['기록이 비어 있어요',1]], UA_K=[['','전체'],['rt','재시험'],['mk','보충'],['hw','숙제']];
+const UA0=()=>({R:null,A:[],err:false,wait:false,k:'',op:new Set()}); S.ua=UA0();
+async function uaLoad(){ const U=S.ua; if(U.wait) return; U.wait=true; const a=rtAgo(UA_DAYS+7);
+  const [R,A]=await Promise.all([rest('homework_rates?select=student_id,hw_date,rate,absent&hw_date=gte.'+a+'&limit=5000').catch(()=>null),rest('academy_hw?select=student_id,class_date&absent=is.true&class_date=gte.'+a+'&limit=5000').catch(()=>[]),jnLoad().catch(()=>{ S.join=S.join||{}; }),loadSolT().catch(()=>{})]);
+  if(S.ua!==U) return; U.err=!R; U.R=R||U.R||[]; U.A=A; U.wait=false; if(S.tab==='t-stu') softR(); }
+/* 학생마다 남은 일. {g:묶음 번호, s:묶음 안 순서, k:종류, t:글, c:칩 색, u:기록이 비어 확인만 필요} */
+function uaItems(){ const T=ymd(new Date()), O={}, K=S.cs, U=S.ua, stu=S.stuList.filter(s=>s.class_id&&!/^TEST/.test(s.student_id)), has=new Set(stu.map(s=>s.student_id)), put=(id,x)=>{ if(has.has(id)) (O[id]=O[id]||[]).push(x); }, cl=[];
+  const all=(K.L||[]), mk=all.flatMap(c=>c.M.map(m=>({...m,c,student_id:c.student_id}))), tm=t=>csHM(t), late=(id,d)=>jnBefore(id,d), dl=d=>d===T?'오늘':csD(d);
+  /* 재시험 */
+  const RT=rtAll().map(r=>({...r,sid:rtId(r.cls,r.name)})).filter(r=>r.sid), RP=RT.filter(r=>!r.done);
+  RP.forEach(r=>{ const n=rtKey(r.test), nm=(/^\d+$/.test(n)?(r.cls==='GC3'?n+'회 ':'테스트 '+n+' '):'')+'재시험', x=r.last?` · 지난번 ${r.last.score}점`:'';
+    if(!r.w) return put(r.sid,{g:2,s:r.date,k:'rt',t:nm+' 날짜 미정'+x,c:'w'});
+    if(r.w.d<T) return put(r.sid,{g:1,s:r.w.d,k:'rt',t:`${csD(r.w.d)} ${nm} 결과 없음`,c:'',u:1});
+    put(r.sid,{g:r.w.d===T?0:4,s:r.w.d+r.w.tm,k:'rt',t:`${dl(r.w.d)} ${r.w.tm} ${nm}${x}`,c:r.w.d===T?'w':'b'}); });
+  /* 보충 약속. 재시험만 적힌 약속은 위에서 이미 보였거나 통과한 것이라 뺀다 */
+  mk.filter(m=>!m.done&&!m.c.closed).forEach(m=>{ const re=/재시험/.test(m.label); if(re&&!/보충/.test(m.label)&&(RP.some(r=>r.sid===m.student_id&&r.w&&r.w.d===m.on_date)||RT.some(r=>r.sid===m.student_id&&r.done&&r.last.date>=m.on_date))) return;
+    const k=re&&!/보충/.test(m.label)?'rt':'mk', nm=esc(m.label);
+    if(m.on_date<T) put(m.student_id,{g:1,s:m.on_date,k,t:`${csD(m.on_date)} ${nm} 했나요?`,c:'',u:1});
+    else if(m.on_date<=csAdd(T,7)) put(m.student_id,{g:m.on_date===T?0:4,s:m.on_date+m.start_t,k,t:`${dl(m.on_date)} ${tm(m.start_t)} ${nm}${m.sure?'':' (확정 전)'}`,c:m.on_date===T?'w':'b'}); });
+  /* 빠졌거나 곧 빠지는데 보충을 안 잡은 것 */
+  const cov=(id,a,b)=>mk.some(m=>m.student_id===id&&m.abs_on&&m.abs_on>=a&&m.abs_on<=b);
+  all.filter(c=>!c.closed&&c.kind!=='check'&&!c.M.length&&c.from_on<=csAdd(T,7)).forEach(c=>{ const L=csHit(c).L; if(!L.length||cov(c.student_id,c.from_on,c.to_on||L[L.length-1].d)) return; put(c.student_id,{g:2,s:c.from_on,k:'mk',t:`${csD(c.from_on)}${c.to_on===c.from_on?'':'부터'} ${c.kind==='part'?'일부만 들음':c.from_on>T?'빠질 예정':'결석'} · 보충 미정`,c:'w'}); });
+  U.A.forEach(x=>{ const d=x.class_date; if(d<rtAgo(UA_DAYS)||late(x.student_id,d)||cov(x.student_id,d,d)||all.some(c=>c.student_id===x.student_id&&c.kind==='away'&&c.from_on<=d&&(c.to_on||csAdd(c.from_on,7))>=d)) return; put(x.student_id,{g:2,s:d,k:'mk',t:`${csD(d)} 결석 · 보충 미정`,c:'w'}); });
+  /* 확인할 날이 온 일 */
+  all.filter(c=>!c.closed&&c.check_on&&c.check_on<=T).forEach(c=>put(c.student_id,{g:c.check_on===T?0:1,s:c.check_on,k:'ck',t:`${c.check_on===T?'오늘':csD(c.check_on)} 확인: ${esc(c.what.length>16?c.what.slice(0,16)+'…':c.what)}`,c:c.check_on===T?'w':'',u:c.check_on<T}));
+  /* 숙제: 완료율은 숙제를 낸 날(h.d)로, 검사는 h.due 에 한다. 검사하는 날이 지났는데 줄이 없으면 '기록 없음' */
+  const by={}; U.R.forEach(r=>by[r.student_id+'|'+r.hw_date]=r); const from=rtAgo(UA_DAYS), C=[...new Set(stu.map(s=>s.class_id))];
+  if(!U.err) C.forEach(c=>((WIN.hw||{})[c]||[]).filter(h=>h.due&&h.d<=T&&h.due>=from).forEach(h=>{ const G=stu.filter(s=>s.class_id===c&&!late(s.student_id,h.due)), any=G.some(s=>by[s.student_id+'|'+h.d]);
+    if(!any){ if(h.due<T&&G.length) cl.push(`${c} ${h.n}회 숙제`); return; }
+    G.forEach(s=>{ const r=by[s.student_id+'|'+h.d], ok=r&&!r.absent&&r.rate!=null; if(ok){ if(+r.rate<UA_LOW) put(s.student_id,{g:3,s:String(Math.round(+r.rate)).padStart(3,'0'),k:'hw',t:`${h.n}회 숙제 ${Math.round(+r.rate)}%`,c:'a'}); }
+      else if(h.due<T) put(s.student_id,{g:5,s:h.due,k:'hw',t:`${h.n}회 숙제 기록 없음`,c:'',u:1}); }); }));
+  /* 반 친구는 점수가 있는데 이 학생만 없는 시험 */
+  const E=rtSrc().filter(e=>e[0]>=from&&e[1]), X={}; E.forEach(e=>{ const k=e[1]+'|'+rtKey(e[2]); (X[k]=X[k]||{c:e[1],n:rtKey(e[2]),d:e[0],N:new Set()}).N.add(e[3]); if(e[0]<X[k].d) X[k].d=e[0]; });
+  Object.values(X).forEach(x=>{ if(!/^\d+$/.test(x.n)) return; stu.filter(s=>s.class_id===x.c&&!x.N.has(s.name)&&!late(s.student_id,x.d)).forEach(s=>{ if(mk.some(m=>m.student_id===s.student_id&&!m.done&&m.on_date>=T&&/시험/.test(m.label)&&!/재시험/.test(m.label)&&rtKey(m.label)===x.n)) return; put(s.student_id,{g:5,s:x.d,k:'rt',t:`${x.c==='GC3'?x.n+'회 시험':'테스트 '+x.n} 점수 없음`,c:'',u:1}); }); });
+  return {O,cl}; }
+function uaRow(id,L){ const s=S.stuMap[id]; return `<button type="button" class="item uar" data-stu="${csQ(id)}"><span class="uan"><b>${esc(s.name)}</b> <span class="chip">${esc(s.class_id)}</span></span><span class="uac">${L.map(x=>`<span class="chip ${x.c}">${x.t}</span>`).join('')}</span><span class="go">›</span></button>`; }
+function uaCard(){ const U=S.ua, top='<h2>먼저 챙길 학생</h2>'; if(!U.R) uaLoad(); if(!U.R||!S.cs.L) return `<div class="card" id="ua">${top}<p class="sub">불러오는 중…</p></div>`;
+  const {O,cl}=uaItems(), cnt=k=>Object.values(O).filter(L=>L.some(x=>!k||x.k===k)).length, k=U.k, B=UA_G.map(()=>[]);
+  Object.entries(O).forEach(([id,L0])=>{ const L=L0.filter(x=>!k||x.k===k).sort((a,b)=>a.g-b.g||a.s.localeCompare(b.s)); if(L.length) B[L[0].g].push([L[0].s,-L.length,id,L]); });
+  B.forEach(b=>b.sort((a,c)=>a[0].localeCompare(c[0])||a[1]-c[1]||a[2].localeCompare(c[2]))); const n=B.reduce((a,b)=>a+b.length,0), bad=U.err||S.cs.err, urg=B.slice(0,4).reduce((a,b)=>a+b.length,0);
+  return `<div class="card" id="ua"><div class="row">${top}${n?`<span class="chip ${urg?'w':''}">${urg?`급한 학생 ${urg}명`:'급한 것 없음'}</span>`:''}</div>
+    ${bad?`<p class="err">${U.err?'숙제 기록':''}${U.err&&S.cs.err?'과 ':''}${S.cs.err?'사정과 보충 기록':''}을 불러오지 못해서 빠진 것이 있을 수 있어요.</p><button type="button" class="chip b" data-ua="re">다시 불러오기</button>`:''}
+    <div class="chips">${UA_K.map(([v,t])=>`<button type="button" class="chip uak" data-ua="k" data-k="${v}" aria-pressed="${k===v}">${t} ${cnt(v)}</button>`).join('')}</div>
+    ${n?B.map((b,g)=>{ if(!b.length) return ''; const L=`<div class="list">${b.map(x=>uaRow(x[2],x[3])).join('')}</div>`; return UA_G[g][1]?`<details class="uag" data-ua-g="${g}"${U.op.has(g)?' open':''}><summary><b>${UA_G[g][0]}</b> <span class="sub">${b.length}명</span></summary>${L}</details>`:`<div class="uag"><p class="t">${UA_G[g][0]} <span class="sub">${b.length}명</span></p>${L}</div>`; }).join(''):`<p class="note">${bad?'보여 드릴 것이 없어요.':'지금 챙길 학생이 없어요.'}</p>`}
+    ${cl.length&&(!k||k==='hw')?`<p class="note">반 전체 기록이 아직 없어요: ${cl.map(esc).join(', ')}</p>`:''}
+    <p class="sub">회색은 기록이 비어 있어서 했는지 확인이 필요한 것이에요. 숙제는 완료율 ${UA_LOW}% 미만만 보여요. 이름을 누르면 그 학생 화면이 열려요.</p></div>`; }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-rm="logout"]')){ S.ua=UA0(); return; } if(e.target.closest('.tnav [data-go="t-stu"]')) setTimeout(uaLoad,0); },true);
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-ua]'); if(!b) return; if(b.dataset.ua==='re'){ csLoad(); return uaLoad(); } S.ua.k=b.dataset.k; render(true); });
+document.addEventListener('toggle',e=>{ const d=e.target.dataset; if(d&&'uaG' in d) e.target.open?S.ua.op.add(+d.uaG):S.ua.op.delete(+d.uaG); },true);
+/* 학생 탭 목록 화면: 먼저 챙길 학생 → 사정과 보충(접힘) → 학생 명단(접힘). 펼친 칸은 이 기기에 기억한다(tfOpen) */
+const stFold=(k,t,chip,html)=>`<details class="card tfold" id="${k}" data-tfold="${k}"${tfOpen.has(k)?' open':''}><summary><h2>${t}</h2>${chip}</summary><div class="tfb">${html}</div></details>`;
+{ const s0=V['t-stu']; V['t-stu']=function(){ const h=s0.call(V), sid=S.stuSel&&(S.stuMap||{})[S.stuSel]?S.stuSel:'', k=sid?'<div class="card">':'<div class="stats">', i=h.indexOf(k); if(i<0) return h+csCard(sid);
+  return h.slice(0,i)+(sid?csCard(sid)+h.slice(i):uaCard()+csCard('')+stFold('stl','학생 명단',`<span class="chip">${S.stuList.length}명</span>`,h.slice(i))); }; }
+{ const st=document.createElement('style'); st.textContent='.uag{display:flex;flex-direction:column;gap:4px}.uag+.uag{margin-top:6px}details.uag{display:block;border-top:1px solid var(--line)}details.uag>summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none}details.uag>summary::-webkit-details-marker{display:none}details.uag>summary::after{content:"▾";color:var(--mute);font-size:18px;margin-left:auto}details.uag[open]>summary::after{content:"▴"}button.uar{width:100%;min-height:48px;text-align:left;align-items:center;gap:10px}.uan{flex:none;width:104px;font-size:16px}.uac{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px}.uac .chip{white-space:normal;text-align:left;overflow-wrap:anywhere}.uak{min-height:40px}'; document.head.appendChild(st); }
 
 const csSend=async(fn,ok)=>{ const K=S.cs; if(K.busy) return false; K.busy=true; render(true); let r=true; try{ await fn(); toast(ok); }catch(_){ r=false; toast('저장하지 못했어요. 다시 눌러 주세요'); } K.busy=false; if(r) await csLoad(); else render(true); return r; };
 const csW=(p,m,b)=>rest(p,{method:m,headers:{Prefer:'return=minimal'},...(b?{body:JSON.stringify(b)}:{})});
