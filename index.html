@@ -2766,4 +2766,8 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-cr]
   if(a==='del'){ const id=b.dataset.id; if(!confirm(`${(S.stuMap[id]||{}).name} 학생의 코어 ${K.r}회 날짜를 지울까요?`)) return; return go(async()=>{ await crW(`core_dates?student_id=eq.${encodeURIComponent(id)}&round=eq.${K.r}`,'DELETE'); delete K.ed[id]; },'지웠어요'); } });
 { const st=document.createElement('style'); st.textContent='.crr{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.crg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;align-items:center}#cr :is(input,select){font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:46px;background:var(--surface);color:var(--ink);width:100%;min-width:0;box-sizing:border-box}.crr .row .chip[data-cr]{min-height:44px}#cr .chips{align-items:center}'; document.head.appendChild(st); }
 </script>
+<script>
+/* 선생님 화면: 학생·시험 탭 자료를 로그인 직후에 미리 받아 둔다. 탭을 처음 열 때 기다리지 않게 (2026-12-31) */
+{ const iv=setInterval(()=>{ if(S.auth!=='in'||FRESH||SNAPON) return; clearInterval(iv); if(S.role==='teacher') setTimeout(()=>{ if(S.role==='teacher'&&S.auth==='in') [csLoad,uaLoad,crLoad].forEach(f=>{ f().catch(()=>{}); }); },600); },300); }
+</script>
 </body></html>
