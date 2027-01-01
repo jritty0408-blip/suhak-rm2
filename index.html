@@ -10,6 +10,8 @@ details.hwc>summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-i
 .hwg{display:flex;flex-direction:column;gap:10px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.hwn{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .hwn span{min-width:34px;text-align:center;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:var(--sunk)}
 .qwr{display:flex;flex-direction:column;gap:8px}.qwr .row span{min-width:0}
+select,.fld input:not([type=checkbox]):not([type=radio]){min-height:44px}
+@media (max-width:420px){body:has(.hrs .hrp) .brand span{display:none}.hrs{gap:4px}.hrs .seg button{padding:6px 8px;font-size:13px}.hrs .hrp{padding:0 10px}}
 </style></head><body>
 <title>수학RM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -94,16 +96,16 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var
 .tav{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line);background:#fff}
 @media (max-width:370px){.tav{display:none}}
 .tintro{display:flex;align-items:center;gap:12px;margin-bottom:10px}.tintro img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid rgba(255,255,255,.7);flex:none}
-.brand span{font-size:11px;color:var(--mute);white-space:nowrap;line-height:1.3}
+.brand span{font-size:13px;color:var(--mute);white-space:nowrap;line-height:1.3}
 .seg{display:flex;background:var(--sunk);border-radius:999px;padding:3px}
-.seg button{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--mute)}
+.seg button{min-height:44px;padding:6px 14px;border-radius:999px;font-size:15px;font-weight:700;color:var(--mute)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
 
 main{max-width:760px;margin:0 auto;padding-block:16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 h1{font-size:22px;font-weight:800;margin:0;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:16px;font-weight:800;margin:0}
 p{margin:0}
-.sub{color:var(--mute);font-size:13px}
+.sub{color:var(--mute);font-size:15px}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mute)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
@@ -123,7 +125,7 @@ button.chip{min-height:44px;padding:7px 13px}.chips button.chip{padding:7px 13px
 .chips button.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;padding:12px 16px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;min-height:46px}
 .btn.ghost{background:var(--sunk);color:var(--ink)}
-.hrs{display:flex;align-items:center;gap:8px;flex:none}.hrp{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}.hrp[hidden]{display:none}.hrs .seg button{white-space:nowrap}a.btn{text-decoration:none}@media (max-width:480px){.tch .brand span{display:none}}
+.hrs{display:flex;align-items:center;gap:8px;flex:none}.hrp{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}.hrp[hidden]{display:none}.hrs .seg button{white-space:nowrap}a.btn{text-decoration:none}@media (max-width:480px){.tch .brand span{display:none}}
 .back{align-self:flex-start;font-weight:700;color:var(--accent);padding:6px 0;min-height:44px}
 .meter{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
 .meter i{display:block;height:100%;border-radius:99px;background:var(--accent)}
@@ -166,13 +168,13 @@ button.chip{min-height:44px;padding:7px 13px}.chips button.chip{padding:7px 13px
 #zoom .crop{display:block;width:100%;overflow:hidden}#zoom .crop img{display:block;width:100%;max-width:none}
 #zoom p{position:sticky;left:0;top:0;margin:0;padding:8px 14px;font-size:12px;font-weight:700;background:var(--paper-ink);color:var(--paper)}
 @media (min-width:700px){#zoom-body{width:100%;max-width:900px;margin:0 auto}}
-.fld{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:13px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
 .fld input{font-family:var(--num);font-size:20px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%}
 .fld input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .err{color:var(--wrong);font-size:13px;font-weight:700}
 .ptxt{background:var(--paper);color:var(--paper-ink);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:16px;line-height:2.1;overflow-x:auto}
 .ptxt p{margin:0 0 4px}.ptxt .opts{margin-top:8px;display:grid;gap:2px}.mj mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}.mj .step>div{overflow-x:auto}.ptxt img{display:block;max-width:100%;margin:8px 0}
-.note{font-size:12px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px}
+.note{font-size:14px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
 th,td{padding:9px 8px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
@@ -1337,6 +1339,9 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]
 document.addEventListener('change',e=>{ if(e.target.id==='sub-file'&&e.target.files.length){ const f=[...e.target.files]; e.target.value=''; uploadSubs(f); } if(e.target.id==='sub-hw') S.subhw=e.target.value; });
 let WOKE=''; document.addEventListener('focusin',e=>{ if(!e.target.closest||!e.target.closest('#login-form')) return; const m=S.lmode==='teacher'?'t':'s'; if(WOKE.includes(m)) return; WOKE+=m;
   (m==='t'?fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY}}):fetch(SB_URL+'/functions/v1/auth?forceFunctionRegion=eu-west-1',{method:'OPTIONS'})).catch(()=>{}); });
+/* 휴대폰 번호 칸에 이메일 등이 자동 입력되면 비우고 안내 */
+for(const ev of ['input','change','focusin']) document.addEventListener(ev,e=>{ const el=e.target; if(el.id!=='login-phone'||!/[A-Za-z@]/.test(el.value)) return;
+  el.value=''; const x=$('#login-err'); if(x){ x.textContent='휴대폰 번호를 입력해 주세요.'; x.hidden=false; } });
 document.addEventListener('submit',async e=>{ if(e.target.id!=='login-form') return; e.preventDefault();
   const fail=m=>{ const x=$('#login-err'); x.textContent=m; x.hidden=false; }, m=S.lmode||'in', sb=e.target.querySelector('button[type=submit]');
   const busy=v=>{ if(sb){ sb.disabled=v; if(v){ sb.dataset.t=sb.textContent; sb.textContent='확인 중…'; } else sb.textContent=sb.dataset.t||sb.textContent; } };
