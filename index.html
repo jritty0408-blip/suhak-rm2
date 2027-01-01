@@ -2735,6 +2735,34 @@ document.addEventListener('change',e=>{ if(e.target.id==='pn-d'&&e.target.value)
   const x=V['t-exam']; V['t-exam']=function(){ const h=x.call(V), i=h.indexOf('<div class="card">'); return i<0?h+card():h.slice(0,i)+card()+h.slice(i); };
 })();
 </script>
+<script>
+/* ----- CORE 모의고사 2~9회 (대수): 풀이 영상. 열리는 회차는 서버(core_videos 의 core_open)가 정한다. 영상 주소는 여기에 적지 않는다 ----- */
+(()=>{
+  const C={L:null,at:0,r:0,no:0,wait:false};
+  async function get(){ if(C.wait||S.auth!=='in'||Date.now()-C.at<300000) return; C.wait=true; try{ C.L=await rest('core_videos?select=round,item_no,yt&round=gte.2&order=round,item_no'); }catch(_){} C.at=Date.now(); C.wait=false; draw(); }
+  function inner(){
+    const R=[...new Set((C.L||[]).map(x=>x.round))]; if(!R.length) return '';
+    if(!R.includes(C.r)){ C.r=R[R.length-1]; C.no=0; }
+    const L=C.L.filter(x=>x.round===C.r), v=L.find(x=>x.item_no===C.no);
+    return `<div class="card"><div class="row"><h2>CORE 모의고사 ${C.r}회 (대수) 풀이 영상</h2><span class="chip">${L.length}문항</span></div>
+      ${R.length>1?`<div class="chips">${R.map(r=>`<button type="button" class="chip" data-cnr="${r}" aria-pressed="${r===C.r}">${r}회</button>`).join('')}</div>`:''}
+      <p class="sub">번호를 누르면 풀이 영상이 나와요. 틀린 문제는 다시 풀어 본 다음에 보세요.</p>
+      <div class="hwn">${L.map(x=>`<button type="button" class="num oly" data-cn="${x.item_no}" aria-pressed="${C.no===x.item_no}" aria-label="${x.item_no}번 풀이">${x.item_no}</button>`).join('')}</div>
+      ${v?`<div class="xqh"><p class="t">${C.no}번</p>${VPLAY({yt:v.yt,src:''})}</div>`:''}</div>`;
+  }
+  const card=()=>{ get(); return `<div id="coren">${inner()}</div>`; };
+  const draw=()=>{ const el=document.getElementById('coren'); if(el) el.innerHTML=inner(); };
+  { const st=document.createElement('style'); st.textContent='#coren .num[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}'; document.head.appendChild(st); }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-rm="logout"]')){ C.L=null; C.at=C.r=C.no=0; return; }
+    const r=e.target.closest('[data-cnr]'); if(r){ C.r=+r.dataset.cnr; C.no=0; return draw(); }
+    const b=e.target.closest('[data-cn]'); if(!b) return; C.no=C.no===+b.dataset.cn?0:+b.dataset.cn; draw();
+  });
+  const put=(h,at)=>{ let i=h.indexOf('<div class="card" id="core1">'); if(i<0) i=h.indexOf(at); return i<0?h+card():h.slice(0,i)+card()+h.slice(i); };
+  const g=V.grade; V.grade=function(){ return put(g.call(V),'<div class="stats">'); };
+  const x=V['t-exam']; V['t-exam']=function(){ return put(x.call(V),'<div class="card">'); };
+})();
+</script>
 
 <script>
 /* ===== 코어 모의고사: 2회부터 학생마다 날짜를 잡는다 =====
