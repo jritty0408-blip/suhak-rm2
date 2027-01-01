@@ -26,6 +26,15 @@ select,.fld input:not([type=checkbox]):not([type=radio]){min-height:48px}
 :is(button,summary,.btn,.hrp):active{filter:brightness(.92)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media (max-width:420px){body:has(.hrs .hrp) .brand span{display:none}.hrs{gap:4px}.hrs .seg button{padding:6px 8px;font-size:13px}.hrs .hrp{padding:0 10px}}
+/* ===== 디자인 틀: MS Fluent 2 (색은 그대로) ===== */
+html body .card{border-radius:8px;box-shadow:0 0 2px rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.14)}
+html body :is(.btn,.hrp,.seg button,button.chip){border-radius:6px;font-weight:600}
+html body :is(.chip,.ckb){border-radius:4px}
+html body :is(.wkrow,.nxt,.cal-c,.ck){border-radius:4px}
+html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:4px;border-bottom:2px solid var(--mute);transition:border-color .2s cubic-bezier(.33,0,.67,1)}
+html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{border-bottom-color:var(--accent)}
+html body :is(.btn,.hrp,.seg button,button.chip,summary){transition:filter .2s cubic-bezier(.33,0,.67,1)}
+@media (hover:hover){html body :is(.btn,.hrp,.seg button,button.chip):hover{filter:brightness(.95)}}
 </style></head><body>
 <title>수학RM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
