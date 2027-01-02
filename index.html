@@ -1696,6 +1696,8 @@ const grdReset=()=>Object.assign(S.grd,{marks:null,base:null,self:null,left:null
 const hwDone=m=>m==='o'||m==='t'||m==='x', hwSplit=(h,marks,self)=>{ const r={b:[],u:[],s:[],done:0,n:0}; h.g.forEach((g,i)=>g[2].forEach(n=>{ const m=((marks||{})[i]||{})[n], y=((self||{})[i]||{})[n]; r.n++; if(hwDone(m)) r.done++; else if(hwDone(y)||y==='d') r.s.push([i,n]); else r[m==='b'?'b':'u'].push([i,n]); })); return r; };
 const hwNums=(h,L)=>h.g.map((g,i)=>{ const a=L.filter(x=>x[0]===i).map(x=>x[1]); return a.length?`${esc(g[0])} ${a.map(esc).join(', ')}`:''; }).filter(Boolean).join(' / ');
 const grdLeft=()=>{ const h=grdHw(), M=S.grd.marks; return h&&M?new Set(h.g.flatMap((g,i)=>g[2].filter(n=>!hwDone((M[i]||{})[n])).map(n=>i+'|'+n))):null; };
+/* 처음 걷었을 때보다 더 해 왔으면 처음과 지금을 함께 보인다 (homework_rate_first) */
+const hwGrew=(now,first)=>{ const b=Math.round(+now), a=first==null?b:Math.round(+first); return b>a?`처음 ${a}% → 지금 ${b}%`:b+'%'; };
 const hwCopy=m=>JSON.parse(JSON.stringify(m||{}));
 /* 지금 회차의 문항 목록 순서대로 센다.
    완성률 = 푼 문항(○+△+／) ÷ 전체, 정답률 = ○ ÷ 푼 문항 (△ 는 처음에 틀렸으므로 정답에서 뺀다) */
@@ -1733,18 +1735,19 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
 S.hwl={cls:'',d:'',R:null,busy:false,msg:'',op:new Set()};
 const hwlHs=()=>{ const t=ymd(new Date()); return [...((WIN.hw||{})[S.hwl.cls]||[])].filter(h=>h.d<=t).sort((a,b)=>b.n-a.n); };
 async function hwlLoad(){ const K=S.hwl, {cls,d}=K; K.msg=''; if(!cls||!d) return render(true); K.busy=!K.R; render(true);
-  try{ const q='&hw_date=eq.'+d, [G,Y,A]=await Promise.all([rest('homework_grades?select=student_id,marks'+q),rest('homework_self?select=student_id,marks'+q),rest('homework_rates?select=student_id,absent&absent=is.true'+q),jnLoad()]), by=L=>Object.fromEntries(L.map(x=>[x.student_id,x]));
-    if(K.cls===cls&&K.d===d) K.R={g:by(G),y:by(Y),a:by(A)}; }
+  try{ const q='&hw_date=eq.'+d, [G,Y,A,,F]=await Promise.all([rest('homework_grades?select=student_id,marks'+q),rest('homework_self?select=student_id,marks'+q),rest('homework_rates?select=student_id,rate,absent'+q),jnLoad(),rest('homework_rate_first?select=student_id,first_rate'+q).catch(()=>[])]), by=L=>Object.fromEntries(L.map(x=>[x.student_id,x]));
+    if(K.cls===cls&&K.d===d) K.R={g:by(G),y:by(Y),a:by(A),f:by(F)}; }
   catch(e){ if(K.cls===cls&&K.d===d){ K.R=null; K.msg='불러오지 못했어요. 회차를 다시 눌러 주세요.'; } }
   finally{ if(K.cls===cls&&K.d===d){ K.busy=false; render(true); } } }
 function hwlCard(){ const K=S.hwl, C=[...new Set(S.stuList.map(s=>s.class_id).filter(c=>c&&(WIN.hw||{})[c]))].sort(), H=hwlHs(), h=H.find(x=>x.d===K.d); let body='';
   if(K.busy) body='<p class="sub">불러오는 중…</p>'; else if(K.msg) body=`<p class="err">${esc(K.msg)}</p>`;
-  else if(h&&K.R){ const L=S.stuList.filter(s=>s.class_id===K.cls&&!/^TEST/.test(s.student_id)).map(s=>{ const g=K.R.g[s.student_id], y=K.R.y[s.student_id], r=hwSplit(h,g&&g.marks,y&&y.marks); return {s,g,y,r,off:!g&&K.R.a[s.student_id]?'결석':!g&&jnBefore(s.student_id,h.due||h.d)?'합류 전':'',left:r.b.length+r.u.length,k:g?0:r.s.length?1:2}; }).sort((a,b)=>a.k-b.k||b.left-a.left||b.r.s.length-a.r.s.length||a.s.name.localeCompare(b.s.name,'ko'));
+  else if(h&&K.R){ const L=S.stuList.filter(s=>s.class_id===K.cls&&!/^TEST/.test(s.student_id)).map(s=>{ const g=K.R.g[s.student_id], y=K.R.y[s.student_id], r=hwSplit(h,g&&g.marks,y&&y.marks); return {s,g,y,r,off:!g&&(K.R.a[s.student_id]||{}).absent?'결석':!g&&jnBefore(s.student_id,h.due||h.d)?'합류 전':'',left:r.b.length+r.u.length,k:g?0:r.s.length?1:2}; }).sort((a,b)=>a.k-b.k||b.left-a.left||b.r.s.length-a.r.s.length||a.s.name.localeCompare(b.s.name,'ko'));
     const line=(t,X)=>X.length?`<p class="sub"><b>${t} ${X.length}</b>: ${hwNums(h,X)}</p>`:'';
     const row=x=>{ const {s,g,r}=x, all=g&&!x.left&&!r.s.length, none=!g&&!r.s.length;
       const sub=x.off||(none?'채점 전이라 아직 알 수 없어요':!g?`채점 전 · 학생이 했다고 누른 문항 ${r.s.length}/${r.n}`:all?`${r.n}문항 모두 했어요`:`확인한 문항 ${r.done}/${r.n}`+(r.s.length?` · 학생이 더 했다고 누름 ${r.s.length}`:''));
+      const rt=K.R.a[s.student_id], f0=K.R.f[s.student_id], up=g&&rt&&f0&&Math.round(+rt.rate)>Math.round(+f0.first_rate)?'<br>완료율 '+hwGrew(rt.rate,f0.first_rate):'';
       const chip=x.off||none?'<span class="chip">기록 없음</span>':all?'<span class="chip r">다 했어요</span>':x.left?`<span class="chip ${g?'w':''}">${g?'남은 문항 ':'안 누른 문항 '}${x.left}</span>`:'<span class="chip a">확인할 것 '+r.s.length+'</span>';
-      const head=`<div style="flex:1;min-width:0"><p class="t">${esc(s.name)}</p><p class="sub num">${sub}</p></div>${chip}`;
+      const head=`<div style="flex:1;min-width:0"><p class="t">${esc(s.name)}</p><p class="sub num">${sub}${up}</p></div>${chip}`;
       if(x.off||none||all) return `<div class="hwlr" data-hwl-row="${esc(s.student_id)}">${head}</div>`;
       return `<details class="hwp" data-hwl-row="${esc(s.student_id)}"${K.op.has(s.student_id)?' open':''}><summary>${head}</summary><div style="display:flex;flex-direction:column;gap:8px;padding:6px 0 4px">${g?line('안 풂',r.b)+line('표시 없음(안 푼 것인지 확인 필요)',r.u):line('학생이 아직 안 누른 문항',r.u)}${line(g?'학생이 더 했다고 누름(확인 전)':'학생이 했다고 누름(확인 전)',r.s)}${g?`<button class="btn ghost" type="button" data-hwl="go" data-arg="${esc(s.student_id)}">안 한 문항 이어서 채점하기</button>`:''}</div></details>`; };
     const n0=L.filter(x=>x.g&&!x.left&&!x.r.s.length).length, n1=L.filter(x=>x.g&&(x.left||x.r.s.length)).length, n2=L.filter(x=>!x.g).length;
@@ -2092,9 +2095,9 @@ S.stuSel=''; S.stuData=null;
 
 async function stuOpen(id){ S.stuSel=id; S.stuData=null; render(true); window.scrollTo(0,0);
   const q='student_id=eq.'+encodeURIComponent(id), g=async p=>{ try{ return await rest(p); }catch(_){ return null; } };
-  const [rates,grades,tests,self]=await Promise.all([g('homework_rates?select=hw_date,rate,absent&'+q),g('homework_grades?select=hw_date,marks,questions&'+q),g('tests?select=test_date,test_name,score,max_score,wrong_items&order=test_date.desc&'+q),g('homework_self?select=hw_date,marks&'+q)]);
+  const [rates,grades,tests,self,first]=await Promise.all([g('homework_rates?select=hw_date,rate,absent&'+q),g('homework_grades?select=hw_date,marks,questions&'+q),g('tests?select=test_date,test_name,score,max_score,wrong_items&order=test_date.desc&'+q),g('homework_self?select=hw_date,marks&'+q),g('homework_rate_first?select=hw_date,first_rate&'+q)]);
   if(S.stuSel!==id) return;
-  S.stuData={rates,grades,tests,self}; render(true); }
+  S.stuData={rates,grades,tests,self,first}; render(true); }
 
 function stuHomework(s,D){ const H=(WIN.hw||{})[s.class_id]||[], today=ymd(new Date());
   const R={}; (D.rates||[]).forEach(r=>R[r.hw_date]=r); const G={}; (D.grades||[]).forEach(r=>G[r.hw_date]=r);
@@ -2106,7 +2109,7 @@ function stuHomework(s,D){ const H=(WIN.hw||{})[s.class_id]||[], today=ymd(new D
     const line=(label,v)=>v?`<p class="sub"><b>${label}</b>: ${v}</p>`:'';
     const y=(D.self||[]).find(x=>x.hw_date===d), sp=h&&(gr||y)?hwSplit(h,gr&&gr.marks,y&&y.marks):null;
     const photos=S.tsubs.filter(x=>x.student_id===s.student_id&&x.hw_date===d).length;
-    const chips=r&&r.absent?'<span class="chip a">결석</span>':r&&r.rate!=null?`<span class="chip b">완료율 ${Math.round(+r.rate)}%</span>${acc!=null?`<span class="chip r">정답률 ${acc}%</span>`:''}`:'<span class="chip">미입력</span>';
+    const chips=r&&r.absent?'<span class="chip a">결석</span>':r&&r.rate!=null?`<span class="chip b">완료율 ${hwGrew(r.rate,((D.first||[]).find(x=>x.hw_date===d)||{}).first_rate)}</span>${acc!=null?`<span class="chip r">정답률 ${acc}%</span>`:''}`:'<span class="chip">미입력</span>';
     return `<div class="item" style="flex-direction:column;align-items:stretch;gap:6px"><div class="row"><p class="t">${h?h.n+'회 · ':''}${md(d)}</p><div class="chips">${chips}</div></div>
       ${gr?line('틀렸는데 안 고침',by('x'))+line('틀렸는데 고침',by('t'))+line('안 풂',sp?hwNums(h,sp.b):by('b'))+line('표시 없음(안 푼 것인지 확인 필요)',sp?hwNums(h,sp.u):'')+line('질문(?)',nums((i,n)=>(gr.questions||[]).includes(i+'|'+n))):''}
       ${sp&&sp.s.length?line(gr?'학생이 더 했다고 누름(확인 전)':'채점 전 · 학생이 했다고 누름',hwNums(h,sp.s)):''}
