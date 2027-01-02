@@ -204,13 +204,15 @@ function report(st,d){
   /* 완료율·채점은 숙제를 낸 날로, 숙제 계획은 검사하는 날로 저장된다. 낸 날 다음의 첫 검사일 계획을 붙인다 */
   const PL=d.plan.slice().sort((a,b)=>a.hw_date<b.hw_date?-1:a.hw_date>b.hw_date?1:0);
   const planOf=dt=>PL.find(p=>p.hw_date>dt)||{};
+  /* 처음 걷었을 때보다 더 해 왔으면 처음과 지금을 함께 적는다 (index.html 의 hwGrew 와 같은 규칙) */
+  const grew=r=>!r.absent&&r.first!=null&&Math.round(+r.rate)>Math.round(+r.first), rateTx=r=>r.absent?'결석':'완성률 '+(grew(r)?`처음 ${Math.round(+r.first)}% → 지금 ${Math.round(+r.rate)}%`:Math.round(+r.rate)+'%');
   const hRow=r=>{ const p=planOf(r.hw_date), what=String(p.content||'').replace(/^\s*\d+회 숙제\s*·\s*/,'');
-    return `<div class="item"><div class="row"><b>${esc(day(r.hw_date))}${p.round?' · '+esc(p.round)+'회 숙제':''}</b><span class="val">${r.absent?'결석':'완성률 '+Math.round(+r.rate)+'%'}</span></div>
+    return `<div class="item"><div class="row"><b>${esc(day(r.hw_date))}${p.round?' · '+esc(p.round)+'회 숙제':''}</b><span class="val">${rateTx(r)}</span></div>
     ${what?`<p class="sub">${esc(what)}</p>`:''}${r.absent?'':bar(+r.rate,tone(+r.rate))}${acc[r.hw_date]!=null?`<p class="sub">정답률 ${acc[r.hw_date]}%</p>`:''}</div>`; };
   const rname=dt=>{ const n=planOf(dt).round; return n?n+'회':day(dt); };
   /* 버튼을 누르면 그 회차만 펼친다 */
   const pickList=(id,L,label,row)=>`<div class="chips">${L.map((x,i)=>`<button type="button" class="rb" data-a="pane" data-p="${id}${i}" aria-expanded="false">${label(x)}</button>`).join('')}</div>${L.map((x,i)=>`<div class="pane" data-g="${id}" id="${id}${i}" hidden>${row(x)}</div>`).join('')}`;
-  const added=H.filter(r=>!r.absent&&r.first!=null&&Math.round(+r.rate)>Math.round(+r.first));
+  const added=H.filter(grew);
   const next=d.plan.filter(p=>p.content&&p.hw_date>=today()).slice(0,1);
 
   const tRow=t=>{ const a=d.avg[t.test_date+'|'+t.test_name], p=Math.round(pctOf(t)), g=a?p-a.v:null, w=nums(t.wrong_items);
@@ -257,9 +259,9 @@ function report(st,d){
   <div class="wrap">
     <p class="allbar"><button type="button" data-a="fold">모두 펼치기</button></p>
     ${fold('숙제',last?'최근 완성률 '+Math.round(+last.rate)+'%':'기록 전',`<p class="sub">완성률은 전체 문항 중 푼 문항, 정답률은 푼 문항 중 처음에 맞힌 문항의 비율입니다.</p>
-      ${added.length?`<div class="more"><b>추가로 해 온 숙제</b>${added.map(r=>`<p>${esc(rname(r.hw_date))} 숙제(${esc(day(r.hw_date))}) 완성률 ${Math.round(+r.first)}% → <b>${Math.round(+r.rate)}%</b></p>`).join('')}</div>`:''}
+      ${added.length?`<div class="more"><b>추가로 해 온 숙제</b>${added.map(r=>`<p>${esc(day(r.hw_date))}에 나간 ${esc(rname(r.hw_date))} 숙제는 처음에 <span style="white-space:nowrap">${Math.round(+r.first)}%였는데,</span> 이어서 더 해 와서 지금은 <b>${Math.round(+r.rate)}%</b>까지 마쳤습니다.</p>`).join('')}</div>`:''}
       ${H.length?H.slice(0,2).map(hRow).join(''):'<div class="empty">아직 기록된 숙제가 없습니다.</div>'}
-      ${H.length>2?`<h3>지난 숙제</h3><p class="sub">회차를 누르면 자세한 내용이 보입니다.</p>${pickList('h',H.slice(2),r=>`<b>${esc(rname(r.hw_date))}</b>${r.absent?'결석':'완성률 '+Math.round(+r.rate)+'%'}`,hRow)}`:''}
+      ${H.length>2?`<h3>지난 숙제</h3><p class="sub">회차를 누르면 자세한 내용이 보입니다.</p>${pickList('h',H.slice(2),r=>`<b>${esc(rname(r.hw_date))}</b>${rateTx(r)}`,hRow)}`:''}
       ${next.length?`<h3>다음에 확인할 숙제</h3><p>${esc(day(next[0].hw_date))} · ${esc(next[0].content)}</p>`:''}
       <p class="note">숙제가 미흡한 학생은 보충 계획을 잡겠습니다.</p>`,true)}
     ${C.length?fold('방학 클리닉',C.length+'회',`<p class="sub">수업 시간 밖에 숙제와 배운 내용을 한 번 더 챙기는 시간입니다.</p>${list(C,cRow,3)}`):''}
