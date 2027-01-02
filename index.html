@@ -1233,7 +1233,9 @@ async function loadTeacher(){
   /* 특강 인원: 선생님 권한으로만 읽히는 신청 정보에서 센다. 시험용 계정(TEST)은 뺀다 */
   try{ S.spcn={}; S.spm={}; (await rest('special_enrollments?select=student_id,course')).forEach(x=>{ (S.spm[x.student_id]=S.spm[x.student_id]||[]).push(x.course); if(!/^TEST/.test(x.student_id)) S.spcn[x.course]=(S.spcn[x.course]||0)+1; }); }catch(_){ S.spcn=null; }
   try{ S.rtm=await rest(RTQ); }catch(_){ S.rtm=[]; } try{ S.rto=await rest(RTO); }catch(_){ S.rto=[]; }
+  try{ S.tnote=Object.fromEntries((await rest('student_notes?select=student_id,note,since')).map(x=>[x.student_id,x])); }catch(_){ S.tnote={}; }
   await xqLoad(); await loadTeacherSubs(); }
+const TNOTE=id=>{ const n=(S.tnote||{})[id]; return n?`<p class="note"><b>꼭 확인</b> · ${esc(n.note)} <span class="sub">(${md(n.since)}부터)</span></p>`:''; };
 async function loadTeacherSubs(){ await LD('tsubs',async()=>{ S.tsubs=await rest(TSUBQ);
     signLater('tsubs',S.tsubs); }); }
 /* 사진 주소는 화면을 먼저 보여 준 뒤에 받아 그 자리에 채운다 */
@@ -1299,6 +1301,7 @@ V['t-sub']=function(){ const f=S.tsf, cls=S.tsc, C=['전체',...new Set(S.stuLis
   <div class="stats"><div><b>${un}</b><span>확인 전</span></div><div><b>${S.tsubs.length-un}</b><span>확인 완료</span></div><div><b>${S.tsubs.length}</b><span>최근 200장</span></div></div>
   <div class="chips">${['미확인','전체'].map(x=>`<button class="chip" data-rm="tsf" data-arg="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}${C.map(x=>`<button class="chip" data-rm="tsc" data-arg="${x}" aria-pressed="${cls===x}">${x}</button>`).join('')}<button class="chip b" data-rm="subs-refresh">새로고침</button></div>
   ${L.length?L.map(x=>{ const s=S.stuMap[x.student_id]||{}; return `<div class="card"><div class="row"><div><p class="t">${esc(s.name||x.student_id)} <span class="chip">${esc(s.class_id||'')}</span></p><p class="sub">${x.hw_date?md(x.hw_date)+' 숙제 · ':''}${new Date(x.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 올림</p></div>${x.checked?'<span class="chip r">확인 완료</span>':'<span class="chip a">확인 전</span>'}</div>
+    ${TNOTE(x.student_id)}
     ${PHIMG(x.file_path,1)}
     ${aiBox(x)}
     <label class="fld" for="cm-${x.id}">한마디 (학생에게 보여요)<input id="cm-${x.id}" type="text" value="${esc(x.comment||'')}" style="font-size:15px;font-family:inherit" maxlength="200"></label>
@@ -1674,6 +1677,7 @@ function grdCard(){ const G=S.grd, C=[...new Set(S.stuList.map(s=>s.class_id).fi
     <p class="sub">표시한 빠른정답(○ △ ／ 밑줄 ?)을 올리면 맞은 문제, 틀린 문제, 완성률, 정답률을 알려 줘요.</p>
     ${sel('grd-cls','반','반 고르기',C.map(c=>[c,c+'반']),G.cls)}
     ${sel('grd-sid','학생','학생 고르기',L.map(s=>[s.student_id,s.name]),G.sid)}
+    ${G.sid?TNOTE(G.sid):''}
     ${sel('grd-d','회차','회차 고르기',H.map(x=>[x.d,`${x.n}회 숙제 · ${md(x.d)}`]),G.d)}
     ${G.sid&&G.d?`<label class="file" for="grd-file"><b>${G.busy?'AI가 읽는 중…':'스캔 파일 올리기'}</b><span class="sub">사진 또는 PDF. 여러 장이면 한 번에 골라 주세요.</span><input id="grd-file" type="file" accept="image/*,application/pdf" multiple ${G.busy?'disabled':''}></label>`:'<p class="sub">반, 학생, 회차를 고르면 파일을 올릴 수 있어요.</p>'}
     ${G.msg?`<p class="err">${esc(G.msg)}</p>`:''}${G.warn?`<p class="err">${esc(G.warn)}</p>`:''}${result}</div>`; }
@@ -2037,8 +2041,8 @@ function stuTests(D){ const T=D.tests||[];
     const D=S.stuData, failed=D&&(!D.rates||!D.grades||!D.tests);
     return `<div><button type="button" class="chip" data-stu="">‹ 학생 목록</button><h1>${esc(s.name)} <span class="chip">${esc(s.class_id||'반 없음')}</span></h1><p class="sub">${esc(s.school||'')}</p></div>
     ${!D?'<div class="card"><p class="sub">불러오는 중…</p></div>':`${failed?`<div class="card"><p class="err">일부 내용을 불러오지 못했어요.</p><button type="button" class="chip b" data-stu="${esc(s.student_id)}">다시 불러오기</button></div>`:''}
-    <div class="card"><h2>숙제 현황</h2>${stuHomework(s,D)}</div>
-    <div class="card"><h2>성적</h2>${stuTests(D)}</div>`}`; }; }
+    <div class="card"><h2>숙제 현황</h2>${TNOTE(s.student_id)}${stuHomework(s,D)}</div>
+    <div class="card"><h2>성적</h2>${TNOTE(s.student_id)}${stuTests(D)}</div>`}`; }; }
 
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rm="logout"]')){ S.stuSel=''; S.stuData=null; return; }
